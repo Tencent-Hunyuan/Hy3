@@ -1,0 +1,19 @@
+.env
+.env.*
+!.env.example
+.hy3-reproscope/
+.venv/
+.verify-venv/
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.test-tmp/
+.ruff_cache/
+__pycache__/
+*.py[cod]
+.coverage
+htmlcov/
+
+# The repository root ignores *.log; keep the future synthetic demo fixture.
+!examples/sample_train.log

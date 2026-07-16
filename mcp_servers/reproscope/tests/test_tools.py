@@ -1,0 +1,226 @@
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from typing import Any
+
+import pytest
+from pydantic import BaseModel
+
+from hy3_reproscope_mcp.config import Settings
+from hy3_reproscope_mcp.models import CompareReproductionResult, ExtractClaimsResult, ReliabilityScoreResult
+from hy3_reproscope_mcp.server import AppContext
+from hy3_reproscope_mcp.tools import compare_results, extract_claims, score_paper
+from hy3_reproscope_mcp.workspace import Workspace
+
+
+class FakeHy3Client:
+    def __init__(self, payloads: dict[type[BaseModel], dict[str, Any]]) -> None:
+        self.payloads = payloads
+        self.calls: list[tuple[Sequence[Mapping[str, str]], type[BaseModel]]] = []
+        self.closed = False
+
+    async def complete_structured(
+        self,
+        messages: Sequence[Mapping[str, str]],
+        response_model: type[BaseModel],
+        **_: Any,
+    ) -> BaseModel:
+        self.calls.append((messages, response_model))
+        return response_model.model_validate(self.payloads[response_model])
+
+    async def close(self) -> None:
+        self.closed = True
+
+
+def _settings(tmp_path) -> Settings:
+    return Settings(
+        REPROSCOPE_ALLOWED_ROOTS=str(tmp_path),
+        REPROSCOPE_WORKSPACE=tmp_path / "artifacts",
+    )
+
+
+def _citation(source_id: str) -> dict[str, str]:
+    return {
+        "source_id": source_id,
+        "support": "mentions",
+        "locator": "L1",
+        "rationale": "The supplied source reports this value.",
+    }
+
+
+@pytest.mark.asyncio
+async def test_extract_claims_uses_loaded_source_and_writes_artifact(tmp_path) -> None:
+    paper_path = tmp_path / "paper.md"
+    paper_path.write_text("The method reports accuracy 0.91 on Dataset-A.", encoding="utf-8")
+    fake = FakeHy3Client(
+        {
+            ExtractClaimsResult: {
+                "run_id": "model_run",
+                "summary": "One reproducibility-relevant claim was found.",
+                "core_claims": [
+                    {
+                        "claim_id": "claim_1",
+                        "claim_type": "main_result",
+                        "statement": "Accuracy reaches 0.91.",
+                        "reported_value": "0.91",
+                        "citations": [
+                            _citation("paper_1"),
+                            _citation("invented_source"),
+                            {**_citation("paper_1"), "locator": "L999"},
+                        ],
+                        "reproducibility_impact": "This is the primary result to reproduce.",
+                    }
+                ],
+            }
+        }
+    )
+    app = AppContext(settings=_settings(tmp_path), hy3_client=fake)
+
+    result = await extract_claims(app, paper_paths=[str(paper_path)], focus="primary metric")
+
+    assert result.run_id.startswith("claims_")
+    assert "accuracy 0.91" in fake.calls[0][0][-1]["content"]
+    assert [citation.source_id for citation in result.core_claims[0].citations] == ["paper_1"]
+    assert any(warning.code == "UNKNOWN_SOURCE_CITATION" for warning in result.warnings)
+    assert any(warning.code == "UNKNOWN_EVIDENCE_LOCATOR" for warning in result.warnings)
+    assert (tmp_path / "artifacts" / result.artifacts[0].relative_path).is_file()
+
+
+@pytest.mark.asyncio
+async def test_compare_results_maps_metric_difference(tmp_path) -> None:
+    paper_path = tmp_path / "paper.md"
+    result_path = tmp_path / "results.csv"
+    paper_path.write_text("Reported accuracy: 0.91", encoding="utf-8")
+    result_path.write_text("accuracy\n0.87\n", encoding="utf-8")
+    fake = FakeHy3Client(
+        {
+            CompareReproductionResult: {
+                "run_id": "model_run",
+                "summary": "The reproduction is lower.",
+                "metric_comparisons": [
+                    {
+                        "metric": "accuracy",
+                        "paper_value": 0.91,
+                        "reproduction_source_id": "repro_1",
+                        "reproduction_column": "accuracy",
+                        "severity": "material",
+                        "conclusion": "The result is not fully reproduced.",
+                        "citations": [
+                            _citation("paper_1"),
+                            {**_citation("repro_1"), "locator": "L1-L20"},
+                        ],
+                    }
+                ],
+                "conclusion_stability": "The main conclusion is weakened but not disproved.",
+            }
+        }
+    )
+    app = AppContext(settings=_settings(tmp_path), hy3_client=fake)
+
+    result = await compare_results(
+        app,
+        paper_paths=[str(paper_path)],
+        reproduction_paths=[str(result_path)],
+        metric_hints=["accuracy"],
+    )
+
+    comparison = result.metric_comparisons[0]
+    assert comparison.reproduced_value == pytest.approx(0.87)
+    assert comparison.reproduced_stddev == 0
+    assert comparison.sample_count == 1
+    assert comparison.absolute_delta == pytest.approx(-0.04)
+    assert comparison.relative_delta_percent == pytest.approx(-4.3956)
+    assert comparison.computation_status.value == "computed"
+    assert comparison.severity.value == "material"
+    assert any(warning.code == "METRIC_VALUES_RECALCULATED" for warning in result.warnings)
+    assert result.artifacts[0].relative_path.endswith("compare_results.json")
+
+
+@pytest.mark.asyncio
+async def test_score_paper_recalculates_weighted_score(tmp_path) -> None:
+    paper_path = tmp_path / "paper.md"
+    paper_path.write_text("The paper includes controlled baselines and ablations.", encoding="utf-8")
+    fake = FakeHy3Client(
+        {
+            ReliabilityScoreResult: {
+                "run_id": "model_run",
+                "overall_score": 99,
+                "reliability_band": "strong",
+                "conclusion_confidence": 0.7,
+                "summary": "The evidence is mixed.",
+                "dimensions": [
+                    {
+                        "name": "baseline_fairness",
+                        "score": 80,
+                        "rationale": "Baselines are controlled.",
+                        "citations": [_citation("paper_1")],
+                    },
+                    {
+                        "name": "reproduction_result_agreement",
+                        "score": 40,
+                        "rationale": "No independent reproduction evidence was supplied.",
+                        "evidence_gaps": ["reproduction results"],
+                    },
+                    {
+                        "name": "experiment_setup_transparency",
+                        "score": 70,
+                        "rationale": "Most settings are disclosed.",
+                    },
+                    {
+                        "name": "ablation_quality",
+                        "score": 60,
+                        "rationale": "One useful ablation is present.",
+                    },
+                    {
+                        "name": "statistical_reporting",
+                        "score": 50,
+                        "rationale": "Variance reporting is incomplete.",
+                    },
+                    {
+                        "name": "data_implementation_availability",
+                        "score": 70,
+                        "rationale": "Implementation details are partially available.",
+                    },
+                ],
+                "reproduction_verdict": "Insufficient independent evidence.",
+                "experimental_rigor_verdict": "The reported setup is moderately rigorous.",
+            }
+        }
+    )
+    settings = _settings(tmp_path)
+    workspace = Workspace(settings)
+    claims_artifact = workspace.write_json_artifact(
+        "claims_prior",
+        "extract_claims.json",
+        {"run_id": "claims_prior", "summary": "Prior claim analysis."},
+    )
+    comparison_artifact = workspace.write_json_artifact(
+        "compare_prior",
+        "compare_results.json",
+        {
+            "run_id": "compare_prior",
+            "summary": "Prior reproduction comparison.",
+            "conclusion_stability": "Unresolved without raw reproduction evidence.",
+        },
+    )
+    app = AppContext(settings=settings, hy3_client=fake)
+
+    result = await score_paper(
+        app,
+        paper_paths=[str(paper_path)],
+        reproduction_paths=[],
+        rubric_focus=["baseline fairness"],
+        claims_artifact_path=claims_artifact.relative_path,
+        comparison_artifact_path=comparison_artifact.relative_path,
+    )
+
+    assert result.overall_score == 47
+    assert result.reliability_band.value == "weak"
+    assert result.assessment_scope.value == "paper_only"
+    assert result.conclusion_confidence == 0.5
+    assert [dimension.weight for dimension in result.dimensions] == [0.3, 0.2, 0.15, 0.15, 0.1, 0.1]
+    assert result.dimensions[0].score == 0
+    assert "prior_claim_analysis" in fake.calls[0][0][-1]["content"]
+    assert "Prior reproduction comparison" in fake.calls[0][0][-1]["content"]
+    assert any(warning.code == "PAPER_ONLY_ASSESSMENT" for warning in result.warnings)
+    assert any(warning.code == "SCORE_NORMALIZED" for warning in result.warnings)
