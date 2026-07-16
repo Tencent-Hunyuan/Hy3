@@ -8,6 +8,7 @@ from uuid import uuid4
 from mcp.server.fastmcp import Context, FastMCP
 from pydantic import BaseModel, Field
 
+from .lineage import merge_sources, validate_report_lineage, validate_score_context
 from .loaders import load_sources
 from .metrics import compute_metric_differences
 from .models import (
@@ -201,7 +202,8 @@ async def extract_claims(
     )
     result = await app_context.get_hy3_client().complete_structured(messages, ExtractClaimsResult)
     result.run_id = run_id
-    _sanitize_citations(result, paper_bundle.valid_locators())
+    result.sources = paper_bundle.source_references()
+    _sanitize_citations(result, paper_bundle.citation_references())
     result.warnings.extend(paper_bundle.warnings)
     result.artifacts.append(_write_artifact(app_context, run_id, "extract_claims.json", result))
     return result
@@ -248,10 +250,14 @@ async def compare_results(
     )
     result = await app_context.get_hy3_client().complete_structured(messages, CompareReproductionResult)
     result.run_id = run_id
+    result.sources = merge_sources(
+        paper_bundle.source_references(),
+        reproduction_bundle.source_references(),
+    )
     compute_metric_differences(result, reproduction_bundle)
     _sanitize_citations(
         result,
-        paper_bundle.valid_locators() | reproduction_bundle.valid_locators(),
+        paper_bundle.citation_references() | reproduction_bundle.citation_references(),
     )
     result.warnings.extend([*paper_bundle.warnings, *reproduction_bundle.warnings])
     result.artifacts.append(_write_artifact(app_context, run_id, "compare_results.json", result))
@@ -295,6 +301,12 @@ async def score_paper(
         if comparison_artifact_path
         else None
     )
+    validate_score_context(
+        paper_sources=paper_bundle.source_references(),
+        reproduction_sources=(reproduction_bundle.source_references() if reproduction_bundle else []),
+        claims=claims_context,
+        comparison=comparison_context,
+    )
     payload = {
         "run_id": run_id,
         "rubric_focus": rubric_focus,
@@ -307,21 +319,27 @@ async def score_paper(
     messages = build_structured_messages(
         task="score_paper_reliability",
         instructions=(
-            "Score every dimension in fixed_rubric from 0 to 100 using exactly its supplied name. The server owns "
-            "the weights, so omit weight or set it to 0. rubric_focus changes narrative emphasis only. Every citation "
-            "must copy both source_id and one exact locator from that source's segments. Treat prior analyses as "
-            "structured context but verify them against the supplied sources. Missing independent reproduction "
-            "evidence must not be treated as successful agreement."
+            "Assess every dimension in fixed_rubric using exactly its supplied name. Use assessment_status=assessed "
+            "and a score from 0 to 100 only when the supplied evidence supports an assessment. Otherwise use "
+            "assessment_status=insufficient_evidence and score=null; unknown is not zero. The server owns weights, "
+            "so omit weight or set it to 0. rubric_focus changes narrative emphasis only. Every citation must copy "
+            "both source_id and one exact locator from that source's segments; omit source_reference because the "
+            "server attaches it after validation. Treat prior analyses as structured context but verify them against "
+            "the supplied sources. Missing independent reproduction evidence must not be treated as agreement."
         ),
         payload=payload,
         response_model=ReliabilityScoreResult,
     )
     result = await app_context.get_hy3_client().complete_structured(messages, ReliabilityScoreResult)
     result.run_id = run_id
-    valid_locators = paper_bundle.valid_locators()
+    result.sources = merge_sources(
+        paper_bundle.source_references(),
+        reproduction_bundle.source_references() if reproduction_bundle else [],
+    )
+    citation_references = paper_bundle.citation_references()
     if reproduction_bundle:
-        valid_locators.update(reproduction_bundle.valid_locators())
-    _sanitize_citations(result, valid_locators)
+        citation_references.update(reproduction_bundle.citation_references())
+    _sanitize_citations(result, citation_references)
     normalize_score(result, has_reproduction=bool(reproduction_bundle))
     if reproduction_bundle:
         result.warnings.extend([*paper_bundle.warnings, *reproduction_bundle.warnings])
@@ -344,6 +362,7 @@ def render_report(
     claims = ExtractClaimsResult.model_validate(workspace.read_json_artifact(claims_artifact_path))
     comparison = CompareReproductionResult.model_validate(workspace.read_json_artifact(comparison_artifact_path))
     score = ReliabilityScoreResult.model_validate(workspace.read_json_artifact(score_artifact_path))
+    validate_report_lineage(claims, comparison, score)
     markdown = render_markdown_report(
         title=title,
         claims=claims,
@@ -362,6 +381,7 @@ def render_report(
         summary=score.summary,
         report_path=artifact.relative_path,
         source_run_ids=[claims.run_id, comparison.run_id, score.run_id],
+        sources=merge_sources(claims.sources, comparison.sources, score.sources),
         artifacts=[artifact],
     )
 
@@ -382,7 +402,10 @@ def _write_artifact(app_context: Any, run_id: str, name: str, result: Any) -> An
     return workspace.write_json_artifact(run_id, name, payload)
 
 
-def _sanitize_citations(result: BaseModel, valid_locators: dict[str, set[str]]) -> None:
+def _sanitize_citations(
+    result: BaseModel,
+    citation_references: dict[str, dict[str, Any]],
+) -> None:
     unknown_source_ids: set[str] = set()
     unknown_locators: set[str] = set()
 
@@ -393,12 +416,14 @@ def _sanitize_citations(result: BaseModel, valid_locators: dict[str, set[str]]) 
                 sanitized: list[Any] = []
                 for item in value:
                     if isinstance(item, EvidenceCitation):
-                        if item.source_id not in valid_locators:
+                        if item.source_id not in citation_references:
                             unknown_source_ids.add(item.source_id)
                             continue
-                        if item.locator not in valid_locators[item.source_id]:
+                        reference = citation_references[item.source_id].get(item.locator)
+                        if reference is None:
                             unknown_locators.add(f"{item.source_id}:{item.locator}")
                             continue
+                        item.source_reference = reference
                     if isinstance(item, BaseModel):
                         visit(item)
                     sanitized.append(item)

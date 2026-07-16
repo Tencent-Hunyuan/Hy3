@@ -7,7 +7,7 @@ tested. Never capture an API key in screenshots or recordings.
 
 | Client | Tool discovery | Live Hy3 call | Artifact written | Status |
 | --- | --- | --- | --- | --- |
-| CodeBuddy | Passed on 0.1 baseline | `reproscope_extract_claims` passed with Tencent Cloud TokenHub | Passed | 0.2 rerun required |
+| CodeBuddy | Passed on 0.1 baseline | `reproscope_extract_claims` passed with Tencent Cloud TokenHub | Passed | 0.3 rerun required |
 | Cursor or Cline | Pending | Pending | Pending | Required before PR is marked ready |
 
 Automated tests additionally initialize the server through both an in-memory MCP session and a real stdio subprocess.

@@ -26,11 +26,12 @@ def render_markdown_report(
         "",
         score.summary,
         "",
-        "| Overall score | Reliability band | Confidence | Evidence coverage | Assessment scope |",
-        "| ---: | --- | ---: | ---: | --- |",
+        "| Overall score | Reliability band | Confidence | Evidence coverage | Rubric coverage | Assessment scope |",
+        "| ---: | --- | ---: | ---: | ---: | --- |",
         (
-            f"| {score.overall_score:.2f}/100 | {score.reliability_band.value} | "
-            f"{score.conclusion_confidence:.2f} | {score.evidence_coverage:.2f} | {score.assessment_scope.value} |"
+            f"| {_score(score.overall_score)} | {score.reliability_band.value} | "
+            f"{score.conclusion_confidence:.2f} | {score.evidence_coverage:.2f} | "
+            f"{score.rubric_coverage:.2f} | {score.assessment_scope.value} |"
         ),
         "",
         "## Core claims",
@@ -155,8 +156,8 @@ def render_markdown_report(
             "",
             "## Reliability rubric",
             "",
-            "| Dimension | Weight | Score | Rationale | Evidence gaps | Evidence |",
-            "| --- | ---: | ---: | --- | --- | --- |",
+            "| Dimension | Weight | Status | Score | Rationale | Evidence gaps | Evidence |",
+            "| --- | ---: | --- | ---: | --- | --- | --- |",
         ]
     )
     for dimension in score.dimensions:
@@ -166,7 +167,8 @@ def render_markdown_report(
                 [
                     _cell(dimension.name.value),
                     f"{dimension.weight:.0%}",
-                    f"{dimension.score:.2f}",
+                    _cell(dimension.assessment_status.value),
+                    _score(dimension.score, suffix=False),
                     _cell(dimension.rationale),
                     _cell("; ".join(dimension.evidence_gaps)),
                     _cell(_citations(dimension.citations)),
@@ -210,6 +212,29 @@ def render_markdown_report(
         lines.append("- No missing details were extracted.")
 
     all_warnings = [*claims.warnings, *comparison.warnings, *score.warnings]
+    lines.extend(["", "## Source inventory", ""])
+    lines.extend(
+        [
+            "| Source | Path | Type | SHA-256 |",
+            "| --- | --- | --- | --- |",
+        ]
+    )
+    for source in score.sources:
+        lines.append(
+            "| "
+            + " | ".join(
+                [
+                    _cell(source.source_id),
+                    _cell(source.source_path),
+                    _cell(source.source_type.value),
+                    f"`{source.content_hash}`",
+                ]
+            )
+            + " |"
+        )
+    if not score.sources:
+        lines.append("| - | - | - | No source lineage recorded. |")
+
     lines.extend(["", "## Audit trail", ""])
     lines.append(
         f"Source runs: `{claims.run_id}`, `{comparison.run_id}`, `{score.run_id}`. "
@@ -232,6 +257,13 @@ def _number(value: float | None) -> str:
 
 def _percent(value: float | None) -> str:
     return "-" if value is None else f"{value:.4g}%"
+
+
+def _score(value: float | None, *, suffix: bool = True) -> str:
+    if value is None:
+        return "not assessed"
+    rendered = f"{value:.2f}"
+    return f"{rendered}/100" if suffix else rendered
 
 
 def _cell(value: object | None) -> str:

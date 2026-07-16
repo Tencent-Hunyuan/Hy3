@@ -79,6 +79,10 @@ class ArtifactNotFoundError(ReproScopeError):
     code = "ARTIFACT_NOT_FOUND"
 
 
+class ArtifactLineageError(ReproScopeError):
+    code = "ARTIFACT_LINEAGE_ERROR"
+
+
 class InsufficientEvidenceError(ReproScopeError):
     code = "INSUFFICIENT_EVIDENCE"
 

@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 
 from hy3_reproscope_mcp.config import Settings
-from hy3_reproscope_mcp.errors import PathPolicyError
+from hy3_reproscope_mcp.errors import ArtifactLineageError, PathPolicyError
 from hy3_reproscope_mcp.server import AppContext
 from hy3_reproscope_mcp.tools import render_report
 from hy3_reproscope_mcp.workspace import Workspace
@@ -25,6 +25,16 @@ def _citation(source_id: str, locator: str = "L1") -> dict[str, str]:
     }
 
 
+def _source(source_id: str, content_hash: str) -> dict[str, str]:
+    is_paper = source_id.startswith("paper_")
+    return {
+        "source_id": source_id,
+        "source_path": "paper.md" if is_paper else "results.csv",
+        "source_type": "markdown" if is_paper else "csv",
+        "content_hash": content_hash,
+    }
+
+
 def test_render_report_reads_validated_artifacts_and_writes_markdown(tmp_path) -> None:
     settings = _settings(tmp_path)
     workspace = Workspace(settings)
@@ -33,6 +43,7 @@ def test_render_report_reads_validated_artifacts_and_writes_markdown(tmp_path) -
         "extract_claims.json",
         {
             "run_id": "claims_test",
+            "sources": [_source("paper_1", "a" * 64)],
             "summary": "The paper reports one main result.",
             "core_claims": [
                 {
@@ -68,6 +79,7 @@ def test_render_report_reads_validated_artifacts_and_writes_markdown(tmp_path) -
         "compare_results.json",
         {
             "run_id": "compare_test",
+            "sources": [_source("paper_1", "a" * 64), _source("repro_1", "b" * 64)],
             "summary": "The reproduced mean is lower.",
             "metric_comparisons": [
                 {
@@ -93,11 +105,13 @@ def test_render_report_reads_validated_artifacts_and_writes_markdown(tmp_path) -
         "reliability_score.json",
         {
             "run_id": "score_test",
+            "sources": [_source("paper_1", "a" * 64), _source("repro_1", "b" * 64)],
             "overall_score": 68,
             "reliability_band": "moderate",
             "conclusion_confidence": 0.75,
             "assessment_scope": "paper_and_reproduction",
             "evidence_coverage": 0.8,
+            "rubric_coverage": 1,
             "summary": "The paper is moderately reliable but incompletely reproducible.",
             "dimensions": [
                 {
@@ -133,7 +147,64 @@ def test_render_report_reads_validated_artifacts_and_writes_markdown(tmp_path) -
     assert "[paper_1@L1]" in report
     assert "100 epochs" in report
     assert "Would the gap persist across all five seeds?" in report
+    assert "## Source inventory" in report
+    assert "`" + "b" * 64 + "`" in report
     assert "Metric aggregates and the final weighted score are calculated deterministically" in report
+
+
+def test_render_report_rejects_mismatched_source_lineage(tmp_path) -> None:
+    settings = _settings(tmp_path)
+    workspace = Workspace(settings)
+    claims = workspace.write_json_artifact(
+        "claims_test",
+        "extract_claims.json",
+        {
+            "run_id": "claims_test",
+            "summary": "Claims.",
+            "sources": [_source("paper_1", "a" * 64)],
+        },
+    )
+    comparison = workspace.write_json_artifact(
+        "compare_test",
+        "compare_results.json",
+        {
+            "run_id": "compare_test",
+            "summary": "Comparison.",
+            "conclusion_stability": "Unclear.",
+            "sources": [_source("paper_1", "c" * 64), _source("repro_1", "b" * 64)],
+        },
+    )
+    score = workspace.write_json_artifact(
+        "score_test",
+        "reliability_score.json",
+        {
+            "run_id": "score_test",
+            "overall_score": None,
+            "reliability_band": "insufficient",
+            "conclusion_confidence": 0.2,
+            "summary": "Insufficient.",
+            "dimensions": [
+                {
+                    "name": "reproduction_result_agreement",
+                    "score": None,
+                    "assessment_status": "insufficient_evidence",
+                    "rationale": "Insufficient.",
+                }
+            ],
+            "reproduction_verdict": "Insufficient.",
+            "experimental_rigor_verdict": "Insufficient.",
+            "sources": [_source("paper_1", "a" * 64), _source("repro_1", "b" * 64)],
+        },
+    )
+
+    with pytest.raises(ArtifactLineageError, match="does not match"):
+        render_report(
+            AppContext(settings=settings),
+            claims_artifact_path=claims.relative_path,
+            comparison_artifact_path=comparison.relative_path,
+            score_artifact_path=score.relative_path,
+            title="Mismatched audit",
+        )
 
 
 def test_workspace_rejects_report_input_outside_artifact_root(tmp_path) -> None:

@@ -7,7 +7,7 @@ from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field
 
-SCHEMA_VERSION = "1.0"
+SCHEMA_VERSION = "1.1"
 
 
 class StrictModel(BaseModel):
@@ -76,6 +76,11 @@ class ReliabilityBand(StrEnum):
     INSUFFICIENT = "insufficient"
 
 
+class DimensionAssessmentStatus(StrEnum):
+    ASSESSED = "assessed"
+    INSUFFICIENT_EVIDENCE = "insufficient_evidence"
+
+
 class MetricComparisonStatus(StrEnum):
     COMPUTED = "computed"
     MISSING_PAPER_VALUE = "missing_paper_value"
@@ -135,6 +140,7 @@ class ToolWarning(StrictModel):
 class ToolResultBase(StrictModel):
     run_id: str = Field(min_length=1)
     schema_version: str = SCHEMA_VERSION
+    sources: list[SourceReference] = Field(default_factory=list)
     warnings: list[ToolWarning] = Field(default_factory=list)
     artifacts: list[ArtifactReference] = Field(default_factory=list)
 
@@ -147,6 +153,10 @@ class EvidenceCitation(StrictModel):
     locator: str = Field(min_length=1, max_length=200)
     quote_or_value: str | None = Field(default=None, max_length=500)
     rationale: str = Field(min_length=1, max_length=1000)
+    source_reference: SourceReference | None = Field(
+        default=None,
+        description="Server-validated full reference for the cited source segment.",
+    )
 
 
 class ReproClaim(StrictModel):
@@ -220,7 +230,8 @@ class CompareReproductionResult(ToolResultBase):
 
 class ScoreDimension(StrictModel):
     name: ReliabilityDimension
-    score: float = Field(ge=0, le=100)
+    score: float | None = Field(default=None, ge=0, le=100)
+    assessment_status: DimensionAssessmentStatus = DimensionAssessmentStatus.ASSESSED
     weight: float = Field(default=0, ge=0, le=1)
     rationale: str = Field(min_length=1)
     citations: list[EvidenceCitation] = Field(default_factory=list)
@@ -228,11 +239,12 @@ class ScoreDimension(StrictModel):
 
 
 class ReliabilityScoreResult(ToolResultBase):
-    overall_score: float = Field(ge=0, le=100)
+    overall_score: float | None = Field(default=None, ge=0, le=100)
     reliability_band: ReliabilityBand
     conclusion_confidence: float = Field(ge=0, le=1)
     assessment_scope: AssessmentScope = AssessmentScope.PAPER_ONLY
     evidence_coverage: float = Field(default=0, ge=0, le=1)
+    rubric_coverage: float = Field(default=0, ge=0, le=1)
     summary: str = Field(min_length=1)
     dimensions: list[ScoreDimension] = Field(min_length=1)
     reproduction_verdict: str = Field(min_length=1)

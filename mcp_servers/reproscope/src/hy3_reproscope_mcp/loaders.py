@@ -82,6 +82,15 @@ class LoadedBundle:
     def valid_locators(self) -> dict[str, set[str]]:
         return {source.source_id: {segment.locator for segment in source.segments} for source in self.sources}
 
+    def source_references(self) -> list[SourceReference]:
+        return [source.reference for source in self.sources]
+
+    def citation_references(self) -> dict[str, dict[str, SourceReference]]:
+        return {
+            source.source_id: {segment.locator: segment.reference for segment in source.segments}
+            for source in self.sources
+        }
+
 
 def load_sources(
     paths: list[str],
@@ -171,9 +180,9 @@ def _extract_text(
     if source_type is SourceType.CSV:
         return _extract_csv(path, content)
     if source_type is SourceType.JSON:
-        return _extract_json(path, content), {}
+        return _extract_json(path, content)
     if source_type is SourceType.JSONL:
-        return _extract_jsonl(path, content), {}
+        return _extract_jsonl(path, content)
     return _decode_text(path, content), {}
 
 
@@ -206,16 +215,28 @@ def _decode_text(path: Path, content: bytes) -> str:
         ) from exc
 
 
-def _extract_json(path: Path, content: bytes) -> str:
+def _extract_json(
+    path: Path,
+    content: bytes,
+) -> tuple[str, dict[str, dict[str, float | int]]]:
     text = _decode_text(path, content)
     try:
         payload = json.loads(text)
     except json.JSONDecodeError as exc:
         raise ParseError(f"Could not parse JSON file: {path.name}") from exc
-    return json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True)
+    rows = _tabular_records(payload)
+    numeric_stats = _numeric_stats(rows, _record_columns(rows)) if rows else {}
+    rendered = {
+        "payload": payload,
+        "numeric_stats": numeric_stats,
+    }
+    return json.dumps(rendered, ensure_ascii=False, indent=2, sort_keys=True), numeric_stats
 
 
-def _extract_jsonl(path: Path, content: bytes) -> str:
+def _extract_jsonl(
+    path: Path,
+    content: bytes,
+) -> tuple[str, dict[str, dict[str, float | int]]]:
     text = _decode_text(path, content)
     records: list[Any] = []
     for line_number, line in enumerate(text.splitlines(), start=1):
@@ -225,7 +246,10 @@ def _extract_jsonl(path: Path, content: bytes) -> str:
             records.append(json.loads(line))
         except json.JSONDecodeError as exc:
             raise ParseError(f"Could not parse JSONL at line {line_number}: {path.name}") from exc
-    return json.dumps({"jsonl_records": records}, ensure_ascii=False, indent=2, sort_keys=True)
+    rows = [record for record in records if isinstance(record, dict)]
+    numeric_stats = _numeric_stats(rows, _record_columns(rows)) if rows else {}
+    payload = {"jsonl_records": records, "numeric_stats": numeric_stats}
+    return json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True), numeric_stats
 
 
 def _extract_csv(
@@ -249,14 +273,16 @@ def _extract_csv(
 
 
 def _numeric_stats(
-    rows: list[dict[str, str]],
+    rows: list[dict[str, Any]],
     columns: list[str],
 ) -> dict[str, dict[str, float | int]]:
     stats: dict[str, dict[str, float | int]] = {}
     for column in columns:
         values: list[float] = []
         for row in rows:
-            raw_value = row.get(column, "")
+            raw_value = row.get(column)
+            if isinstance(raw_value, bool):
+                continue
             try:
                 values.append(float(raw_value))
             except (TypeError, ValueError):
@@ -270,6 +296,21 @@ def _numeric_stats(
                 "stddev": statistics.stdev(values) if len(values) > 1 else 0.0,
             }
     return stats
+
+
+def _tabular_records(payload: Any) -> list[dict[str, Any]]:
+    if isinstance(payload, list) and all(isinstance(record, dict) for record in payload):
+        return payload
+    if isinstance(payload, dict):
+        for key in ("records", "results", "runs", "metrics"):
+            candidate = payload.get(key)
+            if isinstance(candidate, list) and all(isinstance(record, dict) for record in candidate):
+                return candidate
+    return []
+
+
+def _record_columns(rows: list[dict[str, Any]]) -> list[str]:
+    return sorted({str(column) for row in rows for column in row})
 
 
 def _segments_for_source(

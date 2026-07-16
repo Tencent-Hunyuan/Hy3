@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 - 2026-07-16
+
+- Preserve complete source inventories and attach validated full references to model citations.
+- Reject stale or unrelated prior-analysis and report artifacts through SHA-256 lineage checks.
+- Distinguish insufficient evidence from a zero score and report fixed-rubric coverage separately.
+- Calculate deterministic numeric summaries for tabular JSON and JSONL reproduction results.
+- Include source hashes, rubric coverage, and unassessed dimensions in deterministic reports.
+
 ## 0.2.0 - 2026-07-15
 
 - Add Tencent Cloud TokenHub request adaptation for `hy3` and `hy3-preview`.

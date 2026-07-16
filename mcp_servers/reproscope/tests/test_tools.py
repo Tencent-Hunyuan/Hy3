@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from hashlib import sha256
 from typing import Any
 
 import pytest
 from pydantic import BaseModel
 
 from hy3_reproscope_mcp.config import Settings
+from hy3_reproscope_mcp.errors import ArtifactLineageError
 from hy3_reproscope_mcp.models import CompareReproductionResult, ExtractClaimsResult, ReliabilityScoreResult
 from hy3_reproscope_mcp.server import AppContext
 from hy3_reproscope_mcp.tools import compare_results, extract_claims, score_paper
@@ -81,6 +83,8 @@ async def test_extract_claims_uses_loaded_source_and_writes_artifact(tmp_path) -
     assert result.run_id.startswith("claims_")
     assert "accuracy 0.91" in fake.calls[0][0][-1]["content"]
     assert [citation.source_id for citation in result.core_claims[0].citations] == ["paper_1"]
+    assert result.core_claims[0].citations[0].source_reference is not None
+    assert result.sources[0].content_hash == sha256(paper_path.read_bytes()).hexdigest()
     assert any(warning.code == "UNKNOWN_SOURCE_CITATION" for warning in result.warnings)
     assert any(warning.code == "UNKNOWN_EVIDENCE_LOCATOR" for warning in result.warnings)
     assert (tmp_path / "artifacts" / result.artifacts[0].relative_path).is_file()
@@ -192,15 +196,17 @@ async def test_score_paper_recalculates_weighted_score(tmp_path) -> None:
     claims_artifact = workspace.write_json_artifact(
         "claims_prior",
         "extract_claims.json",
-        {"run_id": "claims_prior", "summary": "Prior claim analysis."},
-    )
-    comparison_artifact = workspace.write_json_artifact(
-        "compare_prior",
-        "compare_results.json",
         {
-            "run_id": "compare_prior",
-            "summary": "Prior reproduction comparison.",
-            "conclusion_stability": "Unresolved without raw reproduction evidence.",
+            "run_id": "claims_prior",
+            "summary": "Prior claim analysis.",
+            "sources": [
+                {
+                    "source_id": "paper_1",
+                    "source_path": "paper.md",
+                    "source_type": "markdown",
+                    "content_hash": sha256(paper_path.read_bytes()).hexdigest(),
+                }
+            ],
         },
     )
     app = AppContext(settings=settings, hy3_client=fake)
@@ -211,16 +217,55 @@ async def test_score_paper_recalculates_weighted_score(tmp_path) -> None:
         reproduction_paths=[],
         rubric_focus=["baseline fairness"],
         claims_artifact_path=claims_artifact.relative_path,
-        comparison_artifact_path=comparison_artifact.relative_path,
+        comparison_artifact_path=None,
     )
 
-    assert result.overall_score == 47
-    assert result.reliability_band.value == "weak"
+    assert result.overall_score == pytest.approx(67.14)
+    assert result.reliability_band.value == "moderate"
     assert result.assessment_scope.value == "paper_only"
     assert result.conclusion_confidence == 0.5
+    assert result.rubric_coverage == 0.7
+    assert result.evidence_coverage == 0.15
     assert [dimension.weight for dimension in result.dimensions] == [0.3, 0.2, 0.15, 0.15, 0.1, 0.1]
-    assert result.dimensions[0].score == 0
+    assert result.dimensions[0].score is None
+    assert result.dimensions[0].assessment_status.value == "insufficient_evidence"
     assert "prior_claim_analysis" in fake.calls[0][0][-1]["content"]
-    assert "Prior reproduction comparison" in fake.calls[0][0][-1]["content"]
     assert any(warning.code == "PAPER_ONLY_ASSESSMENT" for warning in result.warnings)
+    assert any(warning.code == "RUBRIC_PARTIAL_COVERAGE" for warning in result.warnings)
     assert any(warning.code == "SCORE_NORMALIZED" for warning in result.warnings)
+
+
+@pytest.mark.asyncio
+async def test_score_paper_rejects_stale_claim_artifact_before_hy3_call(tmp_path) -> None:
+    paper_path = tmp_path / "paper.md"
+    paper_path.write_text("Current paper bytes.", encoding="utf-8")
+    settings = _settings(tmp_path)
+    workspace = Workspace(settings)
+    claims_artifact = workspace.write_json_artifact(
+        "claims_stale",
+        "extract_claims.json",
+        {
+            "run_id": "claims_stale",
+            "summary": "Analysis of an older paper version.",
+            "sources": [
+                {
+                    "source_id": "paper_1",
+                    "source_path": "paper.md",
+                    "source_type": "markdown",
+                    "content_hash": "a" * 64,
+                }
+            ],
+        },
+    )
+    fake = FakeHy3Client({})
+
+    with pytest.raises(ArtifactLineageError, match="does not match"):
+        await score_paper(
+            AppContext(settings=settings, hy3_client=fake),
+            paper_paths=[str(paper_path)],
+            reproduction_paths=[],
+            rubric_focus=[],
+            claims_artifact_path=claims_artifact.relative_path,
+        )
+
+    assert fake.calls == []

@@ -50,6 +50,37 @@ def test_text_loader_exposes_stable_line_locators(tmp_path) -> None:
     assert segment.reference.line_start == 1
     assert segment.reference.line_end == 2
     assert bundle.prompt_sources()[0]["segments"][0]["text"] == "first line\nsecond line"
+    citation_reference = bundle.citation_references()["paper_1"]["L1-L2"]
+    assert citation_reference.content_hash == bundle.sources[0].content_hash
+
+
+@pytest.mark.parametrize(
+    ("filename", "content"),
+    [
+        (
+            "results.json",
+            '[{"seed": 1, "accuracy": 0.8, "converged": true}, {"seed": 2, "accuracy": 0.9, "converged": false}]',
+        ),
+        ("results.jsonl", '{"seed": 1, "accuracy": 0.8}\n{"seed": 2, "accuracy": 0.9}\n'),
+    ],
+)
+def test_structured_loader_builds_deterministic_numeric_stats(tmp_path, filename, content) -> None:
+    result_path = tmp_path / filename
+    result_path.write_text(content, encoding="utf-8")
+    settings = Settings(REPROSCOPE_ALLOWED_ROOTS=str(tmp_path))
+
+    bundle = load_sources(
+        [str(result_path)],
+        role="reproduction",
+        settings=settings,
+        source_id_prefix="repro",
+    )
+
+    stats = bundle.sources[0].numeric_stats["accuracy"]
+    assert stats["count"] == 2
+    assert stats["mean"] == pytest.approx(0.85)
+    assert stats["stddev"] == pytest.approx(0.070710678)
+    assert "converged" not in bundle.sources[0].numeric_stats
 
 
 def test_loader_rejects_file_outside_allowed_root(tmp_path) -> None:

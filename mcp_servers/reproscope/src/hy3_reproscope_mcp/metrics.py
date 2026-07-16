@@ -19,7 +19,7 @@ def compute_metric_differences(
     result: CompareReproductionResult,
     reproduction_bundle: LoadedBundle,
 ) -> None:
-    """Replace model-proposed aggregates with values computed from loaded CSV data."""
+    """Replace model-proposed aggregates with values computed from loaded tabular data."""
 
     unresolved: list[str] = []
     computed = False

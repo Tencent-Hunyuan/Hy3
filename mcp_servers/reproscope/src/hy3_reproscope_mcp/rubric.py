@@ -4,12 +4,16 @@ from __future__ import annotations
 
 from .models import (
     AssessmentScope,
+    DimensionAssessmentStatus,
     ReliabilityBand,
     ReliabilityDimension,
     ReliabilityScoreResult,
     ScoreDimension,
     ToolWarning,
 )
+
+MIN_ASSESSED_WEIGHT = 0.50
+MIN_STRONG_RUBRIC_COVERAGE = 0.80
 
 RUBRIC_WEIGHTS: dict[ReliabilityDimension, float] = {
     ReliabilityDimension.RESULT_AGREEMENT: 0.30,
@@ -72,10 +76,15 @@ def normalize_score(result: ReliabilityScoreResult, *, has_reproduction: bool) -
             missing_dimensions.append(name)
             dimension = ScoreDimension(
                 name=name,
-                score=0,
+                score=None,
+                assessment_status=DimensionAssessmentStatus.INSUFFICIENT_EVIDENCE,
                 rationale="No evidence-grounded assessment was returned for this fixed rubric dimension.",
                 evidence_gaps=["dimension assessment missing"],
             )
+        elif dimension.assessment_status is DimensionAssessmentStatus.INSUFFICIENT_EVIDENCE:
+            dimension.score = None
+        elif dimension.score is None:
+            dimension.assessment_status = DimensionAssessmentStatus.INSUFFICIENT_EVIDENCE
         dimension.weight = weight
         normalized_dimensions.append(dimension)
 
@@ -85,7 +94,8 @@ def normalize_score(result: ReliabilityScoreResult, *, has_reproduction: bool) -
         agreement = next(
             dimension for dimension in result.dimensions if dimension.name is ReliabilityDimension.RESULT_AGREEMENT
         )
-        agreement.score = 0
+        agreement.score = None
+        agreement.assessment_status = DimensionAssessmentStatus.INSUFFICIENT_EVIDENCE
         agreement.rationale = "No independent reproduction evidence was supplied."
         if "independent reproduction evidence" not in agreement.evidence_gaps:
             agreement.evidence_gaps.append("independent reproduction evidence")
@@ -97,12 +107,31 @@ def normalize_score(result: ReliabilityScoreResult, *, has_reproduction: bool) -
             )
         )
 
-    normalized_score = round(
-        sum(dimension.score * dimension.weight for dimension in result.dimensions),
+    result.rubric_coverage = round(
+        sum(dimension.weight for dimension in result.dimensions if dimension.score is not None),
         2,
     )
-    normalized_band = reliability_band(normalized_score)
-    if abs(result.overall_score - normalized_score) > 0.01 or result.reliability_band is not normalized_band:
+    if result.rubric_coverage >= MIN_ASSESSED_WEIGHT:
+        normalized_score = round(
+            sum(dimension.score * dimension.weight for dimension in result.dimensions if dimension.score is not None)
+            / result.rubric_coverage,
+            2,
+        )
+        normalized_band = reliability_band(normalized_score)
+        if normalized_band is ReliabilityBand.STRONG and (
+            not has_reproduction or result.rubric_coverage < MIN_STRONG_RUBRIC_COVERAGE
+        ):
+            normalized_band = ReliabilityBand.MODERATE
+    else:
+        normalized_score = None
+        normalized_band = ReliabilityBand.INSUFFICIENT
+
+    score_changed = (result.overall_score is None) != (normalized_score is None) or (
+        result.overall_score is not None
+        and normalized_score is not None
+        and abs(result.overall_score - normalized_score) > 0.01
+    )
+    if score_changed or result.reliability_band is not normalized_band:
         result.warnings.append(
             ToolWarning(
                 code="SCORE_NORMALIZED",
@@ -112,14 +141,24 @@ def normalize_score(result: ReliabilityScoreResult, *, has_reproduction: bool) -
     result.overall_score = normalized_score
     result.reliability_band = normalized_band
     result.evidence_coverage = round(
-        sum(dimension.weight for dimension in result.dimensions if dimension.citations),
+        sum(dimension.weight for dimension in result.dimensions if dimension.score is not None and dimension.citations),
         2,
     )
+    if result.rubric_coverage < 1:
+        result.warnings.append(
+            ToolWarning(
+                code="RUBRIC_PARTIAL_COVERAGE",
+                message=(
+                    f"Only {result.rubric_coverage:.0%} of the fixed rubric had enough evidence to score; "
+                    "unassessed dimensions were excluded rather than treated as zero."
+                ),
+            )
+        )
     if missing_dimensions:
         result.warnings.append(
             ToolWarning(
                 code="RUBRIC_DIMENSION_MISSING",
-                message="Missing fixed rubric dimensions were scored as zero: "
+                message="Missing fixed rubric dimensions were marked as insufficient evidence: "
                 + ", ".join(dimension.value for dimension in missing_dimensions),
             )
         )

@@ -30,8 +30,13 @@ flowchart LR
 | `reproscope_render_report` | Render validated JSON artifacts into a Markdown audit report | No |
 
 Every Hy3 citation must use an exact `source_id` and line/page `locator` produced by the loader. Unknown citations are
-removed with warnings. For CSV evidence, Python calculates the mean, sample standard deviation, sample count, absolute
+removed with warnings, while accepted citations are enriched with a full source path, content hash, and exact location.
+For CSV and tabular JSON/JSONL evidence, Python calculates the mean, sample standard deviation, sample count, absolute
 delta, and relative delta. The language model never owns these aggregate numbers or the final weighted score.
+
+Analysis artifacts preserve their complete source inventory. Optional prior artifacts are accepted only when their
+SHA-256 source hashes match the files loaded for the current run, and report generation rejects unrelated claim,
+comparison, or score artifacts.
 
 Absolute relative differences are classified with fixed thresholds: at most `0.5%` is `none`, at most `2%` is
 `minor`, at most `5%` is `material`, and larger differences are `critical`. The signed delta and metric direction are
@@ -198,9 +203,11 @@ in [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
 | Statistical reporting | 10% |
 | Data and implementation availability | 10% |
 
-`rubric_focus` changes explanation emphasis, never weights. With no independent reproduction evidence, the assessment
-scope is `paper_only`, reproduction agreement is scored zero, conclusion confidence is capped at `0.5`, and the final
-band cannot be `strong`.
+`rubric_focus` changes explanation emphasis, never weights. A dimension without enough evidence is marked
+`insufficient_evidence` and excluded from the weighted mean instead of being treated as zero. `rubric_coverage` reports
+how much of the fixed rubric was actually scored; coverage below `0.5` yields no overall score. With no independent
+reproduction evidence, the assessment scope is `paper_only`, reproduction agreement is not assessed, conclusion
+confidence is capped at `0.5`, and the final band cannot be `strong`.
 
 ## Development Verification
 
@@ -211,9 +218,9 @@ pytest
 python -m build
 ```
 
-The tests cover configuration, TokenHub/self-hosted request shapes, safe paths, document loaders, evidence locators,
-strict models, deterministic metrics, fixed scoring, report rendering, in-memory MCP initialization, and real stdio
-initialization.
+The tests cover configuration, TokenHub/self-hosted request shapes, safe paths, document loaders, evidence locators and
+lineage, strict models, deterministic CSV/JSON/JSONL metrics, unknown-aware scoring, report rendering, in-memory MCP
+initialization, and real stdio initialization.
 
 ## Safety and Scope
 
