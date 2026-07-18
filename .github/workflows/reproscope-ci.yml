@@ -1,0 +1,81 @@
+name: ReproScope CI
+
+on:
+  pull_request:
+    branches:
+      - rhinobird2026
+    paths:
+      - "mcp_servers/reproscope/**"
+      - ".github/workflows/reproscope-ci.yml"
+  push:
+    paths:
+      - "mcp_servers/reproscope/**"
+      - ".github/workflows/reproscope-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reproscope-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version:
+          - "3.11"
+          - "3.12"
+          - "3.13"
+
+    defaults:
+      run:
+        working-directory: mcp_servers/reproscope
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: mcp_servers/reproscope/pyproject.toml
+
+      - name: Install package and development dependencies
+        run: python -m pip install -e ".[dev]"
+
+      - name: Run Ruff lint
+        run: python -m ruff check .
+
+      - name: Check Ruff formatting
+        run: python -m ruff format --check .
+
+      - name: Run tests
+        run: python -m pytest
+
+      - name: Build wheel and source distribution
+        run: python -m build
+
+      - name: Verify wheel installation in an isolated environment
+        if: matrix.python-version == '3.13'
+        shell: bash
+        run: |
+          python -m venv .wheel-venv
+          .wheel-venv/bin/python -m pip install dist/*.whl
+          .wheel-venv/bin/python -c "import hy3_reproscope_mcp; print(hy3_reproscope_mcp.__version__)"
+
+      - name: Upload distributions
+        if: matrix.python-version == '3.13'
+        uses: actions/upload-artifact@v4
+        with:
+          name: hy3-reproscope-distributions
+          path: mcp_servers/reproscope/dist/*
+          if-no-files-found: error
+          retention-days: 7

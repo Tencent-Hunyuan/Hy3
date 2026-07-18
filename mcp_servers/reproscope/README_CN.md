@@ -210,6 +210,10 @@ pytest
 python -m build
 ```
 
+仓库中的 `.github/workflows/reproscope-ci.yml` 会在 Python 3.11、3.12 和 3.13 上执行 lint、格式检查、测试与
+打包；Python 3.13 任务还会在隔离环境中安装构建出的 wheel。CI 不使用 Hy3 密钥，也不能替代
+`docs/ACCEPTANCE.md` 中要求的真实 API 与双客户端验证。
+
 测试覆盖配置、TokenHub/自部署请求结构、安全路径、文件 Loader、证据定位与血缘、严格数据模型、CSV/JSON/JSONL
 确定性指标、证据不足感知评分、Markdown 报告、内存 MCP 初始化和真实 stdio 子进程初始化。
 

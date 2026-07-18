@@ -218,6 +218,10 @@ pytest
 python -m build
 ```
 
+The repository workflow `.github/workflows/reproscope-ci.yml` runs linting, formatting, tests, and package builds on
+Python 3.11, 3.12, and 3.13. The Python 3.13 job also installs the built wheel in an isolated environment. CI does not
+use Hy3 credentials and does not replace the live API and two-client checks documented in `docs/ACCEPTANCE.md`.
+
 The tests cover configuration, TokenHub/self-hosted request shapes, safe paths, document loaders, evidence locators and
 lineage, strict models, deterministic CSV/JSON/JSONL metrics, unknown-aware scoring, report rendering, in-memory MCP
 initialization, and real stdio initialization.
