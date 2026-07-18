@@ -31,6 +31,13 @@ def test_source_reference_requires_sha256_and_one_based_locations() -> None:
 
     assert evidence.source_references[0].content_hash == "a" * 64
 
+    derived = EvidenceItem(
+        statement="Python recalculated the aggregate.",
+        kind=EvidenceKind.DETERMINISTICALLY_DERIVED,
+        source_references=[reference],
+    )
+    assert derived.kind.value == "deterministically_derived"
+
 
 def test_source_reference_rejects_invalid_hash() -> None:
     with pytest.raises(ValidationError):

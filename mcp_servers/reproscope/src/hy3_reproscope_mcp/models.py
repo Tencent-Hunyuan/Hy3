@@ -7,7 +7,7 @@ from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field
 
-SCHEMA_VERSION = "1.1"
+SCHEMA_VERSION = "1.2"
 
 
 class StrictModel(BaseModel):
@@ -29,6 +29,7 @@ class SourceType(StrEnum):
 
 class EvidenceKind(StrEnum):
     OBSERVED = "observed"
+    DETERMINISTICALLY_DERIVED = "deterministically_derived"
     COMPUTED = "computed"
     INFERRED = "inferred"
     SPECULATIVE = "speculative"
@@ -59,6 +60,33 @@ class EvidenceSupport(StrEnum):
     MENTIONS = "mentions"
     MISSING = "missing"
     UNCLEAR = "unclear"
+
+
+class EvidenceGraphNodeType(StrEnum):
+    CLAIM = "claim"
+    ASSUMPTION = "assumption"
+    EXPERIMENT = "experiment"
+    METRIC = "metric"
+    REPORTED_RESULT = "reported_result"
+    REPRODUCTION_RESULT = "reproduction_result"
+    REPRODUCTION_RUN = "reproduction_run"
+    ARTIFACT = "artifact"
+    PROJECT_CONTEXT = "project_context"
+    EVIDENCE_GAP = "evidence_gap"
+    ASSESSMENT = "assessment"
+
+
+class EvidenceGraphEdgeType(StrEnum):
+    REPORTED_BY = "reported_by"
+    MEASURED_BY = "measured_by"
+    SUPPORTS = "supports"
+    PARTIALLY_SUPPORTS = "partially_supports"
+    CONTRADICTS = "contradicts"
+    DERIVED_FROM = "derived_from"
+    DEPENDS_ON = "depends_on"
+    INVALIDATED_BY = "invalidated_by"
+    MISSING_FOR = "missing_for"
+    TRANSFERRED_TO = "transferred_to"
 
 
 class DifferenceSeverity(StrEnum):
@@ -157,6 +185,38 @@ class EvidenceCitation(StrictModel):
         default=None,
         description="Server-validated full reference for the cited source segment.",
     )
+
+
+GraphProperty = str | int | float | bool | None
+
+
+class EvidenceGraphNode(StrictModel):
+    node_id: str = Field(min_length=1, max_length=200)
+    node_type: EvidenceGraphNodeType
+    label: str = Field(min_length=1, max_length=500)
+    evidence_kind: EvidenceKind
+    source_references: list[SourceReference] = Field(default_factory=list)
+    properties: dict[str, GraphProperty] = Field(default_factory=dict)
+
+
+class EvidenceGraphEdge(StrictModel):
+    edge_id: str = Field(min_length=1, max_length=200)
+    edge_type: EvidenceGraphEdgeType
+    source_node_id: str = Field(min_length=1, max_length=200)
+    target_node_id: str = Field(min_length=1, max_length=200)
+    evidence_kind: EvidenceKind
+    rationale: str = Field(min_length=1, max_length=1000)
+    source_references: list[SourceReference] = Field(default_factory=list)
+
+
+class EvidenceGraphMetrics(StrictModel):
+    claim_evidence_coverage: float = Field(ge=0, le=1)
+    contradiction_ratio: float = Field(ge=0, le=1)
+    orphan_claim_count: int = Field(ge=0)
+    source_closure_ratio: float = Field(ge=0, le=1)
+    experiment_setting_coverage: float = Field(ge=0, le=1)
+    reproduction_support_ratio: float = Field(ge=0, le=1)
+    invalidated_assumption_count: int = Field(ge=0)
 
 
 class ReproClaim(StrictModel):
@@ -259,6 +319,16 @@ class RenderReportResult(ToolResultBase):
     summary: str = Field(min_length=1)
     report_path: str = Field(min_length=1)
     source_run_ids: list[str] = Field(min_length=3, max_length=3)
+    evidence_graph_run_id: str | None = None
+
+
+class BuildEvidenceGraphResult(ToolResultBase):
+    summary: str = Field(min_length=1)
+    source_run_ids: list[str] = Field(min_length=3, max_length=3)
+    nodes: list[EvidenceGraphNode] = Field(default_factory=list)
+    edges: list[EvidenceGraphEdge] = Field(default_factory=list)
+    metrics: EvidenceGraphMetrics
+    graph_validated: bool = False
 
 
 class RunManifest(StrictModel):

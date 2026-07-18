@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0 - 2026-07-19
+
+- Add a deterministic Claim-Evidence-Result Graph built from validated claim, comparison, and score artifacts.
+- Distinguish observed, deterministically derived, inferred, speculative, and unknown graph evidence.
+- Validate graph endpoints, source closure, metrics, source hashes, and upstream run lineage.
+- Add graph coverage, contradiction, orphan-claim, setting-coverage, and reproduction-support metrics.
+- Optionally include a validated evidence-graph summary in deterministic Markdown reports.
+- Add Python 3.11-3.13 CI with tests, builds, and isolated wheel installation.
+
 ## 0.3.0 - 2026-07-16
 
 - Preserve complete source inventories and attach validated full references to model citations.

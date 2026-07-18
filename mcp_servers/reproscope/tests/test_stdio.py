@@ -31,6 +31,7 @@ async def test_module_entrypoint_initializes_over_stdio_without_key() -> None:
         result = await session.list_tools()
 
     assert {tool.name for tool in result.tools} == {
+        "reproscope_build_evidence_graph",
         "reproscope_compare_results",
         "reproscope_extract_claims",
         "reproscope_render_report",

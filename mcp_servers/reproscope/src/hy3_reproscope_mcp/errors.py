@@ -83,6 +83,10 @@ class ArtifactLineageError(ReproScopeError):
     code = "ARTIFACT_LINEAGE_ERROR"
 
 
+class EvidenceGraphValidationError(ReproScopeError):
+    code = "EVIDENCE_GRAPH_VALIDATION_ERROR"
+
+
 class InsufficientEvidenceError(ReproScopeError):
     code = "INSUFFICIENT_EVIDENCE"
 

@@ -1,8 +1,8 @@
 # Hy3 ReproScope MCP Server
 
 Hy3 ReproScope is a local stdio MCP server for evidence-grounded paper reproduction audits. It combines Hy3 reasoning
-with deterministic document loading, metric calculation, citation validation, fixed-rubric scoring, and Markdown
-report generation.
+with deterministic document loading, metric calculation, citation validation, fixed-rubric scoring,
+Claim-Evidence-Result graphs, and Markdown report generation.
 
 The project is developed for the Tencent Rhino-Bird 2026 issue, "Build an MCP Server powered by Hy3".
 
@@ -19,7 +19,8 @@ flowchart LR
     D --> F[Local metric calculations]
     E --> G[Fixed six-dimension rubric]
     F --> G
-    G --> H[Deterministic Markdown report]
+    G --> H[Claim-Evidence-Result graph]
+    H --> I[Deterministic Markdown report]
 ```
 
 | Tool | Purpose | Hy3 call |
@@ -27,7 +28,8 @@ flowchart LR
 | `reproscope_extract_claims` | Extract claims, settings, metrics, baselines, ablations, and missing details | Yes |
 | `reproscope_compare_results` | Map paper metrics to reproduction columns and explain differences | Yes |
 | `reproscope_score_paper` | Score reliability and experimental rigor with a fixed rubric | Yes |
-| `reproscope_render_report` | Render validated JSON artifacts into a Markdown audit report | No |
+| `reproscope_build_evidence_graph` | Build and validate a graph from the three analysis artifacts | No |
+| `reproscope_render_report` | Render validated artifacts into a Markdown audit report | No |
 
 Every Hy3 citation must use an exact `source_id` and line/page `locator` produced by the loader. Unknown citations are
 removed with warnings, while accepted citations are enriched with a full source path, content hash, and exact location.
@@ -37,6 +39,10 @@ delta, and relative delta. The language model never owns these aggregate numbers
 Analysis artifacts preserve their complete source inventory. Optional prior artifacts are accepted only when their
 SHA-256 source hashes match the files loaded for the current run, and report generation rejects unrelated claim,
 comparison, or score artifacts.
+
+The evidence graph connects claims, experiment settings, reported values, locally calculated reproduction values,
+source artifacts, evidence gaps, and assessments. Graph relations, source references, upstream run IDs, and aggregate
+coverage metrics are validated locally. The graph does not turn inferred or speculative statements into observations.
 
 Absolute relative differences are classified with fixed thresholds: at most `0.5%` is `none`, at most `2%` is
 `minor`, at most `5%` is `material`, and larger differences are `critical`. The signed delta and metric direction are
@@ -148,7 +154,7 @@ This avoids a `Connection closed` error when `hy3-reproscope-mcp` is not on the 
 2. Paste the `hy3-reproscope` entry from `.mcp.json`.
 3. Put the real `HY3_API_KEY` only in the private client configuration.
 4. Prefer an absolute Python path and an absolute `REPROSCOPE_ALLOWED_ROOTS` path on Windows.
-5. Select **Try to Run**. Four ReproScope tools should be listed before any API call is made.
+5. Select **Try to Run**. Five ReproScope tools should be listed before any API call is made.
 
 WorkBuddy uses the same standard `mcpServers` stdio object.
 
@@ -185,7 +191,14 @@ rubric_focus=["baseline fairness", "statistical reporting", "implementation tran
 Copy each returned `artifacts[0].relative_path`, then run:
 
 ```text
+Call reproscope_build_evidence_graph with the extract_claims, compare_results, and reliability_score artifact paths.
+```
+
+Finally run:
+
+```text
 Call reproscope_render_report with the extract_claims, compare_results, and reliability_score artifact paths.
+Optionally pass the returned evidence_graph.json as evidence_graph_artifact_path.
 Use title="Synthetic Reproduction Study Reliability Audit".
 ```
 
@@ -223,8 +236,8 @@ Python 3.11, 3.12, and 3.13. The Python 3.13 job also installs the built wheel i
 use Hy3 credentials and does not replace the live API and two-client checks documented in `docs/ACCEPTANCE.md`.
 
 The tests cover configuration, TokenHub/self-hosted request shapes, safe paths, document loaders, evidence locators and
-lineage, strict models, deterministic CSV/JSON/JSONL metrics, unknown-aware scoring, report rendering, in-memory MCP
-initialization, and real stdio initialization.
+lineage, strict models, deterministic CSV/JSON/JSONL metrics, unknown-aware scoring, evidence-graph validation, report
+rendering, in-memory MCP initialization, and real stdio initialization.
 
 ## Safety and Scope
 

@@ -8,10 +8,17 @@ from uuid import uuid4
 from mcp.server.fastmcp import Context, FastMCP
 from pydantic import BaseModel, Field
 
-from .lineage import merge_sources, validate_report_lineage, validate_score_context
+from .evidence_graph import build_graph, validate_evidence_graph
+from .lineage import (
+    merge_sources,
+    validate_graph_artifact_lineage,
+    validate_report_lineage,
+    validate_score_context,
+)
 from .loaders import load_sources
 from .metrics import compute_metric_differences
 from .models import (
+    BuildEvidenceGraphResult,
     CompareReproductionResult,
     EvidenceCitation,
     ExtractClaimsResult,
@@ -134,6 +141,39 @@ def register_tools(server: FastMCP[Any]) -> None:
         return result.model_dump(mode="json")
 
     @server.tool(
+        name="reproscope_build_evidence_graph",
+        description=(
+            "Read completed claim, comparison, and score artifacts, validate their source lineage, and build a "
+            "deterministic Claim-Evidence-Result Graph without making another Hy3 API call."
+        ),
+    )
+    async def reproscope_build_evidence_graph(
+        claims_artifact_path: Annotated[
+            str,
+            Field(description="Path to an extract_claims.json artifact under REPROSCOPE_WORKSPACE."),
+        ],
+        comparison_artifact_path: Annotated[
+            str,
+            Field(description="Path to a compare_results.json artifact under REPROSCOPE_WORKSPACE."),
+        ],
+        score_artifact_path: Annotated[
+            str,
+            Field(description="Path to a reliability_score.json artifact under REPROSCOPE_WORKSPACE."),
+        ],
+        ctx: Context | None = None,
+    ) -> dict[str, Any]:
+        """Build and persist a validated evidence graph from prior analysis artifacts."""
+
+        app = _app_context(ctx)
+        result = build_evidence_graph(
+            app,
+            claims_artifact_path=claims_artifact_path,
+            comparison_artifact_path=comparison_artifact_path,
+            score_artifact_path=score_artifact_path,
+        )
+        return result.model_dump(mode="json")
+
+    @server.tool(
         name="reproscope_render_report",
         description=(
             "Read completed ReproScope claim, comparison, and score JSON artifacts and render a deterministic "
@@ -153,6 +193,10 @@ def register_tools(server: FastMCP[Any]) -> None:
             str,
             Field(description="Path to a reliability_score.json artifact under REPROSCOPE_WORKSPACE."),
         ],
+        evidence_graph_artifact_path: Annotated[
+            str | None,
+            Field(description="Optional evidence_graph.json path under REPROSCOPE_WORKSPACE."),
+        ] = None,
         title: Annotated[
             str,
             Field(min_length=1, max_length=200, description="Report title."),
@@ -167,6 +211,7 @@ def register_tools(server: FastMCP[Any]) -> None:
             claims_artifact_path=claims_artifact_path,
             comparison_artifact_path=comparison_artifact_path,
             score_artifact_path=score_artifact_path,
+            evidence_graph_artifact_path=evidence_graph_artifact_path,
             title=title,
         )
         return result.model_dump(mode="json")
@@ -356,6 +401,7 @@ def render_report(
     comparison_artifact_path: str,
     score_artifact_path: str,
     title: str,
+    evidence_graph_artifact_path: str | None = None,
 ) -> RenderReportResult:
     run_id = _new_run_id("report")
     workspace = Workspace(app_context.settings)
@@ -363,11 +409,20 @@ def render_report(
     comparison = CompareReproductionResult.model_validate(workspace.read_json_artifact(comparison_artifact_path))
     score = ReliabilityScoreResult.model_validate(workspace.read_json_artifact(score_artifact_path))
     validate_report_lineage(claims, comparison, score)
+    graph = (
+        BuildEvidenceGraphResult.model_validate(workspace.read_json_artifact(evidence_graph_artifact_path))
+        if evidence_graph_artifact_path
+        else None
+    )
+    if graph is not None:
+        validate_graph_artifact_lineage(graph, claims, comparison, score)
+        validate_evidence_graph(graph)
     markdown = render_markdown_report(
         title=title,
         claims=claims,
         comparison=comparison,
         score=score,
+        graph=graph,
     )
     artifact = workspace.write_text_artifact(
         run_id,
@@ -381,9 +436,28 @@ def render_report(
         summary=score.summary,
         report_path=artifact.relative_path,
         source_run_ids=[claims.run_id, comparison.run_id, score.run_id],
+        evidence_graph_run_id=graph.run_id if graph else None,
         sources=merge_sources(claims.sources, comparison.sources, score.sources),
         artifacts=[artifact],
     )
+
+
+def build_evidence_graph(
+    app_context: Any,
+    *,
+    claims_artifact_path: str,
+    comparison_artifact_path: str,
+    score_artifact_path: str,
+) -> BuildEvidenceGraphResult:
+    run_id = _new_run_id("graph")
+    workspace = Workspace(app_context.settings)
+    claims = ExtractClaimsResult.model_validate(workspace.read_json_artifact(claims_artifact_path))
+    comparison = CompareReproductionResult.model_validate(workspace.read_json_artifact(comparison_artifact_path))
+    score = ReliabilityScoreResult.model_validate(workspace.read_json_artifact(score_artifact_path))
+    validate_report_lineage(claims, comparison, score)
+    result = build_graph(run_id=run_id, claims=claims, comparison=comparison, score=score)
+    result.artifacts.append(_write_artifact(app_context, run_id, "evidence_graph.json", result))
+    return result
 
 
 def _app_context(ctx: Context | None) -> Any:

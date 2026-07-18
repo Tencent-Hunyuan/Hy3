@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 from .models import (
+    BuildEvidenceGraphResult,
     CompareReproductionResult,
     EvidenceCitation,
     ExtractClaimsResult,
@@ -18,6 +19,7 @@ def render_markdown_report(
     claims: ExtractClaimsResult,
     comparison: CompareReproductionResult,
     score: ReliabilityScoreResult,
+    graph: BuildEvidenceGraphResult | None = None,
 ) -> str:
     lines = [
         f"# {_inline(title)}",
@@ -150,6 +152,32 @@ def render_markdown_report(
         lines.append("No setting differences were identified from the supplied evidence.")
     if comparison.unresolved_questions:
         lines.extend(["", "### Unresolved questions", "", *_bullets(comparison.unresolved_questions)])
+
+    if graph is not None:
+        metrics = graph.metrics
+        lines.extend(
+            [
+                "",
+                "## Claim-Evidence-Result graph",
+                "",
+                graph.summary,
+                "",
+                "| Nodes | Edges | Claim evidence coverage | Contradiction ratio | Orphan claims | "
+                "Source closure | Setting coverage | Reproduction support |",
+                "| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+                (
+                    f"| {len(graph.nodes)} | {len(graph.edges)} | {metrics.claim_evidence_coverage:.2f} | "
+                    f"{metrics.contradiction_ratio:.2f} | {metrics.orphan_claim_count} | "
+                    f"{metrics.source_closure_ratio:.2f} | {metrics.experiment_setting_coverage:.2f} | "
+                    f"{metrics.reproduction_support_ratio:.2f} |"
+                ),
+                "",
+                (
+                    "Graph relations and coverage metrics are validated locally. Inferred or speculative relations "
+                    "do not become deterministic observations merely because they appear in the graph."
+                ),
+            ]
+        )
 
     lines.extend(
         [

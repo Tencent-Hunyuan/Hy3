@@ -1,8 +1,8 @@
 # Hy3 ReproScope MCP Server
 
 Hy3 ReproScope 是一个面向科研论文复现审计的本地 stdio MCP Server。它将 Hy3 的语义推理能力与确定性的文档
-解析、指标计算、证据校验、固定量表评分和 Markdown 报告生成结合起来，用于综合评价论文实验结果的可复现性与
-实验设置的严谨度。
+解析、指标计算、证据校验、固定量表评分、Claim-Evidence-Result Graph 和 Markdown 报告生成结合起来，用于综合
+评价论文实验结果的可复现性与实验设置的严谨度。
 
 本项目用于腾讯犀牛鸟 2026「Build an MCP Server powered by Hy3」实战 Issue。
 
@@ -19,7 +19,8 @@ flowchart LR
     D --> F[本地指标差异计算]
     E --> G[固定六维可靠性量表]
     F --> G
-    G --> H[确定性 Markdown 报告]
+    G --> H[Claim-Evidence-Result Graph]
+    H --> I[确定性 Markdown 报告]
 ```
 
 | MCP Tool | 功能 | 是否调用 Hy3 |
@@ -27,7 +28,8 @@ flowchart LR
 | `reproscope_extract_claims` | 提取论文主张、实验设置、指标、基线、消融实验和缺失信息 | 是 |
 | `reproscope_compare_results` | 将论文指标映射到复现数据列，并解释结果与设置差异 | 是 |
 | `reproscope_score_paper` | 按固定量表评价论文可靠性和实验严谨度 | 是 |
-| `reproscope_render_report` | 将前三个 JSON 工件生成为 Markdown 审计报告 | 否 |
+| `reproscope_build_evidence_graph` | 从前三个分析工件构建并校验证据图 | 否 |
+| `reproscope_render_report` | 将通过校验的工件生成为 Markdown 审计报告 | 否 |
 
 每条 Hy3 引用都必须包含 Loader 生成的准确 `source_id` 和行号/页码 `locator`。不存在的来源或定位符会被 Server
 删除并记录警告；通过校验的引用会补充完整来源路径、内容哈希和精确位置。对于 CSV 和表格型 JSON/JSONL 复现结果，
@@ -36,6 +38,9 @@ flowchart LR
 
 每个分析工件都会保存完整来源清单。复用上游工件时，只有其 SHA-256 来源哈希与本次输入文件一致才会被接受；报告生成
 也会拒绝来自不同论文或不同复现实验的主张、对比和评分工件。
+
+证据图连接 Claim、实验设置、论文报告值、本地计算的复现值、来源工件、证据缺口和评估结论。图关系、来源引用、
+上游 run ID 和覆盖率指标均由本地代码校验；图中的 inferred 或 speculative 内容不会因此变成 observed 事实。
 
 绝对相对差使用固定阈值分级：不超过 `0.5%` 为 `none`，不超过 `2%` 为 `minor`，不超过 `5%` 为 `material`，
 更大差异为 `critical`。报告同时保留有符号差值和指标方向，避免把所有数值下降简单解释为相同的科学影响。
@@ -144,7 +149,7 @@ Windows 下建议直接使用虚拟环境 Python 的绝对路径：
 2. 粘贴 `.mcp.json` 中的 `hy3-reproscope` 配置。
 3. 真实 `HY3_API_KEY` 只写在客户端私有配置中，不要写入仓库文件。
 4. Windows 下将 `command` 和 `REPROSCOPE_ALLOWED_ROOTS` 替换为绝对路径。
-5. 点击 **Try to Run**；在调用 API 前应能发现 4 个 ReproScope Tool。
+5. 点击 **Try to Run**；在调用 API 前应能发现 5 个 ReproScope Tool。
 
 WorkBuddy 使用同样的标准 `mcpServers` stdio 配置。
 
@@ -176,10 +181,17 @@ claims_artifact_path 与 comparison_artifact_path，设置：
 rubric_focus=["基线公平性", "统计报告", "实现透明度"]。
 ```
 
-记录前三次返回的 `artifacts[0].relative_path`，最后调用：
+记录前三次返回的 `artifacts[0].relative_path`，然后调用：
+
+```text
+调用 reproscope_build_evidence_graph，传入 extract_claims、compare_results 和 reliability_score 的工件路径。
+```
+
+最后调用：
 
 ```text
 调用 reproscope_render_report，传入 extract_claims、compare_results 和 reliability_score 的工件路径，
+可选传入上一步返回的 evidence_graph.json 作为 evidence_graph_artifact_path，
 title="Synthetic Reproduction Study Reliability Audit"。
 ```
 
@@ -215,7 +227,7 @@ python -m build
 `docs/ACCEPTANCE.md` 中要求的真实 API 与双客户端验证。
 
 测试覆盖配置、TokenHub/自部署请求结构、安全路径、文件 Loader、证据定位与血缘、严格数据模型、CSV/JSON/JSONL
-确定性指标、证据不足感知评分、Markdown 报告、内存 MCP 初始化和真实 stdio 子进程初始化。
+确定性指标、证据不足感知评分、证据图校验、Markdown 报告、内存 MCP 初始化和真实 stdio 子进程初始化。
 
 ## 安全与评价边界
 

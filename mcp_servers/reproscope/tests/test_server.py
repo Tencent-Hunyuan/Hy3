@@ -27,7 +27,9 @@ async def test_mcp_initializes_and_lists_business_tools() -> None:
     ) as session:
         result = await session.list_tools()
 
-    assert {tool.name for tool in result.tools} == {
+    tools = {tool.name: tool for tool in result.tools}
+    assert set(tools) == {
+        "reproscope_build_evidence_graph",
         "reproscope_compare_results",
         "reproscope_extract_claims",
         "reproscope_render_report",
@@ -35,3 +37,9 @@ async def test_mcp_initializes_and_lists_business_tools() -> None:
     }
     assert all(tool.description for tool in result.tools)
     assert all("ctx" not in tool.inputSchema["properties"] for tool in result.tools)
+    assert set(tools["reproscope_build_evidence_graph"].inputSchema["required"]) == {
+        "claims_artifact_path",
+        "comparison_artifact_path",
+        "score_artifact_path",
+    }
+    assert "evidence_graph_artifact_path" in tools["reproscope_render_report"].inputSchema["properties"]

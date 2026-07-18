@@ -6,6 +6,7 @@ from collections.abc import Iterable
 
 from .errors import ArtifactLineageError
 from .models import (
+    BuildEvidenceGraphResult,
     CompareReproductionResult,
     ExtractClaimsResult,
     ReliabilityScoreResult,
@@ -44,6 +45,24 @@ def validate_report_lineage(
     _require_role_match("comparison artifact", comparison.sources, claims.sources, "paper")
     _require_role_match("score artifact", score.sources, claims.sources, "paper")
     _require_role_match("score artifact", score.sources, comparison.sources, "repro")
+
+
+def validate_graph_artifact_lineage(
+    graph: BuildEvidenceGraphResult,
+    claims: ExtractClaimsResult,
+    comparison: CompareReproductionResult,
+    score: ReliabilityScoreResult,
+) -> None:
+    """Ensure a graph was built from the exact artifacts supplied to report rendering."""
+
+    expected_run_ids = [claims.run_id, comparison.run_id, score.run_id]
+    if graph.source_run_ids != expected_run_ids:
+        raise ArtifactLineageError(
+            "The evidence graph was not built from the supplied analysis artifacts.",
+            hint="Rebuild the evidence graph from the current claim, comparison, and score artifacts.",
+        )
+    _require_role_match("evidence graph artifact", graph.sources, claims.sources, "paper")
+    _require_role_match("evidence graph artifact", graph.sources, comparison.sources, "repro")
 
 
 def merge_sources(*groups: Iterable[SourceReference]) -> list[SourceReference]:
