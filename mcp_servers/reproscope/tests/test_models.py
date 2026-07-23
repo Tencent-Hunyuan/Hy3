@@ -6,6 +6,7 @@ from pydantic import ValidationError
 from hy3_reproscope_mcp.models import (
     EvidenceItem,
     EvidenceKind,
+    MetricComparison,
     ReliabilityScoreResult,
     SourceReference,
     SourceType,
@@ -96,3 +97,13 @@ def test_reliability_dimension_can_be_explicitly_unassessed() -> None:
     assert result.overall_score is None
     assert result.dimensions[0].score is None
     assert result.dimensions[0].assessment_status.value == "insufficient_evidence"
+
+
+def test_strict_models_reject_non_finite_values() -> None:
+    with pytest.raises(ValidationError):
+        MetricComparison(
+            metric="accuracy",
+            paper_value=float("nan"),
+            severity="unknown",
+            conclusion="The value is invalid.",
+        )

@@ -13,7 +13,7 @@ SCHEMA_VERSION = "1.2"
 class StrictModel(BaseModel):
     """Base model that rejects undeclared model output fields."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 
 
 class SourceType(StrEnum):

@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import math
 import re
 import statistics
 from dataclasses import dataclass
@@ -279,14 +280,19 @@ def _numeric_stats(
     stats: dict[str, dict[str, float | int]] = {}
     for column in columns:
         values: list[float] = []
+        ignored_non_finite = 0
         for row in rows:
             raw_value = row.get(column)
             if isinstance(raw_value, bool):
                 continue
             try:
-                values.append(float(raw_value))
+                numeric_value = float(raw_value)
             except (TypeError, ValueError):
                 continue
+            if not math.isfinite(numeric_value):
+                ignored_non_finite += 1
+                continue
+            values.append(numeric_value)
         if values:
             stats[column] = {
                 "count": len(values),
@@ -294,6 +300,7 @@ def _numeric_stats(
                 "max": max(values),
                 "mean": sum(values) / len(values),
                 "stddev": statistics.stdev(values) if len(values) > 1 else 0.0,
+                "ignored_non_finite": ignored_non_finite,
             }
     return stats
 

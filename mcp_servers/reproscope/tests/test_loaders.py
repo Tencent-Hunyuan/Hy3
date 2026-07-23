@@ -83,6 +83,39 @@ def test_structured_loader_builds_deterministic_numeric_stats(tmp_path, filename
     assert "converged" not in bundle.sources[0].numeric_stats
 
 
+@pytest.mark.parametrize(
+    ("filename", "content"),
+    [
+        ("results.csv", "accuracy\n0.8\nNaN\nInfinity\n0.9\n"),
+        (
+            "results.json",
+            '[{"accuracy": 0.8}, {"accuracy": "NaN"}, {"accuracy": "Infinity"}, {"accuracy": 0.9}]',
+        ),
+        (
+            "results.jsonl",
+            '{"accuracy": 0.8}\n{"accuracy": "NaN"}\n{"accuracy": "Infinity"}\n{"accuracy": 0.9}\n',
+        ),
+    ],
+)
+def test_structured_loader_ignores_non_finite_values(tmp_path, filename, content) -> None:
+    result_path = tmp_path / filename
+    result_path.write_text(content, encoding="utf-8")
+    settings = Settings(REPROSCOPE_ALLOWED_ROOTS=str(tmp_path))
+
+    bundle = load_sources(
+        [str(result_path)],
+        role="reproduction",
+        settings=settings,
+        source_id_prefix="repro",
+    )
+
+    stats = bundle.sources[0].numeric_stats["accuracy"]
+    assert stats["count"] == 2
+    assert stats["mean"] == pytest.approx(0.85)
+    assert stats["stddev"] == pytest.approx(0.070710678)
+    assert stats["ignored_non_finite"] == 2
+
+
 def test_loader_rejects_file_outside_allowed_root(tmp_path) -> None:
     allowed_root = tmp_path / "allowed"
     allowed_root.mkdir()
