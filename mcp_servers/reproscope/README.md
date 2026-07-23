@@ -239,6 +239,10 @@ The tests cover configuration, TokenHub/self-hosted request shapes, safe paths, 
 lineage, strict models, deterministic CSV/JSON/JSONL metrics, unknown-aware scoring, evidence-graph validation, report
 rendering, in-memory MCP initialization, and real stdio initialization.
 
+A sanitized current-code TokenHub run of the complete five-tool workflow is recorded in
+[docs/LIVE_VALIDATION_CN.md](docs/LIVE_VALIDATION_CN.md). The second GUI-client check and final demo recording remain
+separate Ready-PR requirements.
+
 ## Safety and Scope
 
 - Input paths must remain under `REPROSCOPE_ALLOWED_ROOTS`; report inputs must remain under `REPROSCOPE_WORKSPACE`.

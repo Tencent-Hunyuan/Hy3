@@ -50,6 +50,7 @@ packages = ["src/hy3_reproscope_mcp"]
 [tool.hatch.build.targets.sdist]
 include = [
   "/src",
+  "/scripts",
   "/tests",
   "/.env.example",
   "/.mcp.json",

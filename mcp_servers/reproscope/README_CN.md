@@ -229,6 +229,10 @@ python -m build
 测试覆盖配置、TokenHub/自部署请求结构、安全路径、文件 Loader、证据定位与血缘、严格数据模型、CSV/JSON/JSONL
 确定性指标、证据不足感知评分、证据图校验、Markdown 报告、内存 MCP 初始化和真实 stdio 子进程初始化。
 
+当前代码的 TokenHub 五工具完整流程脱敏记录见
+[docs/LIVE_VALIDATION_CN.md](docs/LIVE_VALIDATION_CN.md)。第二个 GUI 客户端验证和最终 Demo 录制仍是
+Ready PR 前的独立验收项。
+
 ## 安全与评价边界
 
 - 输入文件必须位于 `REPROSCOPE_ALLOWED_ROOTS` 下；报告输入必须位于 `REPROSCOPE_WORKSPACE` 下。

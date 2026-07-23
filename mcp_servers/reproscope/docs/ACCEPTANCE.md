@@ -5,13 +5,18 @@ tested. Never capture an API key in screenshots or recordings.
 
 ## Current Matrix
 
-| Client | Tool discovery | Live Hy3 call | Artifact written | Status |
+| Client or path | Tool discovery | Live Hy3 call | Artifact written | Status |
 | --- | --- | --- | --- | --- |
-| CodeBuddy | Passed on 0.1 baseline | `reproscope_extract_claims` passed with Tencent Cloud TokenHub | Passed | 0.4 rerun required |
+| Local current-code E2E | Covered by stdio tests | All three Hy3-backed tools passed on TokenHub | All five workflow artifacts passed | Independently verified on 0.4.0 |
+| CodeBuddy | User reports the current workflow matches the project description | User-reported | User-reported | Client evidence not independently rechecked in the current audit |
 | Cursor or Cline | Pending | Pending | Pending | Required before PR is marked ready |
 
 Automated tests additionally initialize the server through both an in-memory MCP session and a real stdio subprocess.
 They are protocol regression tests, not substitutes for the second GUI client requirement.
+
+The sanitized local TokenHub record is in [LIVE_VALIDATION_CN.md](LIVE_VALIDATION_CN.md). It distinguishes the
+current-code API run from user-reported CodeBuddy validation and does not claim that a GUI-client configuration file is
+itself proof of a client run.
 
 ## Shared Preparation
 
