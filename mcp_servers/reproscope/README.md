@@ -1,211 +1,158 @@
 # Hy3 ReproScope MCP Server
 
-Hy3 ReproScope is a local stdio MCP server for evidence-grounded paper reproduction audits. It combines Hy3 reasoning
-with deterministic document loading, metric calculation, citation validation, fixed-rubric scoring,
-Claim-Evidence-Result graphs, and Markdown report generation.
+Hy3 ReproScope is an MCP server for reviewing paper reproduction results. Give it a paper, reproduced results, and training logs; it extracts empirical claims, compares reported and reproduced results, assesses the completeness of the available evidence, and produces a source-linked Markdown report.
 
-The project is developed for the Tencent Rhino-Bird 2026 issue, "Build an MCP Server powered by Hy3".
+The server runs locally over stdio and works with MCP clients such as CodeBuddy, WorkBuddy, Cursor, and Cline.
 
-Chinese documentation: [README_CN.md](README_CN.md)
+This project is developed for the Tencent Rhino-Bird 2026 "Build an MCP Server powered by Hy3" practical issue.
 
-## What It Does
+English | [简体中文](README_CN.md)
+
+## Features
+
+- **Extract empirical claims**: identify metrics, datasets, experimental settings, baselines, ablations, and missing details.
+- **Compare reproduction results**: map paper metrics to CSV, JSON, or JSONL columns and recalculate statistics and deltas.
+- **Assess reproduction reliability**: evaluate six dimensions covering result agreement, setup transparency, baselines, ablations, statistical reporting, and implementation availability.
+- **Preserve review evidence**: retain source files, page or line locators, content hashes, and artifact lineage.
+- **Generate review reports**: produce structured JSON, an evidence graph, and a Markdown report for inspection or further processing.
+
+## How It Works
 
 ```mermaid
 flowchart LR
-    A[Paper PDF or text] --> B[Evidence loader]
-    C[CSV, JSON, or logs] --> B
-    B --> D[Hy3 claim and semantic analysis]
-    D --> E[Local citation validation]
-    D --> F[Local metric calculations]
-    E --> G[Fixed six-dimension rubric]
-    F --> G
-    G --> H[Claim-Evidence-Result graph]
-    H --> I[Deterministic Markdown report]
+    A["Paper and supplements"] --> B["Extract claims"]
+    C["Results and training logs"] --> D["Compare results"]
+    B --> D
+    B --> E["Reliability score"]
+    D --> E
+    B --> F["Evidence graph"]
+    D --> F
+    E --> F
+    F --> G["Markdown report"]
 ```
 
-| Tool | Purpose | Hy3 call |
+Hy3 handles semantic understanding, metric mapping, and difference interpretation. Local Python code handles file parsing, statistical calculations, citation validation, fixed-weight scoring, and report generation. Model output cannot override locally recalculated statistics.
+
+## MCP Tools
+
+| Tool | Key inputs | Output |
 | --- | --- | --- |
-| `reproscope_extract_claims` | Extract claims, settings, metrics, baselines, ablations, and missing details | Yes |
-| `reproscope_compare_results` | Map paper metrics to reproduction columns and explain differences | Yes |
-| `reproscope_score_paper` | Score reliability and experimental rigor with a fixed rubric | Yes |
-| `reproscope_build_evidence_graph` | Build and validate a graph from the three analysis artifacts | No |
-| `reproscope_render_report` | Render validated artifacts into a Markdown audit report | No |
+| `reproscope_extract_claims` | Paper paths and analysis focus | Empirical claims, settings, and missing details |
+| `reproscope_compare_results` | Paper paths, reproduction paths, and metric hints | Metric mappings, recalculated results, and differences |
+| `reproscope_score_paper` | Paper and reproduction materials, with optional prior artifacts | Six-dimension assessment and evidence coverage |
+| `reproscope_build_evidence_graph` | Claim, comparison, and score artifacts | Validated evidence graph |
+| `reproscope_render_report` | Prior artifacts and report title | Markdown review report |
 
-Every Hy3 citation must use an exact `source_id` and line/page `locator` produced by the loader. Unknown citations are
-removed with warnings, while accepted citations are enriched with a full source path, content hash, and exact location.
-For CSV and tabular JSON/JSONL evidence, Python calculates the mean, sample standard deviation, sample count, absolute
-delta, and relative delta. The language model never owns these aggregate numbers or the final weighted score.
+Call the tools in the order shown above. The first three use Hy3; the final two run entirely in local code.
 
-Analysis artifacts preserve their complete source inventory. Optional prior artifacts are accepted only when their
-SHA-256 source hashes match the files loaded for the current run, and report generation rejects unrelated claim,
-comparison, or score artifacts.
+## Quick Start
 
-The evidence graph connects claims, experiment settings, reported values, locally calculated reproduction values,
-source artifacts, evidence gaps, and assessments. Graph relations, source references, upstream run IDs, and aggregate
-coverage metrics are validated locally. The graph does not turn inferred or speculative statements into observations.
+Prerequisites:
 
-Absolute relative differences are classified with fixed thresholds: at most `0.5%` is `none`, at most `2%` is
-`minor`, at most `5%` is `material`, and larger differences are `critical`. The signed delta and metric direction are
-kept separately so the report does not equate every decrease with the same scientific meaning.
+- Python 3.11 or later
+- A working Hy3 API key or self-hosted Hy3 endpoint
+- An MCP client with stdio support
 
-## Install
-
-Python 3.11 or newer is required.
-
-From this repository:
+### 1. Install
 
 ```bash
 cd mcp_servers/reproscope
 python -m venv .venv
-# Windows
-.venv\Scripts\python -m pip install -e ".[dev]"
-# Linux/macOS
-.venv/bin/python -m pip install -e ".[dev]"
 ```
 
-After the package is published, the one-command installation will be:
+Windows:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -e .
+```
+
+Linux / macOS:
 
 ```bash
-python -m pip install hy3-reproscope-mcp
+./.venv/bin/python -m pip install -e .
 ```
 
-Start the stdio server with either command:
+The project is currently in Alpha and has not yet been published to PyPI, so the development version must be installed from source.
 
-```bash
-hy3-reproscope-mcp
-python -m hy3_reproscope_mcp
-```
+### 2. Add the Server to an MCP Client
 
-The process writes no banner or ordinary logs to stdout because stdout is reserved for MCP messages.
-
-## Tencent Cloud TokenHub
-
-ReproScope uses the OpenAI-compatible Chat Completions interface. Tencent Cloud TokenHub users can configure:
-
-```dotenv
-HY3_API_PROVIDER=tokenhub
-HY3_BASE_URL=https://tokenhub.tencentmaas.com/v1
-HY3_API_KEY=replace-with-your-private-key
-HY3_MODEL=hy3-preview
-HY3_REASONING_EFFORT=high
-HY3_MAX_TOKENS=16000
-```
-
-Available Tencent Cloud base URLs depend on the purchased service:
-
-| Service | Base URL |
-| --- | --- |
-| TokenHub, Guangzhou | `https://tokenhub.tencentmaas.com/v1` |
-| TokenHub International, Singapore | `https://tokenhub-intl.tencentmaas.com/v1` |
-| Token Plan | `https://api.lkeap.cloud.tencent.com/plan/v3` |
-
-Use the endpoint and model authorized for your account. TokenHub supports `hy3` and `hy3-preview`; availability can
-vary by service. See the [Tencent Cloud Hy3 API documentation](https://cloud.tencent.com/document/product/1823/132252).
-
-`HY3_API_PROVIDER=auto` detects known Tencent Cloud hosts. For TokenHub, `reasoning_effort` is sent at the top level;
-for a self-hosted Hy3 endpoint it is sent in `chat_template_kwargs`. With `no_think`, TokenHub receives no
-`reasoning_effort` field.
-
-## Configuration
-
-Configuration is read from environment variables only. `.env` files are not loaded automatically.
-
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `HY3_BASE_URL` | `http://127.0.0.1:8000/v1` | OpenAI-compatible API base URL |
-| `HY3_API_KEY` | none | API key; use `EMPTY` explicitly for an unauthenticated local endpoint |
-| `HY3_MODEL` | `hy3` | Served model name |
-| `HY3_API_PROVIDER` | `auto` | `auto`, `tokenhub`, or `self_hosted` |
-| `HY3_REASONING_EFFORT` | `high` | `no_think`, `low`, or `high` |
-| `HY3_MAX_TOKENS` | `16000` | Maximum completion tokens |
-| `HY3_TEMPERATURE` | `0.9` | Sampling temperature |
-| `HY3_TOP_P` | `1.0` | Nucleus sampling value |
-| `HY3_TIMEOUT_SECONDS` | `120` | Request timeout |
-| `HY3_MAX_RETRIES` | `2` | OpenAI SDK retry limit |
-| `REPROSCOPE_ALLOWED_ROOTS` | current directory | Readable input roots; use `;` on Windows and `:` on Linux/macOS |
-| `REPROSCOPE_WORKSPACE` | `.hy3-reproscope` | JSON and Markdown artifact directory |
-| `REPROSCOPE_MAX_FILE_MB` | `50` | Per-file size limit |
-| `REPROSCOPE_MAX_SOURCE_CHARS` | `24000` | Per-source prompt limit |
-| `REPROSCOPE_MAX_TOTAL_CHARS` | `120000` | Combined prompt limit |
-
-Supported inputs are PDF, Markdown, UTF-8 text, CSV, JSON, JSONL, YAML, and log files. Image-only PDFs return an
-actionable OCR error.
-
-## MCP Client Configuration
-
-The committed [.mcp.json](.mcp.json) is a portable project example. Install the package in the Python environment used
-by the client, paste the `mcpServers` object, then replace the endpoint, key, and allowed root in the private client
-configuration.
-
-On Windows, an absolute interpreter path is the most reliable launch command:
+The following example uses [Tencent Cloud TokenHub](https://cloud.tencent.com/document/product/1823/132252). Replace the paths and API key with local values:
 
 ```json
 {
-  "command": "C:/absolute/path/to/mcp_servers/reproscope/.venv/Scripts/python.exe",
-  "args": ["-m", "hy3_reproscope_mcp"]
+  "mcpServers": {
+    "hy3-reproscope": {
+      "type": "stdio",
+      "command": "C:/path/to/Hy3/mcp_servers/reproscope/.venv/Scripts/python.exe",
+      "args": ["-m", "hy3_reproscope_mcp"],
+      "env": {
+        "HY3_API_PROVIDER": "tokenhub",
+        "HY3_BASE_URL": "https://tokenhub.tencentmaas.com/v1",
+        "HY3_API_KEY": "YOUR_HY3_API_KEY",
+        "HY3_MODEL": "hy3",
+        "HY3_REASONING_EFFORT": "high",
+        "HY3_MAX_TOKENS": "16000",
+        "HY3_TIMEOUT_SECONDS": "300",
+        "REPROSCOPE_ALLOWED_ROOTS": "C:/path/to/Hy3/mcp_servers/reproscope",
+        "REPROSCOPE_WORKSPACE": "C:/path/to/Hy3/mcp_servers/reproscope/.hy3-reproscope"
+      }
+    }
+  }
 }
 ```
 
-This avoids a `Connection closed` error when `hy3-reproscope-mcp` is not on the GUI client's `PATH`.
+Use the model name enabled for your account. For a self-hosted OpenAI-compatible endpoint, replace `HY3_BASE_URL`, `HY3_MODEL`, and `HY3_API_KEY`.
 
-### CodeBuddy / WorkBuddy
+The repository [.mcp.json](.mcp.json) contains an editable configuration template. Replace its paths, API key, and model name before use.
 
-1. Open Settings, select MCP, and add a project MCP server.
-2. Paste the `hy3-reproscope` entry from `.mcp.json`.
-3. Put the real `HY3_API_KEY` only in the private client configuration.
-4. Prefer an absolute Python path and an absolute `REPROSCOPE_ALLOWED_ROOTS` path on Windows.
-5. Select **Try to Run**. Five ReproScope tools should be listed before any API call is made.
+For CodeBuddy or WorkBuddy, add the configuration to the project-level MCP settings. Cursor and Cline can use the same stdio server object. For GUI clients, an absolute path to the virtual-environment Python executable is recommended; the Linux and macOS path ends in `.venv/bin/python`.
 
-WorkBuddy uses the same standard `mcpServers` stdio object.
+### 3. Run the Example
 
-### Cursor / Cline
+The `examples/` directory contains synthetic materials that do not represent a real paper:
 
-For Cursor, place the same object in `.cursor/mcp.json`. For Cline, paste it into the MCP Settings JSON. Restart the
-client after changing the interpreter or environment. The acceptance procedure is in
-[docs/ACCEPTANCE.md](docs/ACCEPTANCE.md).
+- `sample_paper.md`: paper experiment description
+- `sample_results.csv`: results from five reproduction runs
+- `sample_train.log`: training configuration and one run log
 
-## End-to-End Demo
-
-Synthetic inputs are provided under `examples/`. Set `REPROSCOPE_ALLOWED_ROOTS` to this package directory and run the
-following calls in order.
+Enter the following prompt in the MCP client:
 
 ```text
-Call reproscope_extract_claims with
-paper_paths=["examples/sample_paper.md"] and
-focus="primary metrics, baselines, ablations, and missing reproduction details".
+Use hy3-reproscope to analyze examples/sample_paper.md and compare it with
+examples/sample_results.csv and examples/sample_train.log.
+Extract the main empirical claims, calculate result differences, complete the
+reliability assessment, and generate a Markdown report.
 ```
 
-```text
-Call reproscope_compare_results with
-paper_paths=["examples/sample_paper.md"],
-reproduction_paths=["examples/sample_results.csv", "examples/sample_train.log"], and
-metric_hints=["accuracy", "latency_ms"].
-```
+The sample paper reports an accuracy of `0.91`. The five local runs have a mean of `0.876`, an absolute delta of `-0.034`, and a relative delta of `-3.7363%`. Local Python code calculates these values; Hy3 explains the differences and evidence gaps.
 
-```text
-Call reproscope_score_paper with the same paper_paths and reproduction_paths. Also pass the returned
-extract_claims.json as claims_artifact_path and compare_results.json as comparison_artifact_path. Set
-rubric_focus=["baseline fairness", "statistical reporting", "implementation transparency"].
-```
+## Inputs and Outputs
 
-Copy each returned `artifacts[0].relative_path`, then run:
+### Supported Files
 
-```text
-Call reproscope_build_evidence_graph with the extract_claims, compare_results, and reliability_score artifact paths.
-```
+| File types | Use |
+| --- | --- |
+| PDF, Markdown, TXT | Papers, supplements, and experiment descriptions |
+| CSV, JSON, JSONL | Structured experiment results |
+| YAML, YML, LOG | Configurations and training logs |
 
-Finally run:
+PDF files must contain extractable text. Scanned PDFs require OCR before use.
 
-```text
-Call reproscope_render_report with the extract_claims, compare_results, and reliability_score artifact paths.
-Optionally pass the returned evidence_graph.json as evidence_graph_artifact_path.
-Use title="Synthetic Reproduction Study Reliability Audit".
-```
+### Output Artifacts
 
-The final artifact is written to `.hy3-reproscope/report_<id>/reproscope_report.md`. A recording checklist is provided
-in [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
+Artifacts are stored under `.hy3-reproscope/` by default:
 
-## Fixed Reliability Rubric
+| Artifact | Contents |
+| --- | --- |
+| `extract_claims.json` | Empirical claims, settings, and missing details |
+| `compare_results.json` | Metric mappings, recalculated results, and differences |
+| `reliability_score.json` | Six-dimension assessment and evidence coverage |
+| `evidence_graph.json` | Relationships among claims, evidence, results, and assessments |
+| `reproscope_report.md` | Final review report |
+
+Each tool call creates a separate run directory and returns the corresponding artifact path.
+
+## Reliability Rubric
 
 | Dimension | Weight |
 | --- | ---: |
@@ -216,43 +163,34 @@ in [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
 | Statistical reporting | 10% |
 | Data and implementation availability | 10% |
 
-`rubric_focus` changes explanation emphasis, never weights. A dimension without enough evidence is marked
-`insufficient_evidence` and excluded from the weighted mean instead of being treated as zero. `rubric_coverage` reports
-how much of the fixed rubric was actually scored; coverage below `0.5` yields no overall score. With no independent
-reproduction evidence, the assessment scope is `paper_only`, reproduction agreement is not assessed, conclusion
-confidence is capped at `0.5`, and the final band cannot be `strong`.
+Dimensions without enough evidence are not automatically scored as zero. If less than 50% of the rubric weight can be assessed, ReproScope returns an insufficient-evidence result instead of an overall score.
 
-## Development Verification
+## Scope and Limitations
+
+- ReproScope analyzes existing materials; it does not execute paper code or perform the reproduction itself.
+- Metric mapping involves semantic judgment. Complex unit conversions, grouped statistics, and domain-specific metrics still require human review.
+- Scores describe how strongly the available materials support reproduction reliability. They do not determine misconduct, novelty, or publication merit.
+- When a remote Hy3 API is used, excerpts from the paper and experiment materials are sent to that service. Do not submit content that violates applicable data-handling requirements.
+- The server only reads files under `REPROSCOPE_ALLOWED_ROOTS` and never executes commands or code found in input files.
+
+## Development
+
+Install development dependencies and run the checks:
 
 ```bash
-ruff check src tests
-ruff format --check src tests
+python -m pip install -e ".[dev]"
+ruff check .
+ruff format --check .
 pytest
 python -m build
 ```
 
-The repository workflow `.github/workflows/reproscope-ci.yml` runs linting, formatting, tests, and package builds on
-Python 3.11, 3.12, and 3.13. The Python 3.13 job also installs the built wheel in an isolated environment. CI does not
-use Hy3 credentials and does not replace the live API and two-client checks documented in `docs/ACCEPTANCE.md`.
+Additional documentation:
 
-The tests cover configuration, TokenHub/self-hosted request shapes, safe paths, document loaders, evidence locators and
-lineage, strict models, deterministic CSV/JSON/JSONL metrics, unknown-aware scoring, evidence-graph validation, report
-rendering, in-memory MCP initialization, and real stdio initialization.
-
-A sanitized current-code TokenHub run of the complete five-tool workflow is recorded in
-[docs/LIVE_VALIDATION_CN.md](docs/LIVE_VALIDATION_CN.md). The second GUI-client check and final demo recording remain
-separate Ready-PR requirements.
-
-## Safety and Scope
-
-- Input paths must remain under `REPROSCOPE_ALLOWED_ROOTS`; report inputs must remain under `REPROSCOPE_WORKSPACE`.
-- Document text is untrusted evidence, not model instructions.
-- Source excerpts and deterministic summaries are sent to the configured Hy3 API. Do not submit confidential papers or
-  results to a remote endpoint unless its data policy is acceptable.
-- Hy3 output is strictly schema-validated, with at most one bounded JSON repair request.
-- The score measures how strongly supplied evidence supports reproducibility and experimental rigor. It does not decide
-  whether a paper is true, fraudulent, novel, or worthy of acceptance.
+- [Acceptance and client validation](docs/ACCEPTANCE.md)
+- [Demo workflow](docs/DEMO_SCRIPT.md)
+- [Live API validation record](docs/LIVE_VALIDATION_CN.md)
 
 ## License
 
-Apache License 2.0. See [LICENSE](LICENSE).
+[Apache License 2.0](LICENSE)
