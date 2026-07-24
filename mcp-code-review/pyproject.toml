@@ -1,0 +1,21 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "hy3-code-review-mcp"
+version = "0.1.0"
+description = "MCP server for Hy3-powered code review workflows"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.10"
+dependencies = [
+    "mcp>=1.0.0",
+    "openai>=1.0.0",
+]
+
+[project.scripts]
+hy3-code-review-mcp = "hy3_code_review_mcp.server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/hy3_code_review_mcp"]
