@@ -1,0 +1,49 @@
+{
+  "messages": [
+    {
+      "id": "msg-001",
+      "channel": "email",
+      "sender": "security@example.com",
+      "recipients": ["alex@example.com"],
+      "subject": "Action required: confirm unusual sign-in",
+      "timestamp": "2026-07-25T08:15:00+08:00",
+      "body": "We detected a sign-in from a new device. Please review the activity before 18:00 today. If this was not you, reset your password through the company security portal."
+    },
+    {
+      "id": "msg-002",
+      "channel": "chat",
+      "sender": "Mei",
+      "recipients": ["Project Alpha"],
+      "subject": "Demo time confirmation",
+      "timestamp": "2026-07-25T09:05:00+08:00",
+      "body": "Can you confirm whether the MCP demo is ready for Monday at 10:00? Please reply before noon so I can book the room."
+    },
+    {
+      "id": "msg-003",
+      "channel": "email",
+      "sender": "billing@example.com",
+      "recipients": ["alex@example.com"],
+      "subject": "Invoice 2026-0718 needs purchase order number",
+      "timestamp": "2026-07-24T16:40:00+08:00",
+      "body": "We cannot process invoice 2026-0718 because the purchase order number is missing. Please send the number or let us know who should approve it."
+    },
+    {
+      "id": "msg-004",
+      "channel": "email",
+      "sender": "weekly@example.com",
+      "recipients": ["alex@example.com"],
+      "subject": "Weekly product newsletter",
+      "timestamp": "2026-07-25T07:00:00+08:00",
+      "body": "This week: product updates, community events, and five articles selected by our editors. No action is required."
+    },
+    {
+      "id": "msg-005",
+      "channel": "chat",
+      "sender": "Rui",
+      "recipients": ["Project Alpha"],
+      "subject": "Waiting for test data",
+      "timestamp": "2026-07-25T09:30:00+08:00",
+      "body": "The integration test is blocked until the sample message files are available. I can continue as soon as they are uploaded."
+    }
+  ]
+}

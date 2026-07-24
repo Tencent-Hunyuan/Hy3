@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "hy3-message-assistant": {
+      "command": "/absolute/path/to/Hy3/mcp-message-assistant/.venv/bin/hy3-message-assistant-mcp",
+      "args": [],
+      "env": {
+        "HY3_API_BASE": "http://127.0.0.1:8000/v1",
+        "HY3_API_KEY": "REPLACE_WITH_KEY_OR_EMPTY",
+        "HY3_MODEL": "hy3",
+        "MESSAGE_ASSISTANT_ALLOWED_ROOTS": "/absolute/path/to/message-data"
+      }
+    }
+  }
+}

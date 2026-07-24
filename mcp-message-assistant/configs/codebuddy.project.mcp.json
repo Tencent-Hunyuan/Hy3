@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "hy3-message-assistant": {
+      "type": "stdio",
+      "command": "./mcp-message-assistant/.venv/bin/hy3-message-assistant-mcp",
+      "args": [],
+      "env": {
+        "HY3_API_BASE": "${HY3_API_BASE:-http://127.0.0.1:8000/v1}",
+        "HY3_API_KEY": "${HY3_API_KEY}",
+        "HY3_MODEL": "${HY3_MODEL:-hy3}",
+        "MESSAGE_ASSISTANT_ALLOWED_ROOTS": "${MESSAGE_ASSISTANT_ALLOWED_ROOTS:-.}"
+      },
+      "description": "Hy3-powered email and message triage, action extraction, reply drafting, and digest generation"
+    }
+  }
+}

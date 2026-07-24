@@ -3,9 +3,9 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "hy3-code-review-mcp"
+name = "hy3-message-assistant-mcp"
 version = "0.1.0"
-description = "MCP server for Hy3-powered code review workflows"
+description = "MCP server for Hy3-powered email and message triage"
 readme = "README.md"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.10"
@@ -15,7 +15,7 @@ dependencies = [
 ]
 
 [project.scripts]
-hy3-code-review-mcp = "hy3_code_review_mcp.server:main"
+hy3-message-assistant-mcp = "hy3_message_assistant_mcp.server:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/hy3_code_review_mcp"]
+packages = ["src/hy3_message_assistant_mcp"]
