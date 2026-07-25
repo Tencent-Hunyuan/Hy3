@@ -40,6 +40,7 @@
 - [Deployment](#deployment)
   - [vLLM](#vllm)
   - [SGLang](#sglang)
+- [MCP Applications](#mcp-applications)
 - [Finetuning](#finetuning)
 - [Quantization](#quantization)
 - [License](#license)
@@ -200,6 +201,12 @@ python3 -m sglang.launch_server \
   --port 8000 \
   --served-model-name hy3
 ```
+
+## MCP Applications
+
+- [Hy3 Misconception Tutor MCP](./mcp_servers/misconception_tutor/README.md):
+  a local `stdio` MCP server for evidence-grounded explanation, learner
+  teach-back diagnosis, and targeted review questions.
 
 ## Finetuning
 
