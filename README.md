@@ -230,3 +230,5 @@ If you would like to leave a message for our R&D and product teams, welcome to c
 <p align="center">
   <i>Hy3 is developed by the Tencent Hy Team.</i>
 </p>
+
+<!-- submitted by wegjgwioj: Hy3-Repo-Assistant https://github.com/wegjgwioj/Hy3 -->
