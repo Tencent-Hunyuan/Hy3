@@ -37,24 +37,32 @@ def load_dotenv() -> None:
                 os.environ[key] = value
 
 
+def is_mock_mode() -> bool:
+    """Return True if MOCK_MODE is enabled."""
+    return os.environ.get("MOCK_MODE", "").lower() in ("true", "1", "yes")
+
+
 def get_hy3_api_key() -> str:
     key = os.environ.get("HY3_API_KEY", "")
-    if not key:
+    if not key and not is_mock_mode():
         raise RuntimeError(
             "HY3_API_KEY 环境变量未设置。请在 .env 文件中配置 HY3_API_KEY=sk-你的密钥，"
             "或设置环境变量 HY3_API_KEY。\n"
             "HY3_API_KEY environment variable is not set. "
-            "Please configure it in your .env file or export it."
+            "Please configure it in your .env file or export it.\n"
+            "Alternatively, set MOCK_MODE=true for testing without an API key."
         )
     return key
 
 
 def get_hy3_base_url() -> str:
-    return os.environ.get("HY3_BASE_URL", "https://openrouter.ai/api/v1")
+    # HY3_API_BASE_URL takes priority, HY3_BASE_URL as legacy fallback
+    return os.environ.get("HY3_API_BASE_URL") or os.environ.get("HY3_BASE_URL", "https://tokenhub-intl.tencentmaas.com/v1")
 
 
 def get_hy3_model() -> str:
-    return os.environ.get("HY3_MODEL", "tencent/hy3:free")
+    # HY3_MODEL_NAME takes priority, HY3_MODEL as legacy fallback
+    return os.environ.get("HY3_MODEL_NAME") or os.environ.get("HY3_MODEL", "hy3")
 
 
 def get_workspace_root() -> Path:
