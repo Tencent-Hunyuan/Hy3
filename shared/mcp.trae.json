@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "hy3-data-analyst": {
+      "command": "/path/to/your/python",
+      "args": ["-m", "hy3_data_analyst.server"],
+      "env": {
+        "HY3_ENV_FILE": "/path/to/hy3-data-analyst/.env",
+        "MOCK_MODE": "false"
+      }
+    },
+    "hy3-agent-orchestrator": {
+      "command": "/path/to/your/python",
+      "args": ["-m", "hy3_agent_orchestrator.server"],
+      "env": {
+        "HY3_ENV_FILE": "/path/to/hy3-agent-orchestrator/.env",
+        "MOCK_MODE": "false"
+      }
+    }
+  }
+}

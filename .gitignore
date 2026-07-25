@@ -1,10 +1,40 @@
+# Cache
 .cache/
+.pytest_cache/
+__pycache__/
+*.pyc
+*.pyo
+
+# Environment
+.env
+.env.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Python
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Hugging Face / ModelScope
 .huggingface/
 .modelscope/
 .ms*
-*.swp
+
+# Output
+charts/
+output/
+
+# Logs
 *.log
-.DS_Store
-Thumbs.db
-__pycache__/
-*.pyc
+
+# Demo videos (large files)
+shared/demo/*.mp4

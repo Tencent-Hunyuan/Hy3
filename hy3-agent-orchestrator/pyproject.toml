@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hy3-agent-orchestrator"
+version = "0.1.0"
+description = "MCP Server for AI agent task orchestration: decompose tasks, assign teams, monitor progress, and synthesize results via Hy3."
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+authors = [
+    {name = "hy3-agent-orchestrator contributors"},
+]
+keywords = ["mcp", "agent", "orchestration", "hy3", "task-decomposition", "multi-agent"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Artificial Intelligence",
+]
+dependencies = [
+    "mcp>=1.6.0",
+    "openai>=1.40.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0.0",
+    "pytest-mock>=3.10.0",
+]
+
+[project.scripts]
+hy3-agent-orchestrator = "hy3_agent_orchestrator.server:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
