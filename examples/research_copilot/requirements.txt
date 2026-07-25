@@ -1,0 +1,7 @@
+streamlit>=1.37
+openai>=1.40
+PyMuPDF>=1.24
+rank-bm25>=0.2.2
+python-dotenv>=1.0
+tenacity>=8.2
+pytest>=8.0

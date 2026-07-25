@@ -1,0 +1,1 @@
+"""Hy3 Research Copilot core package."""
