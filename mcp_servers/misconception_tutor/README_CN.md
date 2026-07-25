@@ -18,9 +18,11 @@
 目标分支为 `rhinobird2026`。
 
 **当前证据边界：** 本地 lint/format、75 项测试（含真实 stdio，Python 3.12
-与 3.14）、打包和隔离 wheel CLI 已通过；真实 TokenHub、CodeBuddy、Cursor、
-演示媒体、Git SHA 安装及 PR 仍未完成。Python 3.10 是声明的最低版本，但本沙箱
-未能下载对应运行时，因此没有单独实测。
+与 3.14）、打包、隔离 wheel CLI、固定完整 SHA 的 Git 子目录 CLI 安装，以及
+经 SHA 核验的 stdio 工具列表/本地 browse 会话均已通过；
+[Draft PR #158](https://github.com/Tencent-Hunyuan/Hy3/pull/158) 已创建。
+真实 TokenHub、CodeBuddy、Cursor 和演示媒体仍未完成。Python 3.10 是声明的
+最低版本，但本沙箱未能下载对应运行时，因此没有单独实测。
 
 ## 核心学习流程
 
@@ -77,12 +79,13 @@ Token Plan Key 一定允许自定义后端；应以腾讯当前条款或活动�
 安装 `uv` 后，从固定 Git commit 单命令运行：
 
 ```powershell
-uvx --from "git+https://github.com/QianMo0729/Hy3.git@<FULL_COMMIT_SHA>#subdirectory=mcp_servers/misconception_tutor" hy3-misconception-tutor
+uvx --from "git+https://github.com/QianMo0729/Hy3.git@f7b78fcd1223e7cdcc49c18f0fcb88cb1966bad3#subdirectory=mcp_servers/misconception_tutor" hy3-misconception-tutor
 ```
 
-在代码提交前保留 `<FULL_COMMIT_SHA>`。提交后还必须用干净环境验证
-`@REF#subdirectory=...`，通过后才能替换示例中的占位符。如果 GUI 客户端找不到
-`uvx`，Windows 可运行 `where.exe uvx`，再把返回的绝对路径写入客户端配置。
+上述固定 commit 命令已经完成 CLI 启动验证。如果 GUI 客户端找不到 `uvx`，
+Windows 可运行 `where.exe uvx`，再把返回的绝对路径写入客户端配置。如果人为
+设置了很长的 `UV_CACHE_DIR` 并触发 Windows 传统路径长度限制，可改用较短的
+绝对缓存路径重试。
 
 开发分支推送后的备用安装：
 
@@ -150,7 +153,7 @@ CodeBuddy 的项目配置文件位于仓库根目录 `.mcp.json`。示例：
 下面的项目级 CLI 命令只注册启动命令，必要环境变量仍需在本机另行提供：
 
 ```powershell
-codebuddy mcp add --scope project hy3-misconception-tutor -- uvx --from "git+https://github.com/QianMo0729/Hy3.git@<FULL_COMMIT_SHA>#subdirectory=mcp_servers/misconception_tutor" hy3-misconception-tutor
+codebuddy mcp add --scope project hy3-misconception-tutor -- uvx --from "git+https://github.com/QianMo0729/Hy3.git@f7b78fcd1223e7cdcc49c18f0fcb88cb1966bad3#subdirectory=mcp_servers/misconception_tutor" hy3-misconception-tutor
 ```
 
 首次连接时需要在 CodeBuddy 中批准该 Server。下面是计划使用的 demo prompt，
@@ -227,7 +230,7 @@ codebuddy mcp add --scope project hy3-misconception-tutor -- uvx --from "git+htt
 
 ## 当前验证状态
 
-本地确定性检查和打包检查已经通过；外部服务、客户端和提交仍明确未完成：
+本地确定性检查、打包和提交检查已经通过；外部服务与客户端仍明确未完成：
 
 | 验收项 | 状态 |
 |---|---|
@@ -235,12 +238,13 @@ codebuddy mcp add --scope project hy3-misconception-tutor -- uvx --from "git+htt
 | 单元测试与真实 stdio 协议测试 | 本地 Python 3.12 与 3.14，75 项通过 |
 | 使用 `uv_build` 构建干净 sdist 和 wheel | 本地通过 |
 | 隔离环境 wheel CLI `--version` | 本地通过 |
-| Git 子目录 `uvx` 安装 | 等待提交和完整 SHA |
+| 完整 SHA 的 Git 子目录 `uvx` 安装与 CLI `--version` | 在 `f7b78fcd1223e7cdcc49c18f0fcb88cb1966bad3` 通过 |
+| 经 SHA 核验的新鲜 checkout stdio 工具列表和本地 browse | 通过；列出 5 个工具 |
 | 真实 TokenHub `hy3` 调用 | 未执行；没有测试凭据 |
 | CodeBuddy 完整 Hy3 tool 调用 | 未执行 |
 | Cursor 完整 Hy3 tool 调用 | 未执行 |
 | Demo GIF/视频 | 未录制 |
-| 面向 `rhinobird2026` 的 PR | 未创建 |
+| 面向 `rhinobird2026` 的 PR | [Draft PR #158](https://github.com/Tencent-Hunyuan/Hy3/pull/158) |
 
 预注册评测方案见 [`docs/VALIDATION.md`](docs/VALIDATION.md)。其中的阈值是
 本项目验收目标，不是 Hy3 的通用性能声明。

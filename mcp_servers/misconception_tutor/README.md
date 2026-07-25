@@ -14,10 +14,12 @@ This package is an activity submission for
 It targets the `rhinobird2026` branch.
 
 **Current evidence:** local lint/format, 75 tests including real stdio on Python
-3.12 and 3.14, package build, and isolated wheel CLI validation pass. A real
-TokenHub call, CodeBuddy, Cursor, demo media, Git-SHA install, and PR are still
-pending. Python 3.10 is the declared minimum but could not be downloaded in
-this sandbox for a separate runtime test.
+3.12 and 3.14, package build, isolated wheel CLI validation, an exact full-SHA
+Git-subdirectory CLI install, and a verified-SHA stdio tool-list/browse session
+pass. [Draft PR #158](https://github.com/Tencent-Hunyuan/Hy3/pull/158) is open.
+A real TokenHub call, CodeBuddy, Cursor, and demo media are still pending.
+Python 3.10 is the declared minimum but could not be downloaded in this sandbox
+for a separate runtime test.
 
 ## Why this is not another generic RAG server
 
@@ -80,13 +82,14 @@ self-hosted compatible Hy3 endpoint can be configured.
 ### From a Git commit after `uv` is installed
 
 ```powershell
-uvx --from "git+https://github.com/QianMo0729/Hy3.git@<FULL_COMMIT_SHA>#subdirectory=mcp_servers/misconception_tutor" hy3-misconception-tutor
+uvx --from "git+https://github.com/QianMo0729/Hy3.git@f7b78fcd1223e7cdcc49c18f0fcb88cb1966bad3#subdirectory=mcp_servers/misconception_tutor" hy3-misconception-tutor
 ```
 
-Keep `<FULL_COMMIT_SHA>` until the package is committed. The exact
-`@REF#subdirectory=...` command must then pass a clean Git install before the
-placeholder is replaced in the examples. If a client cannot resolve `uvx`, run
-`where.exe uvx` on Windows and use the returned absolute path as its command.
+The pinned command was validated from that exact commit through CLI startup.
+If a client cannot resolve `uvx`, run `where.exe uvx` on Windows and use the
+returned absolute path as its command. If an unusually long custom
+`UV_CACHE_DIR` hits the legacy Windows path-length limit, retry with a short
+absolute cache path.
 
 Development fallback, only after the feature branch has been pushed:
 
@@ -160,7 +163,7 @@ The equivalent project-scoped CLI setup below registers only the launch
 command; the required environment still has to be supplied locally:
 
 ```powershell
-codebuddy mcp add --scope project hy3-misconception-tutor -- uvx --from "git+https://github.com/QianMo0729/Hy3.git@<FULL_COMMIT_SHA>#subdirectory=mcp_servers/misconception_tutor" hy3-misconception-tutor
+codebuddy mcp add --scope project hy3-misconception-tutor -- uvx --from "git+https://github.com/QianMo0729/Hy3.git@f7b78fcd1223e7cdcc49c18f0fcb88cb1966bad3#subdirectory=mcp_servers/misconception_tutor" hy3-misconception-tutor
 ```
 
 Approve the project MCP server when CodeBuddy first asks. The following is the
@@ -258,12 +261,13 @@ claims remain pending:
 | Unit and real-stdio protocol tests | 75 passed on local Python 3.12 and 3.14 |
 | Clean sdist and wheel build with `uv_build` | Passed locally |
 | Isolated wheel CLI `--version` | Passed locally |
-| Clean Git-subdirectory `uvx` install | Pending commit and full SHA |
+| Full-SHA Git-subdirectory `uvx` install and CLI `--version` | Passed at `f7b78fcd1223e7cdcc49c18f0fcb88cb1966bad3` |
+| Fresh verified-SHA stdio tool list and local browse call | Passed; five tools listed |
 | Real TokenHub `hy3` call | Not run; no test credential |
 | CodeBuddy complete Hy3-backed call | Not run |
 | Cursor complete Hy3-backed call | Not run |
 | Demo GIF/video | Not recorded |
-| Pull request to `rhinobird2026` | Not created |
+| Pull request to `rhinobird2026` | [Draft PR #158](https://github.com/Tencent-Hunyuan/Hy3/pull/158) |
 
 See [`docs/VALIDATION.md`](docs/VALIDATION.md) for the pre-registered quality
 protocol. These targets are project acceptance criteria, not claims about Hy3
@@ -297,8 +301,8 @@ until the corresponding evidence is recorded.
   multiple independent course/tag assignments in the first release.
 - Automatic file movement, mastery scoring, spaced repetition, OCR, embeddings,
   and multi-user service are outside the first release.
-- Git-subdirectory installation and real-client support are not claimed until
-  tested on the documented versions.
+- The pinned Git install is CLI-validated; real-client support remains unclaimed
+  until tested on the documented client versions.
 
 ## License
 

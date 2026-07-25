@@ -55,11 +55,7 @@ def load_cases(path: Path) -> list[EvalCase]:
                 gold_source_ids=gold,
                 language=str(value.get("language", "unknown")),
                 short_cjk=bool(value.get("short_cjk", False)),
-                course=(
-                    str(value["course"]).strip()
-                    if value.get("course") is not None
-                    else None
-                ),
+                course=(str(value["course"]).strip() if value.get("course") is not None else None),
                 tags=tuple(str(item) for item in value.get("tags", [])),
             )
         )
@@ -70,9 +66,7 @@ def load_cases(path: Path) -> list[EvalCase]:
 
 def _rate(values: Iterable[bool]) -> float | None:
     materialized = list(values)
-    return (
-        round(sum(materialized) / len(materialized), 6) if materialized else None
-    )
+    return round(sum(materialized) / len(materialized), 6) if materialized else None
 
 
 def evaluate(store: LibraryStore, cases: list[EvalCase]) -> dict[str, Any]:
@@ -115,12 +109,8 @@ def evaluate(store: LibraryStore, cases: list[EvalCase]) -> dict[str, Any]:
         },
         "short_cjk": {
             "case_count": sum(row["short_cjk"] for row in rows),
-            "recall_at_8": _rate(
-                row["recall_at_8"] for row in rows if row["short_cjk"]
-            ),
-            "recall_at_20": _rate(
-                row["recall_at_20"] for row in rows if row["short_cjk"]
-            ),
+            "recall_at_8": _rate(row["recall_at_8"] for row in rows if row["short_cjk"]),
+            "recall_at_20": _rate(row["recall_at_20"] for row in rows if row["short_cjk"]),
         },
         "cases": rows,
     }

@@ -1,17 +1,20 @@
 # Real-client demo checklist
 
-Status: not yet executed. There is currently no real TokenHub call, CodeBuddy
-call, Cursor call, GIF/video, or PR. The activity requires evidence from at
-least two MCP clients; the planned pair is CodeBuddy and Cursor. Do not replace
-either run with MCP Inspector, the local real-stdio test, or a unit test.
+Status: not yet executed.
+[Draft PR #158](https://github.com/Tencent-Hunyuan/Hy3/pull/158) is open, but
+there is currently no real TokenHub call, CodeBuddy call, Cursor call, or
+GIF/video. The activity requires evidence from at least two MCP clients; the
+planned pair is CodeBuddy and Cursor. Do not replace either run with MCP
+Inspector, the local real-stdio test, or a unit test.
 
 ## Shared preparation
 
 1. Use a standard Hy3-compatible credential whose terms permit application/API
    access.
-2. Commit the server first, verify the clean Git-subdirectory install, and
-   replace `<FULL_COMMIT_SHA>` in the local test configurations. Do not replace
-   it in the committed examples before that check passes.
+2. Use the committed examples pinned to
+   `f7b78fcd1223e7cdcc49c18f0fcb88cb1966bad3`. Its Git-subdirectory install and
+   CLI startup have already been checked; record the exact command used by each
+   real client.
 3. Put the key in the local process/client configuration only. The server does
    not auto-load `.env`; local terminal checks must use
    `uv run --env-file .env ...` explicitly.

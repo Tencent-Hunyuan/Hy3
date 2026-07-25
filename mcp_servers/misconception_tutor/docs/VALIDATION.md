@@ -2,8 +2,10 @@
 
 ## Current evidence and boundary
 
-The local implementation and package build pass their present checks. No real
-TokenHub request, CodeBuddy run, Cursor run, recording, or pull request has been
+The local implementation, package build, pinned install, and verified-source
+stdio checks pass their present gates.
+[Draft PR #158](https://github.com/Tencent-Hunyuan/Hy3/pull/158) is open. No
+real TokenHub request, CodeBuddy run, Cursor run, or recording has been
 completed, so none of those external claims is made.
 
 | Gate | Current result |
@@ -13,19 +15,27 @@ completed, so none of those external claims is made.
 | Pytest, including a real stdio subprocess session | 75 passed on local Python 3.12 and 3.14 |
 | Clean sdist and wheel build after switching to `uv_build` | Passed locally |
 | Isolated installation of the wheel and CLI `--version` | Passed locally |
-| Git-subdirectory `uvx` install from a full commit SHA | Pending commit |
+| Git-subdirectory `uvx` install and CLI `--version` from a full commit SHA | Passed at `f7b78fcd1223e7cdcc49c18f0fcb88cb1966bad3` |
+| Fresh checkout verified at that SHA: stdio initialize, tool list, and local browse | Passed; five tools listed and browse returned normally |
 | Real TokenHub `hy3` request | Not run; no test credential |
 | Complete CodeBuddy Hy3-backed tool call | Not run |
 | Complete Cursor Hy3-backed tool call | Not run |
 | GIF/video | Not recorded |
-| PR targeting `rhinobird2026` | Not created |
+| PR targeting `rhinobird2026` | [Draft PR #158](https://github.com/Tencent-Hunyuan/Hy3/pull/158) |
 
 The 75 tests establish deterministic behavior under the local Python 3.12 and
 3.14 environments. Python 3.10 is the declared minimum, but its runtime
 download timed out in this sandbox, so it is not listed as tested. These checks
 do not establish model quality, TokenHub compatibility, or real-client
-compatibility. Keep `<FULL_COMMIT_SHA>` in all examples until the commit exists
-and the exact Git install command passes.
+compatibility.
+
+The exact Git URL installed and returned the expected CLI version. A later
+attempt to repeat the entire stdio session from an artificially long validation
+cache hit the legacy Windows path-length limit at 263 characters. The same
+verified commit completed MCP initialization, listed all five tools, and ran the
+local browse tool from a fresh shorter checkout. Consequently, CLI installation
+and verified-source stdio are recorded separately rather than treating the
+path-limited attempt as a protocol pass.
 
 ## Deterministic gates
 
@@ -73,18 +83,17 @@ or replace human review.
 
 ## Packaging and external acceptance gates
 
-Before submission, all of the following still need evidence:
+The package is committed, the examples are pinned to a full SHA, the exact Git
+URL passed CLI installation, a fresh checkout verified the same SHA, and the
+Draft PR targets `rhinobird2026`.
 
-1. Commit the package, replace `<FULL_COMMIT_SHA>` only in a temporary test
-   command, and run the documented Git-subdirectory `uvx` install in a clean
-   environment.
-2. Verify the installed server's tool list and at least one local tool through
-   that Git-installed executable.
-3. With a permitted credential, complete a real TokenHub `hy3` structured call
+Before the PR can be marked ready, all of the following still need evidence:
+
+1. With a permitted credential, complete a real TokenHub `hy3` structured call
    and record a sanitized response.
-4. Complete at least one real Hy3-backed tool call in both CodeBuddy and Cursor.
-5. Record and review the required GIF/video evidence.
-6. Create the PR targeting `rhinobird2026`.
+2. Complete at least one real Hy3-backed tool call in both CodeBuddy and Cursor.
+3. Record and review the required GIF/video evidence.
+4. Add the sanitized evidence to this document and the Draft PR.
 
 ## Retrieval and learning-quality set
 
