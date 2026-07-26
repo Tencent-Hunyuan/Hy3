@@ -22,11 +22,11 @@
 
 完成 **OpenAI API Key** 与 **Override OpenAI Base URL** 配置后效果如下：
 
-![image-20260723154454851](C:\Users\rose\AppData\Roaming\Typora\typora-user-images\image-20260723154454851.png)
+![image-20260723154454851](./assets/image-20260723154454851.png)
 
 在 Models 列表中可以看到已添加并启用的 `hy3` 模型：
 
-![image-20260723154513322](C:\Users\rose\AppData\Roaming\Typora\typora-user-images\image-20260723154513322.png)
+![image-20260723154513322](./assets/image-20260723154513322.png)
 
 ## 端到端的使用Demo
 
@@ -40,13 +40,13 @@
 
 按回车发送。
 
-![选择 hy3 模型并输入提示词](C:\Users\rose\AppData\Roaming\Typora\typora-user-images\image-20260723155431173.png)
+![选择 hy3 模型并输入提示词](./assets/image-20260723155431173.png)
 
 ### 步骤 2：获得代码
 
 Hy3 会直接在当前工作目录生成文件 `pomodoro-timer.html`（单文件、零依赖），并在对话中说明实现特性。
 
-![Hy3 生成 pomodoro-timer.html](C:\Users\rose\AppData\Roaming\Typora\typora-user-images\image-20260723155615771.png)
+![Hy3 生成 pomodoro-timer.html](./assets/image-20260723155615771.png)
 
 ### 步骤 3：验证运行
 
@@ -54,15 +54,15 @@ Hy3 会直接在当前工作目录生成文件 `pomodoro-timer.html`（单文件
 
 - **专注模式**（25 分钟，红色环形进度条）：
 
-  ![专注模式](C:\Users\rose\AppData\Roaming\Typora\typora-user-images\image-20260723160052576.png)
+  ![专注模式](./assets/image-20260723160052576.png)
 
 - **短休息**（5 分钟，绿色环形进度条）：
 
-  ![短休息](C:\Users\rose\AppData\Roaming\Typora\typora-user-images\image-20260723160029447.png)
+  ![短休息](./assets/image-20260723160029447.png)
 
 - **长休息**（15 分钟，蓝色环形进度条）：
 
-  ![长休息](C:\Users\rose\AppData\Roaming\Typora\typora-user-images\image-20260723160002410.png)
+  ![长休息](./assets/image-20260723160002410.png)
 
 ## 常见注意事项
 

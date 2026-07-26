@@ -10,7 +10,7 @@ WorkBuddy 是腾讯推出的全场景 AI 智能体桌面工作台，需下载桌
 | 账号             | 已注册并登录 WorkBuddy 账号                |
 | 网络             | 需要网络连接以调用 AI 模型服务             |
 
-![打开 WorkBuddy](C:\Users\rose\AppData\Roaming\Typora\typora-user-images\image-20260724143053410.png)
+![打开 WorkBuddy](./assets/image-20260724143053410.png)
 
 ## 配置项
 
@@ -25,13 +25,13 @@ WorkBuddy 是腾讯推出的全场景 AI 智能体桌面工作台，需下载桌
 
 配置过程：
 
-![配置步骤 1](C:\Users\rose\AppData\Roaming\Typora\typora-user-images\image-20260724143137191.png)
+![配置步骤 1](./assets/image-20260724143137191.png)
 
-![配置步骤 2](C:\Users\rose\AppData\Roaming\Typora\typora-user-images\image-20260724143529933.png)
+![配置步骤 2](./assets/image-20260724143529933.png)
 
-![配置步骤 3](C:\Users\rose\AppData\Roaming\Typora\typora-user-images\image-20260724143644336.png)
+![配置步骤 3](./assets/image-20260724143644336.png)
 
-![配置步骤 4](C:\Users\rose\AppData\Roaming\Typora\typora-user-images\image-20260724143836645.png)
+![配置步骤 4](./assets/image-20260724143836645.png)
 
 ## 端到端的使用 Demo
 
@@ -43,7 +43,7 @@ WorkBuddy 是腾讯推出的全场景 AI 智能体桌面工作台，需下载桌
 
 > 帮我开发一个个人博客网站，博客主题是【博客主题】。要求：包含文章列表、文章详情、标签分类、关于页面，支持 Markdown 渲染。
 
-![输入任务需求](C:\Users\rose\AppData\Roaming\Typora\typora-user-images\image-20260726194704536.png)
+![输入任务需求](./assets/image-20260726194704536.png)
 
 Hy3 收到任务后快速完成代码生成，并提示可通过 `http://localhost:8137/` 预览。
 
@@ -51,13 +51,13 @@ Hy3 收到任务后快速完成代码生成，并提示可通过 `http://localho
 
 在生成的项目中，`app.js` 负责 Markdown 渲染、文章排序与页面路由。下图为 `app.js` 的核心片段：
 
-![生成的代码](C:\Users\rose\AppData\Roaming\Typora\typora-user-images\image-20260726194103993.png)
+![生成的代码](./assets/image-20260726194103993.png)
 
 ### 步骤 3：验证运行
 
 直接打开浏览器访问本地预览地址，即可看到博客首页：包含导航栏（首页 / 标签 / 关于）、最新文章列表、标签分类等完整效果。
 
-![博客运行效果](C:\Users\rose\AppData\Roaming\Typora\typora-user-images\image-20260726194729519.png)
+![博客运行效果](./assets/image-20260726194729519.png)
 
 ## 常见注意事项
 

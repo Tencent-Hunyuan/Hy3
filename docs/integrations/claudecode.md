@@ -20,7 +20,7 @@ Claude Code 是 Anthropic 推出的命令行 AI 编码工具，需要 Node.js �
 | **API Key**       | 你的 TokenHub API Key                 | 从腾讯云 TokenHub 控制台获取          |
 | **Model**         | `hy3`                                 | 通过 `--model hy3` 参数指定模型       |
 
-![image-20260726182121197](C:\Users\rose\AppData\Roaming\Typora\typora-user-images\image-20260726182121197.png)![image-20260726182141327](C:\Users\rose\AppData\Roaming\Typora\typora-user-images\image-20260726182141327.png)
+![image-20260726182121197](./assets/image-20260726182121197.png)![image-20260726182141327](./assets/image-20260726182141327.png)
 
 ## 端到端的使用Demo
 
@@ -28,19 +28,19 @@ Claude Code 是 Anthropic 推出的命令行 AI 编码工具，需要 Node.js �
 
 在终端中启动 Claude Code，指定模型为 `hy3`，输入任务描述。
 
-![image-20260726182208212](C:\Users\rose\AppData\Roaming\Typora\typora-user-images\image-20260726182208212.png)
+![image-20260726182208212](./assets/image-20260726182208212.png)
 
 ### 步骤 2：获得代码
 
 Hy3 根据任务描述生成代码。
 
-![image-20260726182221964](C:\Users\rose\AppData\Roaming\Typora\typora-user-images\image-20260726182221964.png)
+![image-20260726182221964](./assets/image-20260726182221964.png)
 
 ### 步骤 3：验证运行
 
 运行生成的代码，验证结果。
 
-![image-20260726182244792](C:\Users\rose\AppData\Roaming\Typora\typora-user-images\image-20260726182244792.png)
+![image-20260726182244792](./assets/image-20260726182244792.png)
 
 
 

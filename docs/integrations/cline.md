@@ -12,7 +12,7 @@ Cline 是一款开源、免费的 VSCode 扩展，无任何订阅要求。
 
 在 VSCode 扩展市场搜索并安装 Cline：
 
-![安装 Cline](C:\Users\rose\AppData\Roaming\Typora\typora-user-images\image-20260723163641819.png)
+![安装 Cline](./assets/image-20260723163641819.png)
 
 ## 配置项
 
@@ -27,11 +27,11 @@ Cline 是一款开源、免费的 VSCode 扩展，无任何订阅要求。
 
 API Provider 选择 OpenAI Compatible：
 
-![API Provider 选择](C:\Users\rose\AppData\Roaming\Typora\typora-user-images\image-20260723164154051.png)
+![API Provider 选择](./assets/image-20260723164154051.png)
 
 填写完整配置：
 
-![填写配置](C:\Users\rose\AppData\Roaming\Typora\typora-user-images\image-20260723164325112.png)
+![填写配置](./assets/image-20260723164325112.png)
 
 ## 端到端的使用Demo
 
@@ -39,13 +39,13 @@ API Provider 选择 OpenAI Compatible：
 
 在 Cline 对话窗口中确认模型已配置为 `hy3`，然后在输入框中键入任务描述并发送。
 
-![第一次对话](C:\Users\rose\AppData\Roaming\Typora\typora-user-images\image-20260723164604165.png)
+![第一次对话](./assets/image-20260723164604165.png)
 
 ### 步骤 2：获得代码 + 验证运行
 
 Cline 以 Agent 模式自主完成任务：读取 / 创建文件、编辑代码、运行命令，最终交付可运行的结果。
 
-![跑通任务](C:\Users\rose\AppData\Roaming\Typora\typora-user-images\image-20260723170049519.png)
+![跑通任务](./assets/image-20260723170049519.png)
 
 ## 常见注意事项
 

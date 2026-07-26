@@ -21,9 +21,9 @@ Kilo Code 是一款开源、免费的 VSCode 扩展（Cline 的社区分支）�
 | **API Key**      | 你的 TokenHub API Key                 | 从腾讯云 TokenHub 控制台获取                   |
 | **Model ID**     | `hy3`                                 | 在模型名称栏输入                               |
 
-![image-20260726182619114](C:\Users\rose\AppData\Roaming\Typora\typora-user-images\image-20260726182619114.png)
+![image-20260726182619114](./assets/image-20260726182619114.png)
 
-![image-20260726184355636](C:\Users\rose\AppData\Roaming\Typora\typora-user-images\image-20260726184355636.png)![image-20260726192855644](C:\Users\rose\AppData\Roaming\Typora\typora-user-images\image-20260726192855644.png)
+![image-20260726184355636](./assets/image-20260726184355636.png)![image-20260726192855644](./assets/image-20260726192855644.png)
 
 ## 端到端的使用Demo
 
@@ -31,19 +31,19 @@ Kilo Code 是一款开源、免费的 VSCode 扩展（Cline 的社区分支）�
 
 在 Kilo Code 对话窗口中确认模型已配置为 `hy3`，输入任务描述并发送。
 
-![image-20260726181956584](C:\Users\rose\AppData\Roaming\Typora\typora-user-images\image-20260726181956584.png)
+![image-20260726181956584](./assets/image-20260726181956584.png)
 
 ### 步骤 2：获得代码
 
 Kilo Code 以 Agent 模式自主完成任务：读取 / 创建文件、编辑代码、运行命令。
 
-![image-20260726182027608](C:\Users\rose\AppData\Roaming\Typora\typora-user-images\image-20260726182027608.png)
+![image-20260726182027608](./assets/image-20260726182027608.png)
 
 ### 步骤 3：验证运行
 
 运行生成的代码，验证结果。
 
-![image-20260726181855725](C:\Users\rose\AppData\Roaming\Typora\typora-user-images\image-20260726181855725.png)
+![image-20260726181855725](./assets/image-20260726181855725.png)
 
 ## 常见注意事项
 
