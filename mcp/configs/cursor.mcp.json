@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "hy3-data-analyst": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "git+https://github.com/Tencent-Hunyuan/Hy3.git@rhinobird2026#subdirectory=mcp",
+        "hy3-data-analyst"
+      ],
+      "env": {
+        "HY3_API_KEY": "REPLACE_WITH_YOUR_HY3_API_KEY",
+        "HY3_BASE_URL": "https://api.hunyuan.cloud.tencent.com/v1",
+        "HY3_MODEL": "hy3"
+      }
+    }
+  }
+}

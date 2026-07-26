@@ -1,0 +1,19 @@
+{
+  "//": "CodeBuddy / WorkBuddy project-level MCP config. Place this at .codebuddy/mcp.json in your project root, or paste the mcpServers block into CodeBuddy's MCP settings panel. See README 'CodeBuddy / WorkBuddy' section for the equivalent CLI add command.",
+  "mcpServers": {
+    "hy3-data-analyst": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "git+https://github.com/Tencent-Hunyuan/Hy3.git@rhinobird2026#subdirectory=mcp",
+        "hy3-data-analyst"
+      ],
+      "env": {
+        "HY3_API_KEY": "REPLACE_WITH_YOUR_HY3_API_KEY",
+        "HY3_BASE_URL": "https://api.hunyuan.cloud.tencent.com/v1",
+        "HY3_MODEL": "hy3",
+        "HY3_DATA_DIR": "${workspaceFolder}"
+      }
+    }
+  }
+}

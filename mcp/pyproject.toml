@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hy3-data-analyst"
+version = "0.1.0"
+description = "An MCP server that turns local CSV/JSON data into grounded, Hy3-powered analysis and chart recommendations."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Hy3 Rhino Bird contributor" }]
+keywords = ["mcp", "hy3", "hunyuan", "data-analysis", "llm"]
+dependencies = [
+    "mcp>=1.2.0",
+    "openai>=1.30.0",
+    "pandas>=2.0.0",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=7.0"]
+
+[project.scripts]
+hy3-data-analyst = "hy3_data_analyst.server:main"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
