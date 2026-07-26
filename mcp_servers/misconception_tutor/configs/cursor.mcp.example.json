@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "hy3-misconception-tutor": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "git+https://github.com/QianMo0729/Hy3.git@f7b78fcd1223e7cdcc49c18f0fcb88cb1966bad3#subdirectory=mcp_servers/misconception_tutor",
+        "hy3-misconception-tutor"
+      ],
+      "env": {
+        "HY3_API_KEY": "REPLACE_WITH_TOKENHUB_API_KEY",
+        "HY3_ALLOWED_ROOTS": "REPLACE_WITH_ABSOLUTE_MATERIAL_ROOT",
+        "HY3_REASONING_EFFORT": "low",
+        "HY3_MAX_OUTPUT_TOKENS": "16000"
+      }
+    }
+  }
+}

@@ -40,7 +40,9 @@
 - [Deployment](#deployment)
   - [vLLM](#vllm)
   - [SGLang](#sglang)
+- [MCP Applications](#mcp-applications)
 - [Finetuning](#finetuning)
+- [RL Post-training](#rl-post-training)
 - [Quantization](#quantization)
 - [License](#license)
 - [Contact Us](#contact-us)
@@ -201,9 +203,19 @@ python3 -m sglang.launch_server \
   --served-model-name hy3
 ```
 
+## MCP Applications
+
+- [Hy3 Misconception Tutor MCP](./mcp_servers/misconception_tutor/README.md):
+  a local `stdio` MCP server for evidence-grounded explanation, learner
+  teach-back diagnosis, and targeted review questions.
+
 ## Finetuning
 
 Hy3 provides a complete model finetuning pipeline. For detailed documentation, please refer to: [Finetuning Guide](./finetune/README.md)
+
+## RL Post-training
+
+Hy3 supports GRPO reinforcement learning training with [verl](https://github.com/volcengine/verl), training on Megatron-LM (model conversion via NVIDIA Megatron-Bridge) with vLLM rollout. For detailed documentation, please refer to: [RL Training Guide](./rl/README.md)
 
 ## Quantization
 

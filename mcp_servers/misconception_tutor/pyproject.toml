@@ -1,0 +1,40 @@
+[build-system]
+requires = ["uv_build>=0.11.32,<0.12"]
+build-backend = "uv_build"
+
+[project]
+name = "hy3-misconception-tutor"
+version = "0.1.0"
+description = "A local stdio MCP server for evidence-grounded misconception diagnosis with Hy3."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+dependencies = [
+    "mcp>=1.27,<2",
+    "openai>=1.50,<3",
+    "platformdirs>=4,<5",
+    "pydantic>=2,<3",
+    "pypdf>=5,<7",
+]
+
+[project.optional-dependencies]
+test = [
+    "pytest>=8,<10",
+    "ruff>=0.12,<1",
+]
+
+[project.scripts]
+hy3-misconception-tutor = "hy3_misconception_tutor.cli:main"
+
+[tool.pytest.ini_options]
+addopts = "-q -p no:cacheprovider"
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]

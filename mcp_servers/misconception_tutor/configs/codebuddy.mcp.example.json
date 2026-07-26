@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "hy3-misconception-tutor": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": [
+        "--from",
+        "git+https://github.com/QianMo0729/Hy3.git@f7b78fcd1223e7cdcc49c18f0fcb88cb1966bad3#subdirectory=mcp_servers/misconception_tutor",
+        "hy3-misconception-tutor"
+      ],
+      "env": {
+        "HY3_API_KEY": "${HY3_API_KEY}",
+        "HY3_ALLOWED_ROOTS": "${HY3_ALLOWED_ROOTS}"
+      },
+      "description": "Evidence-grounded study-library search and misconception diagnosis powered by Hy3."
+    }
+  }
+}
