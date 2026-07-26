@@ -1,10 +1,40 @@
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# Python virtual environments and caches
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Package and build artifacts
+build/
+dist/
+*.egg-info/
+
+# Model and tool caches
 .cache/
 .huggingface/
 .modelscope/
 .ms*
+
+# IDE and editor files
+.idea/
+.vscode/
 *.swp
+*.swo
+
+# Logs
 *.log
+
+# Operating-system files
 .DS_Store
 Thumbs.db
-__pycache__/
-*.pyc
