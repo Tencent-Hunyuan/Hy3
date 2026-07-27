@@ -11,13 +11,13 @@ This is not a free-form campus chatbot. Deterministic calculations, source allow
 Run from a full, immutable Git commit without cloning the repository:
 
 ```bash
-uvx --from "git+https://github.com/zhouwu97/SYLUlive_MCP.git@29e3ac903df6b691ddb5a77ec28850116d9c157f" hy3-campus-decision-mcp --version
+uvx --from "git+https://github.com/zhouwu97/Hy3.git@a89bf9c8ce38481134df43dfa2ead3ce5239f1b7#subdirectory=mcp_servers/campus_decision_copilot" hy3-campus-decision-mcp --version
 ```
 
 Run an offline end-to-end MCP self-check. This starts a real stdio child process, performs `initialize` and `tools/list`, then calls all four core tools:
 
 ```bash
-uvx --from "git+https://github.com/zhouwu97/SYLUlive_MCP.git@29e3ac903df6b691ddb5a77ec28850116d9c157f" hy3-campus-decision-mcp --selfcheck
+uvx --from "git+https://github.com/zhouwu97/Hy3.git@a89bf9c8ce38481134df43dfa2ead3ce5239f1b7#subdirectory=mcp_servers/campus_decision_copilot" hy3-campus-decision-mcp --selfcheck
 ```
 
 Expected summary:
