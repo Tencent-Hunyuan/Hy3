@@ -83,6 +83,7 @@ Ready-to-copy project configurations are included for:
 
 - [Cursor](clients/cursor.mcp.json)
 - [CodeBuddy](clients/codebuddy.mcp.json)
+- [Native Cursor and CodeBuddy verification](assets/client-verification.md)
 
 Both use `uvx`, require no local repository path, and default to fixture mode. A runnable tool-call prompt is:
 

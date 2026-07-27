@@ -83,6 +83,7 @@ uvx --from "git+https://github.com/zhouwu97/Hy3.git@a89bf9c8ce38481134df43dfa2ea
 
 - [Cursor 项目配置示例](clients/cursor.mcp.json)
 - [CodeBuddy 项目配置示例](clients/codebuddy.mcp.json)
+- [Cursor 与 CodeBuddy 原生调用证据](assets/client-verification.md)
 
 ```json
 {
