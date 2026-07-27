@@ -135,6 +135,10 @@ print(response.choices[0].message.content)
 >
 > **Reasoning mode**: Set `reasoning_effort` to `"high"` for complex tasks (math, coding, reasoning) or `"no_think"` for direct responses.
 
+For a hosted-API walkthrough plus runnable streaming, tool-calling, reasoning,
+and retry examples, see the [Hy3 API Quickstart](./quickstart.md) and
+[API examples](./examples/api/README.md).
+
 See the [Deployment](#deployment) section below for how to start the API server.
 
 ## Deployment
