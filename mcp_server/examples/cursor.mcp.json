@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "hy3-mcp": {
+      "command": "hy3-mcp",
+      "args": [
+        "serve"
+      ],
+      "env": {
+        "HY3_BASE_URL": "https://tokenhub.tencentmaas.com/v1",
+        "HY3_API_KEY": "replace-with-your-api-key",
+        "HY3_MODEL": "hy3"
+      }
+    }
+  }
+}

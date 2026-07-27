@@ -1,0 +1,12 @@
+{
+  "servers": {
+    "hy3-mcp": {
+      "type": "stdio",
+      "command": "hy3-mcp",
+      "args": [
+        "serve"
+      ],
+      "envFile": "${workspaceFolder}/.env"
+    }
+  }
+}

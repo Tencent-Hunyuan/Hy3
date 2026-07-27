@@ -30,6 +30,7 @@
 
 ## 目录
 
+- [Hy3 MCP Server](#hy3-mcp-server)
 - [模型介绍](#模型介绍)
 - [更强大的智能体能力](#更强大的智能体能力)
 - [更可靠的产品体验](#更可靠的产品体验)
@@ -44,6 +45,20 @@
 - [量化工具](#量化工具)
 - [许可证](#许可证)
 - [联系我们](#联系我们)
+
+---
+
+## Hy3 MCP Server
+
+[`mcp_server`](mcp_server/) 将 Hy3 封装为知识库问答、代码评审和数据分析工具，
+可供 Cursor、VS Code、CodeBuddy 等 MCP 客户端使用。该目录包含一键安装脚本、
+可移植的 `hy3-mcp` CLI、客户端配置示例、测试与 CI。
+
+```powershell
+.\mcp_server\install.ps1
+```
+
+API 配置和客户端 Demo 请参阅 [Hy3 MCP Server 使用文档](mcp_server/README.md)。
 
 ---
 

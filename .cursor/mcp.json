@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "hy3-mcp": {
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "mcp_server/run_server.ps1"
+      ]
+    }
+  }
+}

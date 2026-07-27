@@ -8,3 +8,9 @@
 Thumbs.db
 __pycache__/
 *.pyc
+.pytest_cache/
+.ruff_cache/
+.env
+**/.env
+**/.venv/
+**/dist/

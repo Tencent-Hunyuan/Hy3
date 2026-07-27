@@ -1,0 +1,2 @@
+# Compatibility file for environments that do not install pyproject.toml directly.
+.
