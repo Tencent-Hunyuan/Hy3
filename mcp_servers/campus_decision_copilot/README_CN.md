@@ -21,13 +21,13 @@
 安装并查看版本，不需要克隆仓库或填写绝对路径：
 
 ```powershell
-uvx --from "git+https://github.com/zhouwu97/Hy3.git@a89bf9c8ce38481134df43dfa2ead3ce5239f1b7#subdirectory=mcp_servers/campus_decision_copilot" hy3-campus-decision-mcp --version
+uvx --from "git+https://github.com/zhouwu97/Hy3.git@2b7b726b5b11ea4c5d43e5590f5a05b4c7a69c4e#subdirectory=mcp_servers/campus_decision_copilot" hy3-campus-decision-mcp --version
 ```
 
 启动真实 MCP 子进程，完成 `initialize`、`tools/list` 和四个核心工具调用：
 
 ```powershell
-uvx --from "git+https://github.com/zhouwu97/Hy3.git@a89bf9c8ce38481134df43dfa2ead3ce5239f1b7#subdirectory=mcp_servers/campus_decision_copilot" hy3-campus-decision-mcp --selfcheck
+uvx --from "git+https://github.com/zhouwu97/Hy3.git@2b7b726b5b11ea4c5d43e5590f5a05b4c7a69c4e#subdirectory=mcp_servers/campus_decision_copilot" hy3-campus-decision-mcp --selfcheck
 ```
 
 自检使用随 wheel 分发的公开 Fixture，不需要 API Key。正式 Live 模式通过环境变量提供 Hy3 OpenAI-compatible 端点和密钥，代码及客户端配置中不保存凭据。
@@ -98,7 +98,7 @@ uvx --from "git+https://github.com/zhouwu97/Hy3.git@a89bf9c8ce38481134df43dfa2ea
       "command": "uvx",
       "args": [
         "--from",
-        "git+https://github.com/zhouwu97/Hy3.git@a89bf9c8ce38481134df43dfa2ead3ce5239f1b7#subdirectory=mcp_servers/campus_decision_copilot",
+        "git+https://github.com/zhouwu97/Hy3.git@2b7b726b5b11ea4c5d43e5590f5a05b4c7a69c4e#subdirectory=mcp_servers/campus_decision_copilot",
         "hy3-campus-decision-mcp"
       ],
       "env": {"HY3_MODE": "fixture"}

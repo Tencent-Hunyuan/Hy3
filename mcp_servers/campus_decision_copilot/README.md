@@ -15,13 +15,13 @@ This 60-second fixture-mode client demo shows five-tool discovery, a successful 
 Run from a full, immutable Git commit without cloning the repository:
 
 ```bash
-uvx --from "git+https://github.com/zhouwu97/Hy3.git@a89bf9c8ce38481134df43dfa2ead3ce5239f1b7#subdirectory=mcp_servers/campus_decision_copilot" hy3-campus-decision-mcp --version
+uvx --from "git+https://github.com/zhouwu97/Hy3.git@2b7b726b5b11ea4c5d43e5590f5a05b4c7a69c4e#subdirectory=mcp_servers/campus_decision_copilot" hy3-campus-decision-mcp --version
 ```
 
 Run an offline end-to-end MCP self-check. This starts a real stdio child process, performs `initialize` and `tools/list`, then calls all four core tools:
 
 ```bash
-uvx --from "git+https://github.com/zhouwu97/Hy3.git@a89bf9c8ce38481134df43dfa2ead3ce5239f1b7#subdirectory=mcp_servers/campus_decision_copilot" hy3-campus-decision-mcp --selfcheck
+uvx --from "git+https://github.com/zhouwu97/Hy3.git@2b7b726b5b11ea4c5d43e5590f5a05b4c7a69c4e#subdirectory=mcp_servers/campus_decision_copilot" hy3-campus-decision-mcp --selfcheck
 ```
 
 Expected summary:
