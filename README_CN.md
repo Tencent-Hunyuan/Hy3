@@ -132,6 +132,9 @@ print(response.choices[0].message.content)
 >
 > **推理模式**：复杂任务（数学、编程、推理）建议设置 `reasoning_effort="high"`，日常对话可使用默认的 `"no_think"` 直接回复。
 
+如果希望直接调用托管 API，或学习流式响应、工具调用与重试，请阅读
+[Hy3 API Quickstart](./quickstart.md) 和 [6 个可运行示例](./examples/api/README.md)。
+
 具体部署方式请参考下方[推理和部署](#推理和部署)章节。
 
 ## 推理和部署
