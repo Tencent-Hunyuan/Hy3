@@ -10,9 +10,9 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 
-# Default to the Tencent-hosted, OpenAI-compatible endpoint. Override with
-# HY3_BASE_URL when you self-host Hy3 via vLLM/SGLang (e.g. http://host:8000/v1).
-DEFAULT_BASE_URL = "https://api.hunyuan.cloud.tencent.com/v1"
+# Default to the official Hy3 hosted, OpenAI-compatible endpoint (Tencent TokenHub).
+# Override with HY3_BASE_URL when you self-host Hy3 via vLLM/SGLang (e.g. http://host:8000/v1).
+DEFAULT_BASE_URL = "https://tokenhub.tencentmaas.com/v1"
 DEFAULT_MODEL = "hy3"
 
 

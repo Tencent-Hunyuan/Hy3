@@ -1,3 +1,5 @@
+<a href="README_CN.md">简体中文</a>&nbsp;｜&nbsp;English
+
 # Hy3 Data Analyst — MCP Server
 
 An [MCP](https://modelcontextprotocol.io) server that turns local **CSV/JSON**
@@ -62,12 +64,17 @@ uv pip install -e ".[test]"   # or: pip install -e ".[test]"
 hy3-data-analyst              # runs the stdio server
 ```
 
+> **Before this PR is merged:** the upstream `Tencent-Hunyuan/Hy3` repo does not yet contain
+> this code, so the git URLs above won't resolve until merge. Until then, use a **local path**
+> (`uvx --from /path/to/mcp hy3-data-analyst`) or **your fork's branch**
+> (`git+https://github.com/<your-user>/Hy3.git@feat/hy3-data-analyst-mcp#subdirectory=mcp`).
+
 ## Configuration (environment variables)
 
 | Variable | Required | Default | Notes |
 |----------|:---:|---------|-------|
 | `HY3_API_KEY` | ✅ (for LLM tools) | — | Your Hy3 API key. **Never hardcoded.** |
-| `HY3_BASE_URL` | | `https://api.hunyuan.cloud.tencent.com/v1` | OpenAI-compatible base URL. Self-hosted: `http://127.0.0.1:8000/v1`. |
+| `HY3_BASE_URL` | | `https://tokenhub.tencentmaas.com/v1` | OpenAI-compatible base URL. Self-hosted: `http://127.0.0.1:8000/v1`. |
 | `HY3_MODEL` | | `hy3` | Model id your endpoint serves. |
 | `HY3_REASONING_EFFORT` | | `high` | `high` \| `low` \| `no_think`. Empty string disables the field. |
 | `HY3_TEMPERATURE` | | `0.9` | Hy3-recommended default. |
@@ -100,7 +107,7 @@ Add to `~/.cursor/mcp.json` (global) or `.cursor/mcp.json` (project). Full examp
       "args": ["--from", "git+https://github.com/Tencent-Hunyuan/Hy3.git@rhinobird2026#subdirectory=mcp", "hy3-data-analyst"],
       "env": {
         "HY3_API_KEY": "REPLACE_WITH_YOUR_HY3_API_KEY",
-        "HY3_BASE_URL": "https://api.hunyuan.cloud.tencent.com/v1",
+        "HY3_BASE_URL": "https://tokenhub.tencentmaas.com/v1",
         "HY3_MODEL": "hy3"
       }
     }
@@ -126,7 +133,7 @@ codebuddy mcp add hy3-data-analyst \
   --arg "git+https://github.com/Tencent-Hunyuan/Hy3.git@rhinobird2026#subdirectory=mcp" \
   --arg "hy3-data-analyst" \
   --env HY3_API_KEY=$HY3_API_KEY \
-  --env HY3_BASE_URL=https://api.hunyuan.cloud.tencent.com/v1 \
+  --env HY3_BASE_URL=https://tokenhub.tencentmaas.com/v1 \
   --env HY3_MODEL=hy3
 ```
 

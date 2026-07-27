@@ -10,7 +10,7 @@
       ],
       "env": {
         "HY3_API_KEY": "REPLACE_WITH_YOUR_HY3_API_KEY",
-        "HY3_BASE_URL": "https://api.hunyuan.cloud.tencent.com/v1",
+        "HY3_BASE_URL": "https://tokenhub.tencentmaas.com/v1",
         "HY3_MODEL": "hy3",
         "HY3_DATA_DIR": "${workspaceFolder}"
       }
