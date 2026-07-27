@@ -1,0 +1,16 @@
+{
+  "records": [
+    {"customer_id": "C001", "segment": "New", "campaign": "Trial", "converted": true},
+    {"customer_id": "C002", "segment": "New", "campaign": "Trial", "converted": true},
+    {"customer_id": "C003", "segment": "New", "campaign": "Trial", "converted": false},
+    {"customer_id": "C004", "segment": "New", "campaign": "Bundle", "converted": false},
+    {"customer_id": "C005", "segment": "Growing", "campaign": "Bundle", "converted": true},
+    {"customer_id": "C006", "segment": "Growing", "campaign": "Bundle", "converted": true},
+    {"customer_id": "C007", "segment": "Growing", "campaign": "Bundle", "converted": false},
+    {"customer_id": "C008", "segment": "Growing", "campaign": "Trial", "converted": true},
+    {"customer_id": "C009", "segment": "Mature", "campaign": "Renewal", "converted": true},
+    {"customer_id": "C010", "segment": "Mature", "campaign": "Renewal", "converted": true},
+    {"customer_id": "C011", "segment": "Mature", "campaign": "Renewal", "converted": false},
+    {"customer_id": "C012", "segment": "Mature", "campaign": "Bundle", "converted": true}
+  ]
+}

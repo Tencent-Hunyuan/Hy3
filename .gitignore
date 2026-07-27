@@ -8,3 +8,7 @@
 Thumbs.db
 __pycache__/
 *.pyc
+mcp-*/.venv/
+mcp-*/.env*.local
+mcp-*/.hy3.token
+mcp-*/local-validation/

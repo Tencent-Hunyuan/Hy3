@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "hy3-data-analysis": {
+      "command": "/absolute/path/to/Hy3/mcp-data-analysis/scripts/run.sh",
+      "args": [],
+      "env": {
+        "DATA_ANALYSIS_ENV_FILE": "/absolute/path/to/Hy3/mcp-data-analysis/.env.local"
+      }
+    }
+  }
+}

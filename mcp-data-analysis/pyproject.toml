@@ -1,0 +1,21 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "hy3-data-analysis-mcp"
+version = "0.1.0"
+description = "MCP server for deterministic business metrics and Hy3-powered analysis"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.10"
+dependencies = [
+    "mcp>=1.0.0",
+    "openai>=1.0.0",
+]
+
+[project.scripts]
+hy3-data-analysis-mcp = "hy3_data_analysis_mcp.server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/hy3_data_analysis_mcp"]

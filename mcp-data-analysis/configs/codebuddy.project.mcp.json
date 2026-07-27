@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "hy3-data-analysis": {
+      "type": "stdio",
+      "command": "./mcp-data-analysis/scripts/run.sh",
+      "args": [],
+      "env": {
+        "DATA_ANALYSIS_ENV_FILE": "./mcp-data-analysis/.env.local"
+      },
+      "description": "Business metrics, TGI, Hy3 interpretation, chart descriptions, and reports for CSV/JSON data"
+    }
+  }
+}
