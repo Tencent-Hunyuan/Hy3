@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "hy3-data-analysis-project": {
+      "command": "./mcp-data-analysis/scripts/run.sh",
+      "args": []
+    }
+  }
+}
