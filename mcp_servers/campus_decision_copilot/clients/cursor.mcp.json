@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "hy3-campus-decision": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "git+https://github.com/zhouwu97/Hy3.git@2b7b726b5b11ea4c5d43e5590f5a05b4c7a69c4e#subdirectory=mcp_servers/campus_decision_copilot",
+        "hy3-campus-decision-mcp"
+      ],
+      "env": {
+        "HY3_MODE": "fixture"
+      }
+    }
+  }
+}

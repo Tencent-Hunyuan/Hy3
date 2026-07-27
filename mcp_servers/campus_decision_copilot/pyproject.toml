@@ -1,0 +1,51 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "hy3-campus-decision-mcp"
+version = "0.1.0"
+description = "基于 Hy3 的校园学业、竞赛与时间决策 MCP Server"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+authors = [{ name = "zhouwu97" }]
+dependencies = [
+  "httpx>=0.28,<1",
+  "mcp==1.28.1",
+  "pydantic>=2.10,<3",
+  "pydantic-settings>=2.7,<3",
+  "tzdata>=2025.1",
+]
+
+[project.scripts]
+hy3-campus-decision-mcp = "hy3_campus_decision_mcp.__main__:main"
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3,<9",
+  "pytest-asyncio>=0.24,<1",
+  "ruff>=0.8,<1",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/hy3_campus_decision_mcp"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"examples" = "hy3_campus_decision_mcp/resources/examples"
+"tests/fixtures/hy3" = "hy3_campus_decision_mcp/resources/fixtures/hy3"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
