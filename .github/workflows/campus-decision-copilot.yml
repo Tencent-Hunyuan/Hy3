@@ -1,0 +1,39 @@
+name: Campus Decision Copilot
+
+on:
+  push:
+    paths:
+      - "mcp_servers/campus_decision_copilot/**"
+      - ".github/workflows/campus-decision-copilot.yml"
+  pull_request:
+    paths:
+      - "mcp_servers/campus_decision_copilot/**"
+      - ".github/workflows/campus-decision-copilot.yml"
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.11", "3.12"]
+    defaults:
+      run:
+        working-directory: mcp_servers/campus_decision_copilot
+    env:
+      HY3_MODE: fixture
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: uv sync --frozen
+      - run: uv run ruff format --check .
+      - run: uv run ruff check .
+      - run: uv run pytest -q
+      - run: uv run python evaluation/run_evaluation.py --check
+      - run: uv run hy3-campus-decision-mcp --version
+      - run: uv run hy3-campus-decision-mcp --selfcheck
+      - run: uv build
+      - run: uv run python scripts/verify_distribution.py
