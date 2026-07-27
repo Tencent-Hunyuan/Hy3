@@ -6,6 +6,10 @@
 
 This is not a free-form campus chatbot. Deterministic calculations, source allowlists, strict schemas, and schedule constraints remain under local program control. Hy3 performs the core semantic reasoning and explains trade-offs without being allowed to overwrite verified facts.
 
+![Native MCP demo in Cursor and CodeBuddy](assets/demo.gif)
+
+This 60-second fixture-mode client demo shows five-tool discovery, a successful academic analysis, and a path-traversal rejection. Fixtures demonstrate protocol and deterministic behavior only; live Hy3 evidence is recorded separately.
+
 ## Quick Start
 
 Run from a full, immutable Git commit without cloning the repository:
@@ -60,7 +64,7 @@ Fixture and live modes expose all five tools. Disabled mode exposes only the sta
 
 ## Reproducible Evaluation
 
-Thirty public synthetic cases are executed from source and checked in CI:
+Thirty deterministic guardrail cases and five full MCP protocol cases are executed from source and checked in CI:
 
 | Objective metric | Result |
 | --- | ---: |
@@ -68,11 +72,13 @@ Thirty public synthetic cases are executed from source and checked in CI:
 | Weekly-plan hard-constraint violations | 0 |
 | Competition dimension-separation cases | 5 / 5 passed |
 | Path and sensitive-field safety rejections | 5 / 5 passed |
-| Total | 30 / 30 passed |
+| Deterministic guardrail total | 30 / 30 passed |
+| Full MCP protocol cases | 5 / 5 passed |
 
 - [Method and reproduction](evaluation/README.md)
 - [Cases](evaluation/cases.json)
 - [Machine-readable results](evaluation/results.json)
+- [MCP protocol machine-readable results](evaluation/mcp-results.json)
 - [Redacted live Hy3 verification](assets/live-verification.md)
 
 The benchmark reports only objectively checkable properties. Fixture outputs are not presented as live-model quality, and no direct-model comparison is published without matched prompts and human labels.
@@ -142,6 +148,7 @@ uv run ruff format --check .
 uv run ruff check .
 uv run pytest -q
 uv run python evaluation/run_evaluation.py --check
+uv run python scripts/sdk_stdio_client.py --check
 uv run hy3-campus-decision-mcp --selfcheck
 uv build
 uv run python scripts/verify_distribution.py
@@ -151,4 +158,4 @@ CI runs the suite on Ubuntu and Windows with Python 3.11 and 3.12. Distribution 
 
 ## License
 
-[MIT](LICENSE)
+[Apache-2.0](../../LICENSE)
