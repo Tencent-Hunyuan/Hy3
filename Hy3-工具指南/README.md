@@ -6,7 +6,7 @@
 |------|---------|
 | CodeBuddy | [codebuddy/codebuddy.md](codebuddy/codebuddy.md) |
 | WorkBuddy | [workbuddy/workbuddy.md](workbuddy/workbuddy.md) |
-| QClaw | [Qclaw/qclaw.md](Qclaw/qclaw.md) |
+| QClaw | [Qclaw/qclaw.md](Qclaw/Qclaw.md) |
 | Kilo Code | [kilo/kilo.md](kilo/kilo.md) |
 | Cline | [Cline/cline.md](Cline/cline.md) |
 
