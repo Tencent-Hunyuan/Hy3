@@ -1,0 +1,6 @@
+{
+    "python-envs.defaultEnvManager": "ms-python.python:conda",
+    "python-envs.defaultPackageManager": "ms-python.python:conda",
+    "python.envFile": "${workspaceFolder}/mcp_server/.env",
+    "python.terminal.useEnvFile": true
+}

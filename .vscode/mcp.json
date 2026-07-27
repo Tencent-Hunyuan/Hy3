@@ -1,0 +1,13 @@
+{
+  "servers": {
+    "hy3-mcp": {
+      "type": "stdio",
+      "command": "${workspaceFolder}/mcp_server/.venv/Scripts/hy3-mcp.exe",
+      "args": [
+        "serve"
+      ],
+      "cwd": "${workspaceFolder}/mcp_server",
+      "envFile": "${workspaceFolder}/mcp_server/.env"
+    }
+  }
+}

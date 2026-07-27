@@ -30,6 +30,7 @@
 
 ## Table of Contents
 
+- [Hy3 MCP Server](#hy3-mcp-server)
 - [Model Introduction](#model-introduction)
 - [Stronger Agent Capabilities](#stronger-agent-capabilities)
 - [More Reliable Product Experiences](#more-reliable-product-experiences)
@@ -45,6 +46,22 @@
 - [Quantization](#quantization)
 - [License](#license)
 - [Contact Us](#contact-us)
+
+---
+
+## Hy3 MCP Server
+
+The [`mcp_server`](mcp_server/) package exposes Hy3-powered knowledge-base,
+code-review, and data-analysis tools to Cursor, VS Code, CodeBuddy, and other
+MCP-compatible clients. It includes one-command installation, a portable
+`hy3-mcp` CLI, client configuration examples, tests, and CI.
+
+```powershell
+.\mcp_server\install.ps1
+```
+
+See the [Hy3 MCP Server guide](mcp_server/README.md) for API configuration and
+client demos.
 
 ---
 

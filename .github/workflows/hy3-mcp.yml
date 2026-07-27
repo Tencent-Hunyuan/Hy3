@@ -1,0 +1,43 @@
+name: Hy3 MCP
+
+on:
+  push:
+    branches: [rhinobird2026]
+    paths:
+      - "mcp_server/**"
+      - ".cursor/mcp.json"
+      - ".vscode/mcp.json"
+      - ".github/workflows/hy3-mcp.yml"
+  pull_request:
+    branches: [rhinobird2026]
+    paths:
+      - "mcp_server/**"
+      - ".cursor/mcp.json"
+      - ".vscode/mcp.json"
+      - ".github/workflows/hy3-mcp.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: mcp_server/pyproject.toml
+      - name: Install
+        run: python -m pip install "./mcp_server[dev]"
+      - name: Lint
+        run: ruff check mcp_server
+      - name: Test
+        run: pytest mcp_server/tests
+      - name: Build wheel
+        run: python -m pip wheel --no-deps --wheel-dir dist ./mcp_server

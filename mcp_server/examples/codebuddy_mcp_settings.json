@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "hy3-mcp": {
+      "type": "stdio",
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "mcp_server/run_server.ps1"
+      ],
+      "description": "Hy3 knowledge-base, code-review, and data-analysis tools"
+    }
+  }
+}
