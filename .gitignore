@@ -8,3 +8,8 @@
 Thumbs.db
 __pycache__/
 *.pyc
+
+# Local MCP client config (may contain API keys) — never commit
+.codebuddy/
+.cursor/
+.env
