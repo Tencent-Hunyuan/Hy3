@@ -9,8 +9,10 @@ from .models import (
     BuildEvidenceGraphResult,
     CompareReproductionResult,
     ExtractClaimsResult,
+    ParentArtifactReference,
     ReliabilityScoreResult,
     SourceReference,
+    ToolResultBase,
 )
 
 
@@ -20,6 +22,9 @@ def validate_score_context(
     reproduction_sources: list[SourceReference],
     claims: ExtractClaimsResult | None,
     comparison: CompareReproductionResult | None,
+    group_filters: dict[str, str],
+    claims_artifact: ParentArtifactReference | None = None,
+    comparison_artifact: ParentArtifactReference | None = None,
 ) -> None:
     """Ensure optional prior artifacts describe the currently loaded source bytes."""
 
@@ -33,18 +38,63 @@ def validate_score_context(
             )
         _require_role_match("comparison artifact", comparison.sources, paper_sources, "paper")
         _require_role_match("comparison artifact", comparison.sources, reproduction_sources, "repro")
+        if comparison.group_filters != group_filters:
+            raise ArtifactLineageError(
+                "The comparison artifact uses different experiment group filters from the score request.",
+                hint="Pass exactly the same group_filters to comparison and scoring.",
+            )
+        if claims is not None:
+            _require_comparison_claim_run(comparison, claims)
+            if claims_artifact is not None:
+                require_exact_parent(comparison, claims_artifact)
+    if comparison_artifact is not None and comparison is None:
+        raise ArtifactLineageError("A comparison artifact reference was supplied without comparison content.")
+
+
+def validate_comparison_context(
+    *,
+    paper_sources: list[SourceReference],
+    claims: ExtractClaimsResult,
+) -> None:
+    """Ensure an optional claim artifact describes the paper currently being compared."""
+
+    _require_role_match("claim artifact", claims.sources, paper_sources, "paper")
 
 
 def validate_report_lineage(
     claims: ExtractClaimsResult,
     comparison: CompareReproductionResult,
     score: ReliabilityScoreResult,
+    *,
+    claims_artifact: ParentArtifactReference | None = None,
+    comparison_artifact: ParentArtifactReference | None = None,
 ) -> None:
     """Reject reports assembled from unrelated or stale analysis artifacts."""
 
     _require_role_match("comparison artifact", comparison.sources, claims.sources, "paper")
     _require_role_match("score artifact", score.sources, claims.sources, "paper")
     _require_role_match("score artifact", score.sources, comparison.sources, "repro")
+    if comparison.group_filters != score.group_filters:
+        raise ArtifactLineageError(
+            "The comparison and score artifacts use different experiment group filters.",
+            hint="Re-run comparison and scoring with exactly the same group_filters.",
+        )
+    _require_comparison_claim_run(comparison, claims)
+    if claims_artifact is not None and comparison_artifact is not None:
+        require_exact_parent(comparison, claims_artifact)
+        require_exact_parent(score, claims_artifact)
+        require_exact_parent(score, comparison_artifact)
+
+
+def _require_comparison_claim_run(
+    comparison: CompareReproductionResult,
+    claims: ExtractClaimsResult,
+) -> None:
+    if comparison.claims_run_id is not None and comparison.claims_run_id != claims.run_id:
+        raise ArtifactLineageError(
+            "The comparison artifact references a different claim-analysis run.",
+            hint="Use the extract_claims artifact that was passed to reproscope_compare_results.",
+        )
 
 
 def validate_graph_artifact_lineage(
@@ -52,6 +102,10 @@ def validate_graph_artifact_lineage(
     claims: ExtractClaimsResult,
     comparison: CompareReproductionResult,
     score: ReliabilityScoreResult,
+    *,
+    claims_artifact: ParentArtifactReference | None = None,
+    comparison_artifact: ParentArtifactReference | None = None,
+    score_artifact: ParentArtifactReference | None = None,
 ) -> None:
     """Ensure a graph was built from the exact artifacts supplied to report rendering."""
 
@@ -63,6 +117,37 @@ def validate_graph_artifact_lineage(
         )
     _require_role_match("evidence graph artifact", graph.sources, claims.sources, "paper")
     _require_role_match("evidence graph artifact", graph.sources, comparison.sources, "repro")
+    for artifact in (claims_artifact, comparison_artifact, score_artifact):
+        if artifact is not None:
+            require_exact_parent(graph, artifact)
+
+
+def require_exact_parent(
+    child: ToolResultBase,
+    expected: ParentArtifactReference,
+) -> None:
+    """Require one child lineage entry to match the exact supplied parent bytes."""
+
+    candidates = [parent for parent in child.parent_artifacts if parent.role == expected.role]
+    if len(candidates) != 1:
+        raise ArtifactLineageError(
+            f"The {child.run_id} artifact does not declare exactly one {expected.role} parent artifact.",
+            hint="Re-run the child tool with the exact upstream artifact used in this workflow.",
+        )
+    actual = candidates[0]
+    compared_fields = (
+        "run_id",
+        "artifact_type",
+        "relative_path",
+        "content_hash",
+        "payload_hash",
+        "schema_version",
+    )
+    if any(getattr(actual, field) != getattr(expected, field) for field in compared_fields):
+        raise ArtifactLineageError(
+            f"The {child.run_id} artifact does not reference the exact supplied {expected.role} artifact.",
+            hint="Do not combine artifacts from different runs, even when their original sources are identical.",
+        )
 
 
 def merge_sources(*groups: Iterable[SourceReference]) -> list[SourceReference]:

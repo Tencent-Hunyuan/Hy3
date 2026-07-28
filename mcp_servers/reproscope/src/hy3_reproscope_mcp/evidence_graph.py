@@ -234,9 +234,15 @@ def build_graph(
                 evidence_kind=EvidenceKind.INFERRED,
                 source_references=metric_references,
                 properties={
+                    "canonical_metric": metric.canonical_metric,
                     "unit": metric.unit,
+                    "paper_scale": metric.paper_scale.value,
+                    "reproduction_scale": metric.reproduction_scale.value,
+                    "normalized_scale": metric.normalized_scale.value,
+                    "scale_conversion": metric.scale_conversion,
                     "higher_is_better": metric.higher_is_better,
                     "severity": metric.severity.value,
+                    "computation_status": metric.computation_status.value,
                 },
             )
         )
@@ -251,7 +257,14 @@ def build_graph(
                     label=f"Reported {metric.metric}",
                     evidence_kind=EvidenceKind.OBSERVED if paper_references else EvidenceKind.UNKNOWN,
                     source_references=paper_references,
-                    properties={"value": metric.paper_value, "unit": metric.unit},
+                    properties={
+                        "value": metric.paper_value,
+                        "normalized_value": metric.normalized_paper_value,
+                        "unit": metric.unit,
+                        "paper_scale": metric.paper_scale.value,
+                        "normalized_scale": metric.normalized_scale.value,
+                        "scale_conversion": metric.scale_conversion,
+                    },
                 )
             )
             _append_edge(
@@ -284,12 +297,17 @@ def build_graph(
                     evidence_kind=EvidenceKind.DETERMINISTICALLY_DERIVED,
                     source_references=reproduction_references,
                     properties={
+                        "canonical_metric": metric.canonical_metric,
                         "value": metric.reproduced_value,
                         "stddev": metric.reproduced_stddev,
                         "sample_count": metric.sample_count,
                         "absolute_delta": metric.absolute_delta,
                         "relative_delta_percent": metric.relative_delta_percent,
                         "unit": metric.unit,
+                        "paper_scale": metric.paper_scale.value,
+                        "reproduction_scale": metric.reproduction_scale.value,
+                        "normalized_scale": metric.normalized_scale.value,
+                        "scale_conversion": metric.scale_conversion,
                     },
                 )
             )

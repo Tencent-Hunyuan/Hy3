@@ -6,7 +6,7 @@ import pytest
 from pypdf import PdfWriter
 
 from hy3_reproscope_mcp.config import Settings
-from hy3_reproscope_mcp.errors import ParseError, PathPolicyError
+from hy3_reproscope_mcp.errors import GroupFilterError, ParseError, PathPolicyError
 from hy3_reproscope_mcp.loaders import load_sources
 
 
@@ -26,7 +26,11 @@ def test_csv_loader_builds_deterministic_summary(tmp_path) -> None:
     assert summary["row_count"] == 2
     assert summary["numeric_stats"]["accuracy"]["mean"] == pytest.approx(0.85)
     assert summary["numeric_stats"]["accuracy"]["stddev"] == pytest.approx(0.070710678)
+    assert summary["group_values"] == {"split": ["test"]}
+    assert summary["aggregation_safe"] is True
     assert bundle.sources[0].numeric_stats["accuracy"]["count"] == 2
+    assert bundle.sources[0].group_values == {"split": ("test",)}
+    assert bundle.sources[0].ambiguous_group_columns == ()
     assert bundle.sources[0].reference.source_id == "repro_1"
     assert bundle.sources[0].segments[0].locator == "L1-L20"
     assert bundle.valid_locators()["repro_1"]
@@ -114,6 +118,241 @@ def test_structured_loader_ignores_non_finite_values(tmp_path, filename, content
     assert stats["mean"] == pytest.approx(0.85)
     assert stats["stddev"] == pytest.approx(0.070710678)
     assert stats["ignored_non_finite"] == 2
+
+
+@pytest.mark.parametrize(
+    ("filename", "content"),
+    [
+        (
+            "results.csv",
+            "dataset,split,accuracy\nDataset-A,test,0.8\nDataset-B,test,0.9\n",
+        ),
+        (
+            "results.json",
+            '[{"dataset": "Dataset-A", "split": "test", "accuracy": 0.8}, '
+            '{"dataset": "Dataset-B", "split": "test", "accuracy": 0.9}]',
+        ),
+        (
+            "results.jsonl",
+            '{"dataset": "Dataset-A", "split": "test", "accuracy": 0.8}\n'
+            '{"dataset": "Dataset-B", "split": "test", "accuracy": 0.9}\n',
+        ),
+    ],
+)
+def test_structured_loader_marks_mixed_experiment_groups_as_unsafe(tmp_path, filename, content) -> None:
+    result_path = tmp_path / filename
+    result_path.write_text(content, encoding="utf-8")
+    settings = Settings(REPROSCOPE_ALLOWED_ROOTS=str(tmp_path))
+
+    bundle = load_sources(
+        [str(result_path)],
+        role="reproduction",
+        settings=settings,
+        source_id_prefix="repro",
+    )
+
+    source = bundle.sources[0]
+    summary = json.loads(source.excerpt)
+    assert source.group_values == {
+        "dataset": ("Dataset-A", "Dataset-B"),
+        "split": ("test",),
+    }
+    assert source.ambiguous_group_columns == ("dataset",)
+    assert summary["aggregation_safe"] is False
+    assert summary["group_values"]["dataset"] == ["Dataset-A", "Dataset-B"]
+    assert any(warning.code == "MIXED_EXPERIMENT_GROUPS" for warning in bundle.warnings)
+
+
+def test_structured_loader_treats_missing_group_labels_as_ambiguous(tmp_path) -> None:
+    result_path = tmp_path / "results.csv"
+    result_path.write_text("dataset,accuracy\nDataset-A,0.8\n,0.9\n", encoding="utf-8")
+    settings = Settings(REPROSCOPE_ALLOWED_ROOTS=str(tmp_path))
+
+    bundle = load_sources(
+        [str(result_path)],
+        role="reproduction",
+        settings=settings,
+        source_id_prefix="repro",
+    )
+
+    source = bundle.sources[0]
+    assert source.group_values["dataset"] == ("<missing>", "Dataset-A")
+    assert source.ambiguous_group_columns == ("dataset",)
+    assert any(warning.code == "MIXED_EXPERIMENT_GROUPS" for warning in bundle.warnings)
+
+
+def test_structured_loader_caps_high_cardinality_group_metadata(tmp_path) -> None:
+    result_path = tmp_path / "results.csv"
+    rows = ["method,accuracy", *(f"method-{index},0.8" for index in range(25))]
+    result_path.write_text("\n".join(rows) + "\n", encoding="utf-8")
+    settings = Settings(REPROSCOPE_ALLOWED_ROOTS=str(tmp_path))
+
+    bundle = load_sources(
+        [str(result_path)],
+        role="reproduction",
+        settings=settings,
+        source_id_prefix="repro",
+    )
+
+    group_values = bundle.sources[0].group_values["method"]
+    assert len(group_values) == 21
+    assert "<additional values omitted>" in group_values
+    assert bundle.sources[0].ambiguous_group_columns == ("method",)
+
+
+@pytest.mark.parametrize(
+    ("filename", "content"),
+    [
+        (
+            "results.csv",
+            "dataset,split,accuracy\nDataset-A,test,0.8\nDataset-A,test,0.9\nDataset-B,test,0.1\n",
+        ),
+        (
+            "results.json",
+            '[{"dataset": "Dataset-A", "split": "test", "accuracy": 0.8}, '
+            '{"dataset": "Dataset-A", "split": "test", "accuracy": 0.9}, '
+            '{"dataset": "Dataset-B", "split": "test", "accuracy": 0.1}]',
+        ),
+        (
+            "results.jsonl",
+            '{"dataset": "Dataset-A", "split": "test", "accuracy": 0.8}\n'
+            '{"dataset": "Dataset-A", "split": "test", "accuracy": 0.9}\n'
+            '{"dataset": "Dataset-B", "split": "test", "accuracy": 0.1}\n',
+        ),
+    ],
+)
+def test_structured_loader_filters_experiment_groups_before_statistics(tmp_path, filename, content) -> None:
+    result_path = tmp_path / filename
+    result_path.write_text(content, encoding="utf-8")
+
+    bundle = load_sources(
+        [str(result_path)],
+        role="reproduction",
+        settings=Settings(REPROSCOPE_ALLOWED_ROOTS=str(tmp_path)),
+        source_id_prefix="repro",
+        group_filters={"dataset": "dataset-a", "split": "TEST"},
+    )
+
+    source = bundle.sources[0]
+    summary = json.loads(source.excerpt)
+    assert source.numeric_stats["accuracy"]["count"] == 2
+    assert source.numeric_stats["accuracy"]["mean"] == pytest.approx(0.85)
+    assert source.group_values == {"dataset": ("Dataset-A",), "split": ("test",)}
+    assert source.applied_group_filters == {"dataset": "dataset-a", "split": "TEST"}
+    assert source.ambiguous_group_columns == ()
+    assert summary["original_row_count"] == 3
+    assert summary["row_count"] == 2
+    assert summary["aggregation_safe"] is True
+    assert any(warning.code == "GROUP_FILTER_APPLIED" for warning in bundle.warnings)
+    assert not any(warning.code == "MIXED_EXPERIMENT_GROUPS" for warning in bundle.warnings)
+
+
+def test_group_filter_resolves_documented_column_alias(tmp_path) -> None:
+    result_path = tmp_path / "results.csv"
+    result_path.write_text(
+        "dataset_name,accuracy\nDataset-A,0.8\nDataset-B,0.1\n",
+        encoding="utf-8",
+    )
+
+    bundle = load_sources(
+        [str(result_path)],
+        role="reproduction",
+        settings=Settings(REPROSCOPE_ALLOWED_ROOTS=str(tmp_path)),
+        source_id_prefix="repro",
+        group_filters={"dataset": "Dataset-A"},
+    )
+
+    assert bundle.sources[0].numeric_stats["accuracy"]["mean"] == pytest.approx(0.8)
+    assert bundle.sources[0].group_values == {"dataset_name": ("Dataset-A",)}
+
+
+def test_json_group_filter_preserves_non_tabular_metadata(tmp_path) -> None:
+    result_path = tmp_path / "results.json"
+    result_path.write_text(
+        json.dumps(
+            {
+                "config": {"epochs": 100},
+                "results": [
+                    {"dataset": "Dataset-A", "accuracy": 0.8},
+                    {"dataset": "Dataset-B", "accuracy": 0.1},
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    bundle = load_sources(
+        [str(result_path)],
+        role="reproduction",
+        settings=Settings(REPROSCOPE_ALLOWED_ROOTS=str(tmp_path)),
+        source_id_prefix="repro",
+        group_filters={"dataset": "Dataset-A"},
+    )
+    summary = json.loads(bundle.sources[0].excerpt)
+
+    assert summary["payload"]["config"] == {"epochs": 100}
+    assert summary["payload"]["results"] == [{"dataset": "Dataset-A", "accuracy": 0.8}]
+
+
+def test_group_filter_rejects_empty_selection(tmp_path) -> None:
+    result_path = tmp_path / "results.csv"
+    result_path.write_text("dataset,accuracy\nDataset-A,0.8\n", encoding="utf-8")
+
+    with pytest.raises(GroupFilterError, match="selected no rows"):
+        load_sources(
+            [str(result_path)],
+            role="reproduction",
+            settings=Settings(REPROSCOPE_ALLOWED_ROOTS=str(tmp_path)),
+            source_id_prefix="repro",
+            group_filters={"dataset": "Dataset-B"},
+        )
+
+
+def test_group_filter_rejects_column_missing_from_all_structured_sources(tmp_path) -> None:
+    result_path = tmp_path / "results.csv"
+    result_path.write_text("accuracy\n0.8\n", encoding="utf-8")
+
+    with pytest.raises(GroupFilterError, match="not found"):
+        load_sources(
+            [str(result_path)],
+            role="reproduction",
+            settings=Settings(REPROSCOPE_ALLOWED_ROOTS=str(tmp_path)),
+            source_id_prefix="repro",
+            group_filters={"dataset": "Dataset-A"},
+        )
+
+
+def test_partial_group_filter_keeps_other_mixed_dimension_unsafe(tmp_path) -> None:
+    result_path = tmp_path / "results.csv"
+    result_path.write_text(
+        "dataset,method,accuracy\nDataset-A,ours,0.8\nDataset-A,baseline,0.7\nDataset-B,ours,0.9\n",
+        encoding="utf-8",
+    )
+
+    bundle = load_sources(
+        [str(result_path)],
+        role="reproduction",
+        settings=Settings(REPROSCOPE_ALLOWED_ROOTS=str(tmp_path)),
+        source_id_prefix="repro",
+        group_filters={"dataset": "Dataset-A"},
+    )
+
+    assert bundle.sources[0].ambiguous_group_columns == ("method",)
+    assert any(warning.code == "MIXED_EXPERIMENT_GROUPS" for warning in bundle.warnings)
+
+
+def test_group_filter_rejects_non_group_column(tmp_path) -> None:
+    result_path = tmp_path / "results.csv"
+    result_path.write_text("accuracy\n0.8\n", encoding="utf-8")
+
+    with pytest.raises(GroupFilterError, match="Unsupported group filter column"):
+        load_sources(
+            [str(result_path)],
+            role="reproduction",
+            settings=Settings(REPROSCOPE_ALLOWED_ROOTS=str(tmp_path)),
+            source_id_prefix="repro",
+            group_filters={"accuracy": "0.8"},
+        )
 
 
 def test_loader_rejects_file_outside_allowed_root(tmp_path) -> None:

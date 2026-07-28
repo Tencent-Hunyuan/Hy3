@@ -5,7 +5,7 @@ import pytest
 from hy3_reproscope_mcp.config import Settings
 from hy3_reproscope_mcp.errors import ArtifactLineageError, EvidenceGraphValidationError
 from hy3_reproscope_mcp.evidence_graph import build_graph, validate_evidence_graph
-from hy3_reproscope_mcp.lineage import validate_graph_artifact_lineage
+from hy3_reproscope_mcp.lineage import validate_graph_artifact_lineage, validate_report_lineage
 from hy3_reproscope_mcp.models import (
     CompareReproductionResult,
     EvidenceGraphEdge,
@@ -14,7 +14,7 @@ from hy3_reproscope_mcp.models import (
 )
 from hy3_reproscope_mcp.server import AppContext
 from hy3_reproscope_mcp.tools import build_evidence_graph, render_report
-from hy3_reproscope_mcp.workspace import Workspace
+from hy3_reproscope_mcp.workspace import Workspace, parent_artifact_reference
 
 
 def _source(source_id: str, content_hash: str) -> dict[str, object]:
@@ -96,6 +96,7 @@ def _analysis_results() -> tuple[ExtractClaimsResult, CompareReproductionResult,
     comparison = CompareReproductionResult.model_validate(
         {
             "run_id": "compare_test",
+            "claims_run_id": "claims_test",
             "summary": "The reproduced result is lower.",
             "sources": [paper_source, reproduction_source],
             "metric_comparisons": [
@@ -210,6 +211,14 @@ def test_graph_lineage_rejects_other_analysis_runs() -> None:
         validate_graph_artifact_lineage(graph, claims, comparison, score)
 
 
+def test_report_lineage_rejects_comparison_from_other_claim_run() -> None:
+    claims, comparison, score = _analysis_results()
+    comparison.claims_run_id = "claims_other"
+
+    with pytest.raises(ArtifactLineageError, match="different claim-analysis run"):
+        validate_report_lineage(claims, comparison, score)
+
+
 def test_graph_tool_writes_artifact_and_report_renders_summary(tmp_path) -> None:
     claims, comparison, score = _analysis_results()
     settings = Settings(
@@ -222,11 +231,16 @@ def test_graph_tool_writes_artifact_and_report_renders_summary(tmp_path) -> None
         "extract_claims.json",
         claims.model_dump(mode="json"),
     )
+    comparison.parent_artifacts = [parent_artifact_reference("claims", claims_artifact)]
     comparison_artifact = workspace.write_json_artifact(
         comparison.run_id,
         "compare_results.json",
         comparison.model_dump(mode="json"),
     )
+    score.parent_artifacts = [
+        parent_artifact_reference("claims", claims_artifact),
+        parent_artifact_reference("comparison", comparison_artifact),
+    ]
     score_artifact = workspace.write_json_artifact(
         score.run_id,
         "reliability_score.json",
@@ -253,5 +267,9 @@ def test_graph_tool_writes_artifact_and_report_renders_summary(tmp_path) -> None
     report_text = (settings.reproscope_workspace / report.report_path).read_text(encoding="utf-8")
     assert graph_path.is_file()
     assert report.evidence_graph_run_id == graph.run_id
+    assert len(report.artifact_inventory) == 4
+    assert report.artifact_inventory[-1].role == "evidence_graph"
+    assert graph.artifacts[0].relative_path in report_text
+    assert report.manifest_path.endswith("/report_manifest.json")
     assert "## Claim-Evidence-Result graph" in report_text
     assert "Claim evidence coverage" in report_text

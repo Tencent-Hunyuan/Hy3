@@ -8,7 +8,7 @@ import pytest
 from pydantic import BaseModel
 
 from hy3_reproscope_mcp.config import Settings
-from hy3_reproscope_mcp.errors import ArtifactLineageError
+from hy3_reproscope_mcp.errors import ArtifactLineageError, GroupFilterError
 from hy3_reproscope_mcp.models import CompareReproductionResult, ExtractClaimsResult, ReliabilityScoreResult
 from hy3_reproscope_mcp.server import AppContext
 from hy3_reproscope_mcp.tools import compare_results, extract_claims, score_paper
@@ -87,6 +87,8 @@ async def test_extract_claims_uses_loaded_source_and_writes_artifact(tmp_path) -
     assert result.sources[0].content_hash == sha256(paper_path.read_bytes()).hexdigest()
     assert any(warning.code == "UNKNOWN_SOURCE_CITATION" for warning in result.warnings)
     assert any(warning.code == "UNKNOWN_EVIDENCE_LOCATOR" for warning in result.warnings)
+    assert result.artifact_integrity is not None
+    assert result.artifact_integrity.payload_hash == result.artifacts[0].payload_hash
     assert (tmp_path / "artifacts" / result.artifacts[0].relative_path).is_file()
 
 
@@ -115,6 +117,7 @@ async def test_compare_results_maps_metric_difference(tmp_path) -> None:
                         ],
                     }
                 ],
+                "supported_claim_ids": ["invented_claim"],
                 "conclusion_stability": "The main conclusion is weakened but not disproved.",
             }
         }
@@ -129,15 +132,232 @@ async def test_compare_results_maps_metric_difference(tmp_path) -> None:
     )
 
     comparison = result.metric_comparisons[0]
+    prompt = fake.calls[0][0][-1]["content"]
+    assert '"canonical_name": "accuracy"' in prompt
     assert comparison.reproduced_value == pytest.approx(0.87)
     assert comparison.reproduced_stddev == 0
     assert comparison.sample_count == 1
     assert comparison.absolute_delta == pytest.approx(-0.04)
     assert comparison.relative_delta_percent == pytest.approx(-4.3956)
+    assert comparison.canonical_metric == "accuracy"
+    assert comparison.normalized_paper_value == pytest.approx(0.91)
+    assert comparison.normalized_scale.value == "fraction"
     assert comparison.computation_status.value == "computed"
     assert comparison.severity.value == "material"
+    assert result.supported_claim_ids == []
+    assert any(warning.code == "CLAIM_LINKAGE_UNAVAILABLE" for warning in result.warnings)
     assert any(warning.code == "METRIC_VALUES_RECALCULATED" for warning in result.warnings)
     assert result.artifacts[0].relative_path.endswith("compare_results.json")
+
+
+@pytest.mark.asyncio
+async def test_compare_results_blocks_mixed_experiment_groups(tmp_path) -> None:
+    paper_path = tmp_path / "paper.md"
+    result_path = tmp_path / "results.csv"
+    paper_path.write_text("Reported accuracy: 0.91 on Dataset-A.", encoding="utf-8")
+    result_path.write_text(
+        "dataset,split,accuracy\nDataset-A,test,0.87\nDataset-B,test,0.93\n",
+        encoding="utf-8",
+    )
+    fake = FakeHy3Client(
+        {
+            CompareReproductionResult: {
+                "run_id": "model_run",
+                "summary": "The global result appears close to the paper.",
+                "metric_comparisons": [
+                    {
+                        "metric": "accuracy",
+                        "paper_value": 0.91,
+                        "reproduction_source_id": "repro_1",
+                        "reproduction_column": "accuracy",
+                        "reproduced_value": 0.90,
+                        "severity": "minor",
+                        "conclusion": "The global average is close.",
+                        "citations": [_citation("paper_1")],
+                    }
+                ],
+                "conclusion_stability": "The conclusion depends on a global average.",
+            }
+        }
+    )
+    app = AppContext(settings=_settings(tmp_path), hy3_client=fake)
+
+    result = await compare_results(
+        app,
+        paper_paths=[str(paper_path)],
+        reproduction_paths=[str(result_path)],
+        metric_hints=["accuracy"],
+    )
+
+    prompt = fake.calls[0][0][-1]["content"]
+    comparison = result.metric_comparisons[0]
+    assert '"aggregation_safe": false' in prompt
+    assert comparison.computation_status.value == "ambiguous_reproduction_group"
+    assert comparison.reproduced_value is None
+    assert comparison.severity.value == "unknown"
+    assert any(warning.code == "MIXED_EXPERIMENT_GROUPS" for warning in result.warnings)
+    assert any(warning.code == "UNSAFE_METRIC_AGGREGATION_BLOCKED" for warning in result.warnings)
+    assert result.artifacts[0].relative_path.endswith("compare_results.json")
+
+
+@pytest.mark.asyncio
+async def test_compare_results_filters_mixed_experiment_group_before_aggregation(tmp_path) -> None:
+    paper_path = tmp_path / "paper.md"
+    result_path = tmp_path / "results.csv"
+    paper_path.write_text("Reported accuracy: 0.90 on Dataset-A.", encoding="utf-8")
+    result_path.write_text(
+        "dataset,split,accuracy\nDataset-A,test,0.8\nDataset-A,test,0.9\nDataset-B,test,0.1\n",
+        encoding="utf-8",
+    )
+    fake = FakeHy3Client(
+        {
+            CompareReproductionResult: {
+                "run_id": "model_run",
+                "summary": "Dataset-A was compared separately.",
+                "metric_comparisons": [
+                    {
+                        "metric": "accuracy",
+                        "paper_value": 0.90,
+                        "reproduction_source_id": "repro_1",
+                        "reproduction_column": "accuracy",
+                        "severity": "critical",
+                        "conclusion": "The selected group is lower.",
+                    }
+                ],
+                "conclusion_stability": "The comparison is scoped to Dataset-A/test.",
+            }
+        }
+    )
+
+    result = await compare_results(
+        AppContext(settings=_settings(tmp_path), hy3_client=fake),
+        paper_paths=[str(paper_path)],
+        reproduction_paths=[str(result_path)],
+        metric_hints=["accuracy"],
+        group_filters={"dataset": "Dataset-A", "split": "test"},
+    )
+
+    comparison = result.metric_comparisons[0]
+    prompt = fake.calls[0][0][-1]["content"]
+    assert comparison.reproduced_value == pytest.approx(0.85)
+    assert comparison.sample_count == 2
+    assert comparison.computation_status.value == "computed"
+    assert result.group_filters == {"dataset": "Dataset-A", "split": "test"}
+    assert '"applied_group_filters"' in prompt
+    assert "row_count" in prompt
+    assert any(warning.code == "GROUP_FILTER_APPLIED" for warning in result.warnings)
+    assert not any(warning.code == "UNSAFE_METRIC_AGGREGATION_BLOCKED" for warning in result.warnings)
+
+
+@pytest.mark.asyncio
+async def test_compare_results_validates_claim_relations_against_prior_artifact(tmp_path) -> None:
+    paper_path = tmp_path / "paper.md"
+    result_path = tmp_path / "results.csv"
+    paper_path.write_text("Reported accuracy: 0.91.", encoding="utf-8")
+    result_path.write_text("accuracy\n0.87\n", encoding="utf-8")
+    settings = _settings(tmp_path)
+    claims_artifact = Workspace(settings).write_json_artifact(
+        "claims_context",
+        "extract_claims.json",
+        {
+            "run_id": "claims_context",
+            "summary": "Three claims were extracted.",
+            "sources": [
+                {
+                    "source_id": "paper_1",
+                    "source_path": "paper.md",
+                    "source_type": "markdown",
+                    "content_hash": sha256(paper_path.read_bytes()).hexdigest(),
+                }
+            ],
+            "core_claims": [
+                {
+                    "claim_id": claim_id,
+                    "claim_type": "main_result",
+                    "statement": f"Statement for {claim_id}.",
+                    "reproducibility_impact": "Relevant to the comparison.",
+                }
+                for claim_id in ("claim_1", "claim_2", "claim_3")
+            ],
+        },
+    )
+    fake = FakeHy3Client(
+        {
+            CompareReproductionResult: {
+                "run_id": "model_run",
+                "summary": "Claim relations were proposed.",
+                "metric_comparisons": [
+                    {
+                        "metric": "accuracy",
+                        "paper_value": 0.91,
+                        "reproduction_source_id": "repro_1",
+                        "reproduction_column": "accuracy",
+                        "severity": "material",
+                        "conclusion": "The result is lower.",
+                    }
+                ],
+                "supported_claim_ids": ["claim_1", "claim_2", "invented_claim"],
+                "contradicted_claim_ids": ["claim_2", "claim_3"],
+                "conclusion_stability": "Relations require local ID validation.",
+            }
+        }
+    )
+
+    result = await compare_results(
+        AppContext(settings=settings, hy3_client=fake),
+        paper_paths=[str(paper_path)],
+        reproduction_paths=[str(result_path)],
+        metric_hints=["accuracy"],
+        claims_artifact_path=claims_artifact.relative_path,
+    )
+
+    prompt = fake.calls[0][0][-1]["content"]
+    assert '"prior_claim_analysis"' in prompt
+    assert '"claim_id": "claim_1"' in prompt
+    assert result.claims_run_id == "claims_context"
+    assert [parent.role for parent in result.parent_artifacts] == ["claims"]
+    assert result.parent_artifacts[0].content_hash == claims_artifact.content_hash
+    assert result.supported_claim_ids == ["claim_1"]
+    assert result.contradicted_claim_ids == ["claim_3"]
+    assert any(warning.code == "UNKNOWN_COMPARISON_CLAIM_ID" for warning in result.warnings)
+    assert any(warning.code == "AMBIGUOUS_CLAIM_RELATION" for warning in result.warnings)
+
+
+@pytest.mark.asyncio
+async def test_compare_results_rejects_stale_claim_artifact_before_hy3_call(tmp_path) -> None:
+    paper_path = tmp_path / "paper.md"
+    result_path = tmp_path / "results.csv"
+    paper_path.write_text("Current paper bytes.", encoding="utf-8")
+    result_path.write_text("accuracy\n0.87\n", encoding="utf-8")
+    settings = _settings(tmp_path)
+    claims_artifact = Workspace(settings).write_json_artifact(
+        "claims_stale",
+        "extract_claims.json",
+        {
+            "run_id": "claims_stale",
+            "summary": "Analysis of an older paper version.",
+            "sources": [
+                {
+                    "source_id": "paper_1",
+                    "source_path": "paper.md",
+                    "source_type": "markdown",
+                    "content_hash": "a" * 64,
+                }
+            ],
+        },
+    )
+    fake = FakeHy3Client({})
+
+    with pytest.raises(ArtifactLineageError, match="does not match"):
+        await compare_results(
+            AppContext(settings=settings, hy3_client=fake),
+            paper_paths=[str(paper_path)],
+            reproduction_paths=[str(result_path)],
+            metric_hints=["accuracy"],
+            claims_artifact_path=claims_artifact.relative_path,
+        )
+
+    assert fake.calls == []
 
 
 @pytest.mark.asyncio
@@ -230,6 +450,7 @@ async def test_score_paper_recalculates_weighted_score(tmp_path) -> None:
     assert result.dimensions[0].score is None
     assert result.dimensions[0].assessment_status.value == "insufficient_evidence"
     assert "prior_claim_analysis" in fake.calls[0][0][-1]["content"]
+    assert [parent.role for parent in result.parent_artifacts] == ["claims"]
     assert any(warning.code == "PAPER_ONLY_ASSESSMENT" for warning in result.warnings)
     assert any(warning.code == "RUBRIC_PARTIAL_COVERAGE" for warning in result.warnings)
     assert any(warning.code == "SCORE_NORMALIZED" for warning in result.warnings)
@@ -266,6 +487,73 @@ async def test_score_paper_rejects_stale_claim_artifact_before_hy3_call(tmp_path
             reproduction_paths=[],
             rubric_focus=[],
             claims_artifact_path=claims_artifact.relative_path,
+        )
+
+    assert fake.calls == []
+
+
+@pytest.mark.asyncio
+async def test_score_paper_rejects_comparison_with_different_group_filters_before_hy3_call(tmp_path) -> None:
+    paper_path = tmp_path / "paper.md"
+    result_path = tmp_path / "results.csv"
+    paper_path.write_text("Reported accuracy: 0.90.", encoding="utf-8")
+    result_path.write_text(
+        "dataset,accuracy\nDataset-A,0.8\nDataset-B,0.9\n",
+        encoding="utf-8",
+    )
+    settings = _settings(tmp_path)
+    comparison_artifact = Workspace(settings).write_json_artifact(
+        "compare_prior",
+        "compare_results.json",
+        {
+            "run_id": "compare_prior",
+            "group_filters": {"dataset": "Dataset-A"},
+            "summary": "Dataset-A comparison.",
+            "conclusion_stability": "Scoped to Dataset-A.",
+            "sources": [
+                {
+                    "source_id": "paper_1",
+                    "source_path": "paper.md",
+                    "source_type": "markdown",
+                    "content_hash": sha256(paper_path.read_bytes()).hexdigest(),
+                },
+                {
+                    "source_id": "repro_1",
+                    "source_path": "results.csv",
+                    "source_type": "csv",
+                    "content_hash": sha256(result_path.read_bytes()).hexdigest(),
+                },
+            ],
+        },
+    )
+    fake = FakeHy3Client({})
+
+    with pytest.raises(ArtifactLineageError, match="different experiment group filters"):
+        await score_paper(
+            AppContext(settings=settings, hy3_client=fake),
+            paper_paths=[str(paper_path)],
+            reproduction_paths=[str(result_path)],
+            rubric_focus=[],
+            group_filters={"dataset": "Dataset-B"},
+            comparison_artifact_path=comparison_artifact.relative_path,
+        )
+
+    assert fake.calls == []
+
+
+@pytest.mark.asyncio
+async def test_score_paper_rejects_group_filters_without_reproduction_paths(tmp_path) -> None:
+    paper_path = tmp_path / "paper.md"
+    paper_path.write_text("Reported accuracy: 0.90.", encoding="utf-8")
+    fake = FakeHy3Client({})
+
+    with pytest.raises(GroupFilterError, match="require at least one reproduction path"):
+        await score_paper(
+            AppContext(settings=_settings(tmp_path), hy3_client=fake),
+            paper_paths=[str(paper_path)],
+            reproduction_paths=[],
+            rubric_focus=[],
+            group_filters={"dataset": "Dataset-A"},
         )
 
     assert fake.calls == []

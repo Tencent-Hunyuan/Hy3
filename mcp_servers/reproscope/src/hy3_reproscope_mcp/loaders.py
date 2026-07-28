@@ -15,7 +15,7 @@ from typing import Any
 from pypdf import PdfReader
 
 from .config import Settings
-from .errors import ParseError, TotalInputTooLargeError, UnsupportedFileTypeError
+from .errors import GroupFilterError, ParseError, TotalInputTooLargeError, UnsupportedFileTypeError
 from .models import SourceReference, SourceType, ToolWarning
 from .workspace import Workspace, make_relative_path, sha256_bytes
 
@@ -33,6 +33,41 @@ SOURCE_TYPE_BY_SUFFIX = {
 }
 
 SEGMENT_LINE_LIMIT = 20
+MAX_GROUP_VALUES = 20
+GROUP_COLUMN_ALIASES = {
+    "approach",
+    "condition",
+    "data_set",
+    "data_split",
+    "dataset",
+    "dataset_name",
+    "method",
+    "method_name",
+    "model",
+    "model_name",
+    "scenario",
+    "split",
+    "subset",
+    "test_scenario",
+}
+GROUP_COLUMN_CANONICAL = {
+    "data_set": "dataset",
+    "dataset": "dataset",
+    "dataset_name": "dataset",
+    "data_split": "split",
+    "split": "split",
+    "subset": "split",
+    "condition": "scenario",
+    "scenario": "scenario",
+    "test_scenario": "scenario",
+    "approach": "method",
+    "method": "method",
+    "method_name": "method",
+    "model": "method",
+    "model_name": "method",
+}
+MISSING_GROUP_VALUE = "<missing>"
+OMITTED_GROUP_VALUES = "<additional values omitted>"
 
 
 @dataclass(frozen=True)
@@ -59,6 +94,8 @@ class LoadedSource:
     reference: SourceReference
     segments: tuple[LoadedSegment, ...]
     numeric_stats: dict[str, dict[str, float | int]]
+    group_values: dict[str, tuple[str, ...]]
+    applied_group_filters: dict[str, str]
 
     def to_prompt_dict(self) -> dict[str, Any]:
         return {
@@ -69,7 +106,14 @@ class LoadedSource:
             "full_char_count": self.full_char_count,
             "truncated": self.truncated,
             "segments": [segment.to_prompt_dict() for segment in self.segments],
+            "group_values": {column: list(values) for column, values in self.group_values.items()},
+            "applied_group_filters": self.applied_group_filters,
+            "aggregation_safe": not self.ambiguous_group_columns,
         }
+
+    @property
+    def ambiguous_group_columns(self) -> tuple[str, ...]:
+        return tuple(column for column, values in self.group_values.items() if len(values) > 1)
 
 
 @dataclass(frozen=True)
@@ -99,17 +143,26 @@ def load_sources(
     role: str,
     settings: Settings,
     source_id_prefix: str,
+    group_filters: dict[str, str] | None = None,
 ) -> LoadedBundle:
     workspace = Workspace(settings)
     sources: list[LoadedSource] = []
     warnings: list[ToolWarning] = []
     total_chars = 0
+    normalized_filters = normalize_group_filters(group_filters or {})
+    matched_filter_keys: set[str] = set()
 
     for index, raw_path in enumerate(paths, start=1):
         source_id = f"{source_id_prefix}_{index}"
         resolved_path, raw_content = workspace.read_bytes(raw_path)
         source_type = _source_type_for_path(resolved_path)
-        text, numeric_stats = _extract_text(resolved_path, raw_content, source_type)
+        text, numeric_stats, group_values, applied_group_filters = _extract_text(
+            resolved_path,
+            raw_content,
+            source_type,
+            normalized_filters,
+        )
+        matched_filter_keys.update(applied_group_filters)
         excerpt, truncated = _truncate(text, settings.reproscope_max_source_chars)
         total_chars += len(excerpt)
         if total_chars > settings.reproscope_max_total_chars:
@@ -146,6 +199,8 @@ def load_sources(
                 reference=reference,
                 segments=segments,
                 numeric_stats=numeric_stats,
+                group_values=group_values,
+                applied_group_filters=applied_group_filters,
             )
         )
         if truncated:
@@ -156,8 +211,57 @@ def load_sources(
                     source_references=[reference],
                 )
             )
+        ambiguous_group_columns = tuple(column for column, values in group_values.items() if len(values) > 1)
+        if ambiguous_group_columns:
+            rendered_groups = "; ".join(f"{column}={list(group_values[column])}" for column in ambiguous_group_columns)
+            warnings.append(
+                ToolWarning(
+                    code="MIXED_EXPERIMENT_GROUPS",
+                    message=(
+                        f"{role} source contains multiple experiment groups; whole-column metric aggregation "
+                        f"is unsafe: {source_path} ({rendered_groups})"
+                    ),
+                    source_references=[reference],
+                )
+            )
+        if applied_group_filters:
+            rendered_filters = ", ".join(f"{key}={value}" for key, value in applied_group_filters.items())
+            warnings.append(
+                ToolWarning(
+                    code="GROUP_FILTER_APPLIED",
+                    message=f"Applied experiment group filters to {source_path}: {rendered_filters}",
+                    source_references=[reference],
+                )
+            )
 
+    unmatched_filters = sorted(set(normalized_filters) - matched_filter_keys)
+    if unmatched_filters:
+        raise GroupFilterError(
+            "Group filter columns were not found in any structured input source: " + ", ".join(unmatched_filters),
+            hint="Use a dataset, split, scenario, method, model, or equivalent column present in CSV/JSON/JSONL.",
+        )
     return LoadedBundle(sources=sources, warnings=warnings)
+
+
+def normalize_group_filters(group_filters: dict[str, str]) -> dict[str, str]:
+    """Normalize and validate user-supplied experiment group filters."""
+
+    normalized: dict[str, str] = {}
+    for raw_key, raw_value in group_filters.items():
+        key = _normalize_column_name(raw_key)
+        value = str(raw_value).strip()
+        if key not in GROUP_COLUMN_ALIASES:
+            raise GroupFilterError(
+                f"Unsupported group filter column: {raw_key}",
+                hint="Use dataset, split, scenario, method, model, or an equivalent documented alias.",
+            )
+        if not value:
+            raise GroupFilterError(f"Group filter value cannot be empty: {raw_key}")
+        existing = normalized.get(key)
+        if existing is not None and existing.casefold() != value.casefold():
+            raise GroupFilterError(f"Conflicting values were supplied for group filter: {raw_key}")
+        normalized[key] = value
+    return normalized
 
 
 def _source_type_for_path(path: Path) -> SourceType:
@@ -175,16 +279,17 @@ def _extract_text(
     path: Path,
     content: bytes,
     source_type: SourceType,
-) -> tuple[str, dict[str, dict[str, float | int]]]:
+    group_filters: dict[str, str],
+) -> tuple[str, dict[str, dict[str, float | int]], dict[str, tuple[str, ...]], dict[str, str]]:
     if source_type is SourceType.PDF:
-        return _extract_pdf(path, content), {}
+        return _extract_pdf(path, content), {}, {}, {}
     if source_type is SourceType.CSV:
-        return _extract_csv(path, content)
+        return _extract_csv(path, content, group_filters)
     if source_type is SourceType.JSON:
-        return _extract_json(path, content)
+        return _extract_json(path, content, group_filters)
     if source_type is SourceType.JSONL:
-        return _extract_jsonl(path, content)
-    return _decode_text(path, content), {}
+        return _extract_jsonl(path, content, group_filters)
+    return _decode_text(path, content), {}, {}, {}
 
 
 def _extract_pdf(path: Path, content: bytes) -> str:
@@ -219,25 +324,41 @@ def _decode_text(path: Path, content: bytes) -> str:
 def _extract_json(
     path: Path,
     content: bytes,
-) -> tuple[str, dict[str, dict[str, float | int]]]:
+    group_filters: dict[str, str],
+) -> tuple[str, dict[str, dict[str, float | int]], dict[str, tuple[str, ...]], dict[str, str]]:
     text = _decode_text(path, content)
     try:
         payload = json.loads(text)
     except json.JSONDecodeError as exc:
         raise ParseError(f"Could not parse JSON file: {path.name}") from exc
     rows = _tabular_records(payload)
-    numeric_stats = _numeric_stats(rows, _record_columns(rows)) if rows else {}
+    original_row_count = len(rows)
+    columns = _record_columns(rows)
+    rows, applied_filters = _apply_group_filters(path, rows, columns, group_filters)
+    numeric_stats = _numeric_stats(rows, columns) if rows else {}
+    group_values = _group_values(rows, columns)
     rendered = {
-        "payload": payload,
+        "payload": _replace_tabular_records(payload, rows) if applied_filters else payload,
+        "original_row_count": original_row_count,
+        "row_count": len(rows),
         "numeric_stats": numeric_stats,
+        "group_values": group_values,
+        "applied_group_filters": applied_filters,
+        "aggregation_safe": not _ambiguous_group_columns(group_values),
     }
-    return json.dumps(rendered, ensure_ascii=False, indent=2, sort_keys=True), numeric_stats
+    return (
+        json.dumps(rendered, ensure_ascii=False, indent=2, sort_keys=True),
+        numeric_stats,
+        group_values,
+        applied_filters,
+    )
 
 
 def _extract_jsonl(
     path: Path,
     content: bytes,
-) -> tuple[str, dict[str, dict[str, float | int]]]:
+    group_filters: dict[str, str],
+) -> tuple[str, dict[str, dict[str, float | int]], dict[str, tuple[str, ...]], dict[str, str]]:
     text = _decode_text(path, content)
     records: list[Any] = []
     for line_number, line in enumerate(text.splitlines(), start=1):
@@ -248,29 +369,123 @@ def _extract_jsonl(
         except json.JSONDecodeError as exc:
             raise ParseError(f"Could not parse JSONL at line {line_number}: {path.name}") from exc
     rows = [record for record in records if isinstance(record, dict)]
-    numeric_stats = _numeric_stats(rows, _record_columns(rows)) if rows else {}
-    payload = {"jsonl_records": records, "numeric_stats": numeric_stats}
-    return json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True), numeric_stats
+    columns = _record_columns(rows)
+    original_row_count = len(rows)
+    rows, applied_filters = _apply_group_filters(path, rows, columns, group_filters)
+    numeric_stats = _numeric_stats(rows, columns) if rows else {}
+    group_values = _group_values(rows, columns)
+    payload = {
+        "jsonl_records": rows if applied_filters else records,
+        "original_row_count": original_row_count,
+        "row_count": len(rows),
+        "numeric_stats": numeric_stats,
+        "group_values": group_values,
+        "applied_group_filters": applied_filters,
+        "aggregation_safe": not _ambiguous_group_columns(group_values),
+    }
+    return (
+        json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True),
+        numeric_stats,
+        group_values,
+        applied_filters,
+    )
 
 
 def _extract_csv(
     path: Path,
     content: bytes,
-) -> tuple[str, dict[str, dict[str, float | int]]]:
+    group_filters: dict[str, str],
+) -> tuple[str, dict[str, dict[str, float | int]], dict[str, tuple[str, ...]], dict[str, str]]:
     text = _decode_text(path, content)
     reader = csv.DictReader(io.StringIO(text))
     rows = list(reader)
     if reader.fieldnames is None:
         raise ParseError(f"CSV file has no header row: {path.name}")
 
+    original_row_count = len(rows)
+    rows, applied_filters = _apply_group_filters(path, rows, reader.fieldnames, group_filters)
     numeric_stats = _numeric_stats(rows, reader.fieldnames)
+    group_values = _group_values(rows, reader.fieldnames)
     payload = {
         "columns": reader.fieldnames,
+        "original_row_count": original_row_count,
         "row_count": len(rows),
         "sample_rows": rows[:30],
         "numeric_stats": numeric_stats,
+        "group_values": group_values,
+        "applied_group_filters": applied_filters,
+        "aggregation_safe": not _ambiguous_group_columns(group_values),
     }
-    return json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True), numeric_stats
+    return (
+        json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True),
+        numeric_stats,
+        group_values,
+        applied_filters,
+    )
+
+
+def _apply_group_filters(
+    path: Path,
+    rows: list[dict[str, Any]],
+    columns: list[str],
+    group_filters: dict[str, str],
+) -> tuple[list[dict[str, Any]], dict[str, str]]:
+    resolved_filters: list[tuple[str, str, str]] = []
+    for filter_key, expected_value in group_filters.items():
+        column = _resolve_filter_column(path, columns, filter_key)
+        if column is not None:
+            resolved_filters.append((filter_key, column, expected_value))
+    if not resolved_filters:
+        return rows, {}
+
+    filtered_rows = [
+        row
+        for row in rows
+        if all(_group_value_matches(row.get(column), expected) for _, column, expected in resolved_filters)
+    ]
+    if not filtered_rows:
+        rendered_filters = ", ".join(f"{key}={value}" for key, _, value in resolved_filters)
+        raise GroupFilterError(
+            f"Group filters selected no rows in {path.name}: {rendered_filters}",
+            hint="Inspect the source group_values and use an exact available value.",
+        )
+    return filtered_rows, {key: value for key, _, value in resolved_filters}
+
+
+def _resolve_filter_column(path: Path, columns: list[str], filter_key: str) -> str | None:
+    normalized_columns: dict[str, list[str]] = {}
+    for column in columns:
+        normalized_columns.setdefault(_normalize_column_name(column), []).append(column)
+
+    exact_matches = normalized_columns.get(filter_key, [])
+    if len(exact_matches) == 1:
+        return exact_matches[0]
+    if len(exact_matches) > 1:
+        raise GroupFilterError(f"Group filter column is ambiguous in {path.name}: {filter_key}")
+
+    canonical_key = GROUP_COLUMN_CANONICAL[filter_key]
+    canonical_matches = [
+        column
+        for normalized_column, matching_columns in normalized_columns.items()
+        if GROUP_COLUMN_CANONICAL.get(normalized_column) == canonical_key
+        for column in matching_columns
+    ]
+    if len(canonical_matches) == 1:
+        return canonical_matches[0]
+    if len(canonical_matches) > 1:
+        raise GroupFilterError(
+            f"Group filter alias matches multiple columns in {path.name}: {filter_key}",
+            hint="Use the exact column name to disambiguate the filter.",
+        )
+    return None
+
+
+def _group_value_matches(raw_value: Any, expected: str) -> bool:
+    if expected == MISSING_GROUP_VALUE:
+        return raw_value is None or (isinstance(raw_value, str) and not raw_value.strip())
+    if raw_value is None or isinstance(raw_value, (dict, list)):
+        return False
+    return str(raw_value).strip().casefold() == expected.casefold()
 
 
 def _numeric_stats(
@@ -305,6 +520,51 @@ def _numeric_stats(
     return stats
 
 
+def _group_values(
+    rows: list[dict[str, Any]],
+    columns: list[str],
+) -> dict[str, tuple[str, ...]]:
+    groups: dict[str, tuple[str, ...]] = {}
+    for column in columns:
+        if _normalize_column_name(column) not in GROUP_COLUMN_ALIASES:
+            continue
+        values: set[str] = set()
+        missing = False
+        omitted = False
+        for row in rows:
+            raw_value = row.get(column)
+            if raw_value is None or (isinstance(raw_value, str) and not raw_value.strip()):
+                missing = True
+                continue
+            if isinstance(raw_value, (dict, list)):
+                continue
+            rendered_value = str(raw_value).strip()
+            if rendered_value in values:
+                continue
+            if len(values) < MAX_GROUP_VALUES:
+                values.add(rendered_value)
+            else:
+                omitted = True
+        if values:
+            if missing:
+                if len(values) < MAX_GROUP_VALUES:
+                    values.add(MISSING_GROUP_VALUE)
+                else:
+                    omitted = True
+            if omitted:
+                values.add(OMITTED_GROUP_VALUES)
+            groups[column] = tuple(sorted(values))
+    return groups
+
+
+def _normalize_column_name(column: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "_", column.strip().lower()).strip("_")
+
+
+def _ambiguous_group_columns(group_values: dict[str, tuple[str, ...]]) -> tuple[str, ...]:
+    return tuple(column for column, values in group_values.items() if len(values) > 1)
+
+
 def _tabular_records(payload: Any) -> list[dict[str, Any]]:
     if isinstance(payload, list) and all(isinstance(record, dict) for record in payload):
         return payload
@@ -314,6 +574,19 @@ def _tabular_records(payload: Any) -> list[dict[str, Any]]:
             if isinstance(candidate, list) and all(isinstance(record, dict) for record in candidate):
                 return candidate
     return []
+
+
+def _replace_tabular_records(payload: Any, rows: list[dict[str, Any]]) -> Any:
+    if isinstance(payload, list):
+        return rows
+    if isinstance(payload, dict):
+        filtered_payload = dict(payload)
+        for key in ("records", "results", "runs", "metrics"):
+            candidate = payload.get(key)
+            if isinstance(candidate, list) and all(isinstance(record, dict) for record in candidate):
+                filtered_payload[key] = rows
+                return filtered_payload
+    return rows
 
 
 def _record_columns(rows: list[dict[str, Any]]) -> list[str]:

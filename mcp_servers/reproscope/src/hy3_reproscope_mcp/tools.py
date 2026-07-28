@@ -2,34 +2,46 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Any
+from collections.abc import Awaitable, Callable
+from contextlib import suppress
+from typing import Annotated, Any, TypeVar
 from uuid import uuid4
 
 from mcp.server.fastmcp import Context, FastMCP
 from pydantic import BaseModel, Field
 
+from .errors import GroupFilterError
 from .evidence_graph import build_graph, validate_evidence_graph
 from .lineage import (
     merge_sources,
+    validate_comparison_context,
     validate_graph_artifact_lineage,
     validate_report_lineage,
     validate_score_context,
 )
-from .loaders import load_sources
+from .loaders import load_sources, normalize_group_filters
+from .metric_registry import metric_registry_payload
 from .metrics import compute_metric_differences
 from .models import (
+    ArtifactAuditEntry,
+    ArtifactIntegrity,
     BuildEvidenceGraphResult,
     CompareReproductionResult,
     EvidenceCitation,
     ExtractClaimsResult,
+    ParentArtifactReference,
     ReliabilityScoreResult,
     RenderReportResult,
+    ToolResultBase,
     ToolWarning,
 )
 from .prompts import build_structured_messages
 from .renderer import render_markdown_report
 from .rubric import normalize_score, rubric_payload
-from .workspace import Workspace
+from .setting_analysis import build_setting_checks, reconcile_setting_differences
+from .workspace import RunManifestWriter, Workspace, parent_artifact_reference
+
+ResultT = TypeVar("ResultT", bound=ToolResultBase)
 
 
 def register_tools(server: FastMCP[Any]) -> None:
@@ -84,6 +96,19 @@ def register_tools(server: FastMCP[Any]) -> None:
             list[str] | None,
             Field(description="Optional metric names to prioritize, for example accuracy, F1, BLEU, latency."),
         ] = None,
+        group_filters: Annotated[
+            dict[str, str] | None,
+            Field(
+                description=(
+                    "Optional local filters for structured experiment groups, "
+                    'for example {"dataset": "Dataset-A", "split": "test", "method": "ours"}.'
+                )
+            ),
+        ] = None,
+        claims_artifact_path: Annotated[
+            str | None,
+            Field(description="Optional extract_claims.json path under REPROSCOPE_WORKSPACE."),
+        ] = None,
         ctx: Context | None = None,
     ) -> dict[str, Any]:
         """Compare original paper claims against local reproduction evidence."""
@@ -94,6 +119,8 @@ def register_tools(server: FastMCP[Any]) -> None:
             paper_paths=paper_paths,
             reproduction_paths=reproduction_paths,
             metric_hints=metric_hints or [],
+            group_filters=group_filters or {},
+            claims_artifact_path=claims_artifact_path,
         )
         return result.model_dump(mode="json")
 
@@ -117,6 +144,10 @@ def register_tools(server: FastMCP[Any]) -> None:
             list[str] | None,
             Field(description="Optional rubric dimensions to emphasize, such as controls, ablations, or data leakage."),
         ] = None,
+        group_filters: Annotated[
+            dict[str, str] | None,
+            Field(description="The same structured-result group filters used for comparison, if any."),
+        ] = None,
         claims_artifact_path: Annotated[
             str | None,
             Field(description="Optional extract_claims.json path under REPROSCOPE_WORKSPACE."),
@@ -135,6 +166,7 @@ def register_tools(server: FastMCP[Any]) -> None:
             paper_paths=paper_paths,
             reproduction_paths=reproduction_paths or [],
             rubric_focus=rubric_focus or [],
+            group_filters=group_filters or {},
             claims_artifact_path=claims_artifact_path,
             comparison_artifact_path=comparison_artifact_path,
         )
@@ -223,7 +255,26 @@ async def extract_claims(
     paper_paths: list[str],
     focus: str | None,
 ) -> ExtractClaimsResult:
-    run_id = _new_run_id("claims")
+    return await _run_async_tool(
+        app_context,
+        prefix="claims",
+        tool_name="reproscope_extract_claims",
+        operation=lambda run_id: _extract_claims(
+            app_context,
+            run_id=run_id,
+            paper_paths=paper_paths,
+            focus=focus,
+        ),
+    )
+
+
+async def _extract_claims(
+    app_context: Any,
+    *,
+    run_id: str,
+    paper_paths: list[str],
+    focus: str | None,
+) -> ExtractClaimsResult:
     paper_bundle = load_sources(
         paper_paths,
         role="paper",
@@ -260,8 +311,36 @@ async def compare_results(
     paper_paths: list[str],
     reproduction_paths: list[str],
     metric_hints: list[str],
+    group_filters: dict[str, str] | None = None,
+    claims_artifact_path: str | None = None,
 ) -> CompareReproductionResult:
-    run_id = _new_run_id("compare")
+    return await _run_async_tool(
+        app_context,
+        prefix="compare",
+        tool_name="reproscope_compare_results",
+        operation=lambda run_id: _compare_results(
+            app_context,
+            run_id=run_id,
+            paper_paths=paper_paths,
+            reproduction_paths=reproduction_paths,
+            metric_hints=metric_hints,
+            group_filters=group_filters,
+            claims_artifact_path=claims_artifact_path,
+        ),
+    )
+
+
+async def _compare_results(
+    app_context: Any,
+    *,
+    run_id: str,
+    paper_paths: list[str],
+    reproduction_paths: list[str],
+    metric_hints: list[str],
+    group_filters: dict[str, str] | None,
+    claims_artifact_path: str | None,
+) -> CompareReproductionResult:
+    normalized_group_filters = normalize_group_filters(group_filters or {})
     paper_bundle = load_sources(
         paper_paths,
         role="paper",
@@ -273,10 +352,31 @@ async def compare_results(
         role="reproduction",
         settings=app_context.settings,
         source_id_prefix="repro",
+        group_filters=normalized_group_filters,
     )
+    workspace = Workspace(app_context.settings)
+    claims_context: ExtractClaimsResult | None = None
+    claims_parent: ParentArtifactReference | None = None
+    if claims_artifact_path:
+        claims_context, claims_parent = _read_result_artifact(
+            workspace,
+            claims_artifact_path,
+            ExtractClaimsResult,
+            "claims",
+        )
+    if claims_context is not None:
+        validate_comparison_context(
+            paper_sources=paper_bundle.source_references(),
+            claims=claims_context,
+        )
+    deterministic_setting_checks = build_setting_checks(paper_bundle, reproduction_bundle)
     payload = {
         "run_id": run_id,
         "metric_hints": metric_hints,
+        "group_filters": normalized_group_filters,
+        "metric_registry": metric_registry_payload(),
+        "deterministic_setting_checks": [check.model_dump(mode="json") for check in deterministic_setting_checks],
+        "prior_claim_analysis": claims_context.model_dump(mode="json") if claims_context else None,
         "paper_sources": paper_bundle.prompt_sources(),
         "reproduction_sources": reproduction_bundle.prompt_sources(),
     }
@@ -285,21 +385,36 @@ async def compare_results(
         instructions=(
             "Map reported paper metrics to reproduction metrics when possible. For every mapped metric, copy the "
             "exact reproduction source_id and CSV column name into reproduction_source_id and reproduction_column. "
-            "Return paper_value as a number on the same scale as the reproduction column. Do not calculate the "
-            "reproduction aggregate or delta because the server will replace those fields locally. Explain exact "
+            "Return paper_value exactly as reported by the paper, without silently rescaling it. Set unit and "
+            "paper_scale to fraction, percentage, linear, decibel, or unknown when the source supports that choice. "
+            "Set reproduction_scale when the column name or source makes it explicit. The server owns canonical "
+            "metric aliases, safe percentage/fraction conversion, and all aggregate and delta calculations. "
+            "If prior_claim_analysis is supplied, supported_claim_ids and contradicted_claim_ids may only contain "
+            "claim IDs from that artifact. Otherwise leave both lists empty. "
+            "Treat deterministic_setting_checks as authoritative for the listed settings. Do not claim a difference "
+            "when a check is match, and do not override a locally detected mismatch. "
+            "Do not calculate the reproduction aggregate or delta because the server will replace those fields "
+            "locally. Explain exact "
             "matches, material differences, missing metrics, changed settings, and uncertainty. Avoid inventing "
-            "numbers. Every citation must copy both source_id and one exact locator from that source's segments."
+            "numbers. If a reproduction source has aggregation_safe=false, treat its global numeric statistics as "
+            "unsafe and explain that the file must be filtered to one experiment group. "
+            "Every citation must copy both source_id and one exact locator from that source's segments."
         ),
         payload=payload,
         response_model=CompareReproductionResult,
     )
     result = await app_context.get_hy3_client().complete_structured(messages, CompareReproductionResult)
     result.run_id = run_id
+    result.claims_run_id = claims_context.run_id if claims_context else None
+    result.group_filters = normalized_group_filters
+    result.parent_artifacts = [claims_parent] if claims_parent else []
     result.sources = merge_sources(
         paper_bundle.source_references(),
         reproduction_bundle.source_references(),
     )
     compute_metric_differences(result, reproduction_bundle)
+    reconcile_setting_differences(result, deterministic_setting_checks)
+    _sanitize_claim_relations(result, claims_context)
     _sanitize_citations(
         result,
         paper_bundle.citation_references() | reproduction_bundle.citation_references(),
@@ -309,16 +424,92 @@ async def compare_results(
     return result
 
 
+def _sanitize_claim_relations(
+    result: CompareReproductionResult,
+    claims_context: ExtractClaimsResult | None,
+) -> None:
+    supplied_ids = [*result.supported_claim_ids, *result.contradicted_claim_ids]
+    if claims_context is None:
+        if supplied_ids:
+            result.supported_claim_ids = []
+            result.contradicted_claim_ids = []
+            result.warnings.append(
+                ToolWarning(
+                    code="CLAIM_LINKAGE_UNAVAILABLE",
+                    message="Claim relations were removed because no extract_claims artifact was supplied.",
+                )
+            )
+        return
+
+    valid_ids = {claim.claim_id for claim in claims_context.core_claims}
+    unknown_ids = sorted(set(supplied_ids) - valid_ids)
+    supported = list(dict.fromkeys(claim_id for claim_id in result.supported_claim_ids if claim_id in valid_ids))
+    contradicted = list(dict.fromkeys(claim_id for claim_id in result.contradicted_claim_ids if claim_id in valid_ids))
+    overlaps = sorted(set(supported) & set(contradicted))
+    if overlaps:
+        supported = [claim_id for claim_id in supported if claim_id not in overlaps]
+        contradicted = [claim_id for claim_id in contradicted if claim_id not in overlaps]
+        result.warnings.append(
+            ToolWarning(
+                code="AMBIGUOUS_CLAIM_RELATION",
+                message=("Claim IDs returned as both supported and contradicted were removed: " + ", ".join(overlaps)),
+            )
+        )
+    if unknown_ids:
+        result.warnings.append(
+            ToolWarning(
+                code="UNKNOWN_COMPARISON_CLAIM_ID",
+                message="Unknown claim IDs were removed from comparison relations: " + ", ".join(unknown_ids),
+            )
+        )
+    result.supported_claim_ids = supported
+    result.contradicted_claim_ids = contradicted
+
+
 async def score_paper(
     app_context: Any,
     *,
     paper_paths: list[str],
     reproduction_paths: list[str],
     rubric_focus: list[str],
+    group_filters: dict[str, str] | None = None,
     claims_artifact_path: str | None = None,
     comparison_artifact_path: str | None = None,
 ) -> ReliabilityScoreResult:
-    run_id = _new_run_id("score")
+    return await _run_async_tool(
+        app_context,
+        prefix="score",
+        tool_name="reproscope_score_paper",
+        operation=lambda run_id: _score_paper(
+            app_context,
+            run_id=run_id,
+            paper_paths=paper_paths,
+            reproduction_paths=reproduction_paths,
+            rubric_focus=rubric_focus,
+            group_filters=group_filters,
+            claims_artifact_path=claims_artifact_path,
+            comparison_artifact_path=comparison_artifact_path,
+        ),
+    )
+
+
+async def _score_paper(
+    app_context: Any,
+    *,
+    run_id: str,
+    paper_paths: list[str],
+    reproduction_paths: list[str],
+    rubric_focus: list[str],
+    group_filters: dict[str, str] | None,
+    claims_artifact_path: str | None,
+    comparison_artifact_path: str | None,
+) -> ReliabilityScoreResult:
+    normalized_group_filters = normalize_group_filters(group_filters or {})
+    if normalized_group_filters and not reproduction_paths:
+        raise GroupFilterError(
+            "group_filters require at least one reproduction path when scoring.",
+            hint="Pass the structured result files used for comparison or remove group_filters.",
+        )
     paper_bundle = load_sources(
         paper_paths,
         role="paper",
@@ -331,30 +522,43 @@ async def score_paper(
             role="reproduction",
             settings=app_context.settings,
             source_id_prefix="repro",
+            group_filters=normalized_group_filters,
         )
         if reproduction_paths
         else None
     )
     workspace = Workspace(app_context.settings)
-    claims_context = (
-        ExtractClaimsResult.model_validate(workspace.read_json_artifact(claims_artifact_path))
-        if claims_artifact_path
-        else None
-    )
-    comparison_context = (
-        CompareReproductionResult.model_validate(workspace.read_json_artifact(comparison_artifact_path))
-        if comparison_artifact_path
-        else None
-    )
+    claims_context: ExtractClaimsResult | None = None
+    claims_parent: ParentArtifactReference | None = None
+    if claims_artifact_path:
+        claims_context, claims_parent = _read_result_artifact(
+            workspace,
+            claims_artifact_path,
+            ExtractClaimsResult,
+            "claims",
+        )
+    comparison_context: CompareReproductionResult | None = None
+    comparison_parent: ParentArtifactReference | None = None
+    if comparison_artifact_path:
+        comparison_context, comparison_parent = _read_result_artifact(
+            workspace,
+            comparison_artifact_path,
+            CompareReproductionResult,
+            "comparison",
+        )
     validate_score_context(
         paper_sources=paper_bundle.source_references(),
         reproduction_sources=(reproduction_bundle.source_references() if reproduction_bundle else []),
         claims=claims_context,
         comparison=comparison_context,
+        group_filters=normalized_group_filters,
+        claims_artifact=claims_parent,
+        comparison_artifact=comparison_parent,
     )
     payload = {
         "run_id": run_id,
         "rubric_focus": rubric_focus,
+        "group_filters": normalized_group_filters,
         "fixed_rubric": rubric_payload(),
         "paper_sources": paper_bundle.prompt_sources(),
         "reproduction_sources": reproduction_bundle.prompt_sources() if reproduction_bundle else [],
@@ -377,6 +581,8 @@ async def score_paper(
     )
     result = await app_context.get_hy3_client().complete_structured(messages, ReliabilityScoreResult)
     result.run_id = run_id
+    result.group_filters = normalized_group_filters
+    result.parent_artifacts = [artifact for artifact in (claims_parent, comparison_parent) if artifact is not None]
     result.sources = merge_sources(
         paper_bundle.source_references(),
         reproduction_bundle.source_references() if reproduction_bundle else [],
@@ -403,43 +609,127 @@ def render_report(
     title: str,
     evidence_graph_artifact_path: str | None = None,
 ) -> RenderReportResult:
-    run_id = _new_run_id("report")
-    workspace = Workspace(app_context.settings)
-    claims = ExtractClaimsResult.model_validate(workspace.read_json_artifact(claims_artifact_path))
-    comparison = CompareReproductionResult.model_validate(workspace.read_json_artifact(comparison_artifact_path))
-    score = ReliabilityScoreResult.model_validate(workspace.read_json_artifact(score_artifact_path))
-    validate_report_lineage(claims, comparison, score)
-    graph = (
-        BuildEvidenceGraphResult.model_validate(workspace.read_json_artifact(evidence_graph_artifact_path))
-        if evidence_graph_artifact_path
-        else None
+    return _run_sync_tool(
+        app_context,
+        prefix="report",
+        tool_name="reproscope_render_report",
+        operation=lambda run_id: _render_report(
+            app_context,
+            run_id=run_id,
+            claims_artifact_path=claims_artifact_path,
+            comparison_artifact_path=comparison_artifact_path,
+            score_artifact_path=score_artifact_path,
+            title=title,
+            evidence_graph_artifact_path=evidence_graph_artifact_path,
+        ),
     )
+
+
+def _render_report(
+    app_context: Any,
+    *,
+    run_id: str,
+    claims_artifact_path: str,
+    comparison_artifact_path: str,
+    score_artifact_path: str,
+    title: str,
+    evidence_graph_artifact_path: str | None,
+) -> RenderReportResult:
+    workspace = Workspace(app_context.settings)
+    claims, claims_parent = _read_result_artifact(
+        workspace,
+        claims_artifact_path,
+        ExtractClaimsResult,
+        "claims",
+    )
+    comparison, comparison_parent = _read_result_artifact(
+        workspace,
+        comparison_artifact_path,
+        CompareReproductionResult,
+        "comparison",
+    )
+    score, score_parent = _read_result_artifact(
+        workspace,
+        score_artifact_path,
+        ReliabilityScoreResult,
+        "score",
+    )
+    validate_report_lineage(
+        claims,
+        comparison,
+        score,
+        claims_artifact=claims_parent,
+        comparison_artifact=comparison_parent,
+    )
+    graph: BuildEvidenceGraphResult | None = None
+    graph_parent: ParentArtifactReference | None = None
+    if evidence_graph_artifact_path:
+        graph, graph_parent = _read_result_artifact(
+            workspace,
+            evidence_graph_artifact_path,
+            BuildEvidenceGraphResult,
+            "evidence_graph",
+        )
     if graph is not None:
-        validate_graph_artifact_lineage(graph, claims, comparison, score)
+        validate_graph_artifact_lineage(
+            graph,
+            claims,
+            comparison,
+            score,
+            claims_artifact=claims_parent,
+            comparison_artifact=comparison_parent,
+            score_artifact=score_parent,
+        )
         validate_evidence_graph(graph)
+    artifact_inventory = [
+        _artifact_audit_entry(claims_parent, claims),
+        _artifact_audit_entry(comparison_parent, comparison),
+        _artifact_audit_entry(score_parent, score),
+    ]
+    if graph is not None and graph_parent is not None:
+        artifact_inventory.append(_artifact_audit_entry(graph_parent, graph))
     markdown = render_markdown_report(
         title=title,
         claims=claims,
         comparison=comparison,
         score=score,
         graph=graph,
+        artifact_inventory=artifact_inventory,
     )
-    artifact = workspace.write_text_artifact(
+    report_artifact = workspace.write_text_artifact(
         run_id,
         "reproscope_report.md",
         markdown,
         artifact_type="markdown",
     )
-    return RenderReportResult(
+    manifest_path = f"{run_id}/report_manifest.json"
+    result = RenderReportResult(
         run_id=run_id,
         title=title,
         summary=score.summary,
-        report_path=artifact.relative_path,
+        report_path=report_artifact.relative_path,
+        manifest_path=manifest_path,
         source_run_ids=[claims.run_id, comparison.run_id, score.run_id],
         evidence_graph_run_id=graph.run_id if graph else None,
+        artifact_inventory=artifact_inventory,
+        parent_artifacts=[
+            claims_parent,
+            comparison_parent,
+            score_parent,
+            *([graph_parent] if graph_parent else []),
+        ],
         sources=merge_sources(claims.sources, comparison.sources, score.sources),
-        artifacts=[artifact],
+        artifacts=[report_artifact],
     )
+    manifest_artifact = workspace.write_json_artifact(
+        run_id,
+        "report_manifest.json",
+        result.model_dump(mode="json"),
+    )
+    if manifest_artifact.payload_hash is not None:
+        result.artifact_integrity = ArtifactIntegrity(payload_hash=manifest_artifact.payload_hash)
+    result.artifacts.append(manifest_artifact)
+    return result
 
 
 def build_evidence_graph(
@@ -449,13 +739,56 @@ def build_evidence_graph(
     comparison_artifact_path: str,
     score_artifact_path: str,
 ) -> BuildEvidenceGraphResult:
-    run_id = _new_run_id("graph")
+    return _run_sync_tool(
+        app_context,
+        prefix="graph",
+        tool_name="reproscope_build_evidence_graph",
+        operation=lambda run_id: _build_evidence_graph(
+            app_context,
+            run_id=run_id,
+            claims_artifact_path=claims_artifact_path,
+            comparison_artifact_path=comparison_artifact_path,
+            score_artifact_path=score_artifact_path,
+        ),
+    )
+
+
+def _build_evidence_graph(
+    app_context: Any,
+    *,
+    run_id: str,
+    claims_artifact_path: str,
+    comparison_artifact_path: str,
+    score_artifact_path: str,
+) -> BuildEvidenceGraphResult:
     workspace = Workspace(app_context.settings)
-    claims = ExtractClaimsResult.model_validate(workspace.read_json_artifact(claims_artifact_path))
-    comparison = CompareReproductionResult.model_validate(workspace.read_json_artifact(comparison_artifact_path))
-    score = ReliabilityScoreResult.model_validate(workspace.read_json_artifact(score_artifact_path))
-    validate_report_lineage(claims, comparison, score)
+    claims, claims_parent = _read_result_artifact(
+        workspace,
+        claims_artifact_path,
+        ExtractClaimsResult,
+        "claims",
+    )
+    comparison, comparison_parent = _read_result_artifact(
+        workspace,
+        comparison_artifact_path,
+        CompareReproductionResult,
+        "comparison",
+    )
+    score, score_parent = _read_result_artifact(
+        workspace,
+        score_artifact_path,
+        ReliabilityScoreResult,
+        "score",
+    )
+    validate_report_lineage(
+        claims,
+        comparison,
+        score,
+        claims_artifact=claims_parent,
+        comparison_artifact=comparison_parent,
+    )
     result = build_graph(run_id=run_id, claims=claims, comparison=comparison, score=score)
+    result.parent_artifacts = [claims_parent, comparison_parent, score_parent]
     result.artifacts.append(_write_artifact(app_context, run_id, "evidence_graph.json", result))
     return result
 
@@ -470,10 +803,88 @@ def _new_run_id(prefix: str) -> str:
     return f"{prefix}_{uuid4().hex[:12]}"
 
 
+async def _run_async_tool(
+    app_context: Any,
+    *,
+    prefix: str,
+    tool_name: str,
+    operation: Callable[[str], Awaitable[ResultT]],
+) -> ResultT:
+    run_id = _new_run_id(prefix)
+    lifecycle = RunManifestWriter(
+        Workspace(app_context.settings),
+        run_id=run_id,
+        tool_name=tool_name,
+    )
+    lifecycle.mark_running()
+    try:
+        result = await operation(run_id)
+        manifest_artifact = lifecycle.mark_completed(result)
+    except Exception as exc:
+        _mark_failed_safely(lifecycle, exc)
+        raise
+    result.artifacts.append(manifest_artifact)
+    return result
+
+
+def _run_sync_tool(
+    app_context: Any,
+    *,
+    prefix: str,
+    tool_name: str,
+    operation: Callable[[str], ResultT],
+) -> ResultT:
+    run_id = _new_run_id(prefix)
+    lifecycle = RunManifestWriter(
+        Workspace(app_context.settings),
+        run_id=run_id,
+        tool_name=tool_name,
+    )
+    lifecycle.mark_running()
+    try:
+        result = operation(run_id)
+        manifest_artifact = lifecycle.mark_completed(result)
+    except Exception as exc:
+        _mark_failed_safely(lifecycle, exc)
+        raise
+    result.artifacts.append(manifest_artifact)
+    return result
+
+
+def _mark_failed_safely(lifecycle: RunManifestWriter, error: Exception) -> None:
+    # Preserve the original tool error when the workspace itself is unavailable.
+    with suppress(Exception):
+        lifecycle.mark_failed(error)
+
+
 def _write_artifact(app_context: Any, run_id: str, name: str, result: Any) -> Any:
     workspace = Workspace(app_context.settings)
     payload = result.model_dump(mode="json", exclude={"artifacts"})
-    return workspace.write_json_artifact(run_id, name, payload)
+    artifact = workspace.write_json_artifact(run_id, name, payload)
+    if artifact.payload_hash is not None:
+        result.artifact_integrity = ArtifactIntegrity(payload_hash=artifact.payload_hash)
+    return artifact
+
+
+def _read_result_artifact(
+    workspace: Workspace,
+    raw_path: str,
+    model_type: type[ToolResultBase],
+    role: str,
+) -> tuple[Any, ParentArtifactReference]:
+    payload, artifact = workspace.read_json_artifact_with_reference(raw_path)
+    result = model_type.model_validate(payload)
+    return result, parent_artifact_reference(role, artifact)
+
+
+def _artifact_audit_entry(
+    artifact: ParentArtifactReference,
+    result: ToolResultBase,
+) -> ArtifactAuditEntry:
+    return ArtifactAuditEntry(
+        **artifact.model_dump(mode="python"),
+        direct_parents=result.parent_artifacts,
+    )
 
 
 def _sanitize_citations(

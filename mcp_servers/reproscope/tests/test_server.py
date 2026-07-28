@@ -43,3 +43,6 @@ async def test_mcp_initializes_and_lists_business_tools() -> None:
         "score_artifact_path",
     }
     assert "evidence_graph_artifact_path" in tools["reproscope_render_report"].inputSchema["properties"]
+    assert "claims_artifact_path" in tools["reproscope_compare_results"].inputSchema["properties"]
+    assert "group_filters" in tools["reproscope_compare_results"].inputSchema["properties"]
+    assert "group_filters" in tools["reproscope_score_paper"].inputSchema["properties"]

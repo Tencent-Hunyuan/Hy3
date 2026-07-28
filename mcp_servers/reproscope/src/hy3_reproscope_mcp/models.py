@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from enum import StrEnum
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-SCHEMA_VERSION = "1.2"
+SCHEMA_VERSION = "1.10"
 
 
 class StrictModel(BaseModel):
@@ -97,6 +98,14 @@ class DifferenceSeverity(StrEnum):
     UNKNOWN = "unknown"
 
 
+class MetricScale(StrEnum):
+    FRACTION = "fraction"
+    PERCENTAGE = "percentage"
+    LINEAR = "linear"
+    DECIBEL = "decibel"
+    UNKNOWN = "unknown"
+
+
 class ReliabilityBand(StrEnum):
     STRONG = "strong"
     MODERATE = "moderate"
@@ -113,6 +122,18 @@ class MetricComparisonStatus(StrEnum):
     COMPUTED = "computed"
     MISSING_PAPER_VALUE = "missing_paper_value"
     UNMATCHED_REPRODUCTION_METRIC = "unmatched_reproduction_metric"
+    AMBIGUOUS_REPRODUCTION_GROUP = "ambiguous_reproduction_group"
+    METRIC_ALIAS_MISMATCH = "metric_alias_mismatch"
+    UNRESOLVED_METRIC_SCALE = "unresolved_metric_scale"
+    INCOMPATIBLE_METRIC_SCALE = "incompatible_metric_scale"
+
+
+class SettingCheckStatus(StrEnum):
+    MATCH = "match"
+    MISMATCH = "mismatch"
+    AMBIGUOUS = "ambiguous"
+    MISSING_IN_PAPER = "missing_in_paper"
+    MISSING_IN_REPRODUCTION = "missing_in_reproduction"
 
 
 class ReliabilityDimension(StrEnum):
@@ -153,10 +174,25 @@ class EvidenceItem(StrictModel):
 
 
 class ArtifactReference(StrictModel):
+    run_id: str = Field(min_length=1)
     artifact_type: str = Field(min_length=1)
     relative_path: str = Field(min_length=1)
     content_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+    payload_hash: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     schema_version: str = SCHEMA_VERSION
+
+
+class ArtifactIntegrity(StrictModel):
+    algorithm: Literal["sha256"] = "sha256"
+    payload_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
+class ParentArtifactReference(ArtifactReference):
+    role: str = Field(min_length=1)
+
+
+class ArtifactAuditEntry(ParentArtifactReference):
+    direct_parents: list[ParentArtifactReference] = Field(default_factory=list)
 
 
 class ToolWarning(StrictModel):
@@ -168,6 +204,8 @@ class ToolWarning(StrictModel):
 class ToolResultBase(StrictModel):
     run_id: str = Field(min_length=1)
     schema_version: str = SCHEMA_VERSION
+    artifact_integrity: ArtifactIntegrity | None = None
+    parent_artifacts: list[ParentArtifactReference] = Field(default_factory=list)
     sources: list[SourceReference] = Field(default_factory=list)
     warnings: list[ToolWarning] = Field(default_factory=list)
     artifacts: list[ArtifactReference] = Field(default_factory=list)
@@ -253,15 +291,21 @@ class ExtractClaimsResult(ToolResultBase):
 
 class MetricComparison(StrictModel):
     metric: str = Field(min_length=1)
+    canonical_metric: str | None = None
     reproduction_source_id: str | None = None
     reproduction_column: str | None = None
     paper_value: float | None = None
+    normalized_paper_value: float | None = None
     reproduced_value: float | None = None
     reproduced_stddev: float | None = Field(default=None, ge=0)
     sample_count: int | None = Field(default=None, ge=1)
     absolute_delta: float | None = None
     relative_delta_percent: float | None = None
     unit: str | None = None
+    paper_scale: MetricScale = MetricScale.UNKNOWN
+    reproduction_scale: MetricScale = MetricScale.UNKNOWN
+    normalized_scale: MetricScale = MetricScale.UNKNOWN
+    scale_conversion: str | None = None
     higher_is_better: bool | None = None
     computation_status: MetricComparisonStatus = MetricComparisonStatus.UNMATCHED_REPRODUCTION_METRIC
     severity: DifferenceSeverity
@@ -278,9 +322,21 @@ class SettingDifference(StrictModel):
     citations: list[EvidenceCitation] = Field(default_factory=list)
 
 
+class DeterministicSettingCheck(StrictModel):
+    setting: str = Field(min_length=1)
+    paper_values: list[str] = Field(default_factory=list)
+    reproduction_values: list[str] = Field(default_factory=list)
+    status: SettingCheckStatus
+    paper_citations: list[EvidenceCitation] = Field(default_factory=list)
+    reproduction_citations: list[EvidenceCitation] = Field(default_factory=list)
+
+
 class CompareReproductionResult(ToolResultBase):
+    claims_run_id: str | None = None
+    group_filters: dict[str, str] = Field(default_factory=dict)
     summary: str = Field(min_length=1)
     metric_comparisons: list[MetricComparison] = Field(default_factory=list)
+    deterministic_setting_checks: list[DeterministicSettingCheck] = Field(default_factory=list)
     setting_differences: list[SettingDifference] = Field(default_factory=list)
     supported_claim_ids: list[str] = Field(default_factory=list)
     contradicted_claim_ids: list[str] = Field(default_factory=list)
@@ -299,6 +355,7 @@ class ScoreDimension(StrictModel):
 
 
 class ReliabilityScoreResult(ToolResultBase):
+    group_filters: dict[str, str] = Field(default_factory=dict)
     overall_score: float | None = Field(default=None, ge=0, le=100)
     reliability_band: ReliabilityBand
     conclusion_confidence: float = Field(ge=0, le=1)
@@ -318,8 +375,10 @@ class RenderReportResult(ToolResultBase):
     title: str = Field(min_length=1)
     summary: str = Field(min_length=1)
     report_path: str = Field(min_length=1)
+    manifest_path: str = Field(min_length=1)
     source_run_ids: list[str] = Field(min_length=3, max_length=3)
     evidence_graph_run_id: str | None = None
+    artifact_inventory: list[ArtifactAuditEntry] = Field(min_length=3)
 
 
 class BuildEvidenceGraphResult(ToolResultBase):
@@ -331,13 +390,22 @@ class BuildEvidenceGraphResult(ToolResultBase):
     graph_validated: bool = False
 
 
+class RunStatusEvent(StrictModel):
+    status: RunStatus
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
 class RunManifest(StrictModel):
     run_id: str = Field(min_length=1)
+    tool_name: str = Field(min_length=1)
     schema_version: str = SCHEMA_VERSION
+    artifact_integrity: ArtifactIntegrity | None = None
     status: RunStatus = RunStatus.CREATED
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    status_history: list[RunStatusEvent] = Field(min_length=1)
     sources: list[SourceReference] = Field(default_factory=list)
+    parent_artifacts: list[ParentArtifactReference] = Field(default_factory=list)
     artifacts: list[ArtifactReference] = Field(default_factory=list)
     error_code: str | None = None
     error_message: str | None = None

@@ -4,12 +4,30 @@ from __future__ import annotations
 
 import hashlib
 import json
+from copy import deepcopy
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from .config import Settings
-from .errors import ArtifactNotFoundError, FileTooLargeError, ParseError, PathPolicyError, WorkspaceError
-from .models import ArtifactReference
+from .errors import (
+    ArtifactIntegrityError,
+    ArtifactNotFoundError,
+    FileTooLargeError,
+    ParseError,
+    PathPolicyError,
+    ReproScopeError,
+    WorkspaceError,
+)
+from .models import (
+    SCHEMA_VERSION,
+    ArtifactReference,
+    ParentArtifactReference,
+    RunManifest,
+    RunStatus,
+    RunStatusEvent,
+    ToolResultBase,
+)
 
 
 def sha256_bytes(content: bytes) -> str:
@@ -18,6 +36,26 @@ def sha256_bytes(content: bytes) -> str:
 
 def sha256_text(content: str) -> str:
     return sha256_bytes(content.encode("utf-8"))
+
+
+def canonical_payload_hash(payload: dict[str, Any]) -> str:
+    """Hash a JSON payload independently of formatting and its integrity marker."""
+
+    canonical_payload = deepcopy(payload)
+    canonical_payload.pop("artifact_integrity", None)
+    canonical = json.dumps(
+        canonical_payload,
+        ensure_ascii=False,
+        separators=(",", ":"),
+        sort_keys=True,
+    )
+    return sha256_text(canonical)
+
+
+def parent_artifact_reference(role: str, artifact: ArtifactReference) -> ParentArtifactReference:
+    """Attach a semantic role to an exact artifact reference."""
+
+    return ParentArtifactReference(role=role, **artifact.model_dump())
 
 
 def make_relative_path(path: Path, roots: tuple[Path, ...]) -> str:
@@ -69,10 +107,19 @@ class Workspace:
         safe_name = name.replace("/", "_").replace("\\", "_")
         artifact_dir = self.workspace_path / run_id
         artifact_path = artifact_dir / safe_name
+        document = deepcopy(payload)
+        document.pop("artifact_integrity", None)
+        document.setdefault("schema_version", SCHEMA_VERSION)
+        payload_hash = canonical_payload_hash(document)
+        document["artifact_integrity"] = {
+            "algorithm": "sha256",
+            "payload_hash": payload_hash,
+        }
         try:
             artifact_dir.mkdir(parents=True, exist_ok=True)
-            content = json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True)
-            artifact_path.write_text(content + "\n", encoding="utf-8")
+            content = json.dumps(document, ensure_ascii=False, indent=2, sort_keys=True)
+            serialized = (content + "\n").encode("utf-8")
+            artifact_path.write_bytes(serialized)
         except OSError as exc:
             raise WorkspaceError(
                 f"Could not write ReproScope artifact: {artifact_path}",
@@ -80,22 +127,47 @@ class Workspace:
             ) from exc
 
         return ArtifactReference(
+            run_id=run_id,
             artifact_type="json",
             relative_path=make_relative_path(artifact_path, (self.workspace_path,)),
-            content_hash=sha256_text(content + "\n"),
+            content_hash=sha256_bytes(serialized),
+            payload_hash=payload_hash,
+            schema_version=str(document.get("schema_version", SCHEMA_VERSION)),
         )
 
     def read_json_artifact(self, raw_path: str) -> dict[str, Any]:
+        payload, _ = self.read_json_artifact_with_reference(raw_path)
+        return payload
+
+    def read_json_artifact_with_reference(
+        self,
+        raw_path: str,
+    ) -> tuple[dict[str, Any], ArtifactReference]:
         artifact_path = self.resolve_artifact_path(raw_path)
         try:
-            payload = json.loads(artifact_path.read_text(encoding="utf-8"))
+            content = artifact_path.read_bytes()
+            payload = json.loads(content.decode("utf-8"))
         except json.JSONDecodeError as exc:
             raise ParseError(f"Artifact is not valid JSON: {raw_path}") from exc
+        except UnicodeDecodeError as exc:
+            raise ParseError(f"Artifact is not valid UTF-8 JSON: {raw_path}") from exc
         except OSError as exc:
             raise WorkspaceError(f"Could not read ReproScope artifact: {raw_path}") from exc
         if not isinstance(payload, dict):
             raise ParseError(f"Artifact must contain a JSON object: {raw_path}")
-        return payload
+        self._verify_json_integrity(raw_path, payload)
+        run_id = payload.get("run_id")
+        if not isinstance(run_id, str) or not run_id:
+            raise ParseError(f"Artifact has no valid run_id: {raw_path}")
+        integrity = payload.get("artifact_integrity")
+        return payload, ArtifactReference(
+            run_id=run_id,
+            artifact_type="json",
+            relative_path=make_relative_path(artifact_path, (self.workspace_path,)),
+            content_hash=sha256_bytes(content),
+            payload_hash=integrity["payload_hash"] if isinstance(integrity, dict) else None,
+            schema_version=str(payload.get("schema_version", "legacy")),
+        )
 
     def resolve_artifact_path(self, raw_path: str) -> Path:
         candidate = Path(raw_path).expanduser()
@@ -132,17 +204,43 @@ class Workspace:
         normalized_content = content.rstrip() + "\n"
         try:
             artifact_dir.mkdir(parents=True, exist_ok=True)
-            artifact_path.write_text(normalized_content, encoding="utf-8")
+            serialized = normalized_content.encode("utf-8")
+            artifact_path.write_bytes(serialized)
         except OSError as exc:
             raise WorkspaceError(
                 f"Could not write ReproScope artifact: {artifact_path}",
                 hint="Check REPROSCOPE_WORKSPACE permissions.",
             ) from exc
         return ArtifactReference(
+            run_id=run_id,
             artifact_type=artifact_type,
             relative_path=make_relative_path(artifact_path, (self.workspace_path,)),
-            content_hash=sha256_text(normalized_content),
+            content_hash=sha256_bytes(serialized),
         )
+
+    @staticmethod
+    def _verify_json_integrity(raw_path: str, payload: dict[str, Any]) -> None:
+        integrity = payload.get("artifact_integrity")
+        if integrity is None:
+            schema_version = payload.get("schema_version")
+            if schema_version is not None and _schema_at_least(str(schema_version), "1.6"):
+                raise ArtifactIntegrityError(
+                    f"Artifact is missing its integrity marker: {raw_path}",
+                    hint="Re-run the upstream tool instead of editing generated JSON artifacts.",
+                )
+            return
+        if not isinstance(integrity, dict) or integrity.get("algorithm") != "sha256":
+            raise ArtifactIntegrityError(
+                f"Artifact has an unsupported integrity marker: {raw_path}",
+                hint="Re-run the upstream tool with the current ReproScope version.",
+            )
+        expected = integrity.get("payload_hash")
+        actual = canonical_payload_hash(payload)
+        if not isinstance(expected, str) or expected != actual:
+            raise ArtifactIntegrityError(
+                f"Artifact payload hash does not match its content: {raw_path}",
+                hint="The artifact may have been modified after creation; re-run the upstream tool.",
+            )
 
     @staticmethod
     def _is_relative_to(path: Path, root: Path) -> bool:
@@ -151,3 +249,63 @@ class Workspace:
             return True
         except ValueError:
             return False
+
+
+class RunManifestWriter:
+    """Persist one tool run's state transitions without masking tool failures."""
+
+    def __init__(self, workspace: Workspace, *, run_id: str, tool_name: str) -> None:
+        self.workspace = workspace
+        now = datetime.now(UTC)
+        self.manifest = RunManifest(
+            run_id=run_id,
+            tool_name=tool_name,
+            created_at=now,
+            updated_at=now,
+            status_history=[RunStatusEvent(status=RunStatus.CREATED, timestamp=now)],
+        )
+        self._persist()
+
+    def mark_running(self) -> ArtifactReference:
+        return self._transition(RunStatus.RUNNING)
+
+    def mark_completed(self, result: ToolResultBase) -> ArtifactReference:
+        self.manifest.sources = list(result.sources)
+        self.manifest.parent_artifacts = list(result.parent_artifacts)
+        self.manifest.artifacts = list(result.artifacts)
+        self.manifest.error_code = None
+        self.manifest.error_message = None
+        return self._transition(RunStatus.COMPLETED)
+
+    def mark_failed(self, error: Exception) -> ArtifactReference:
+        if isinstance(error, ReproScopeError):
+            self.manifest.error_code = error.code
+            self.manifest.error_message = error.message
+        else:
+            self.manifest.error_code = "INTERNAL_ERROR"
+            self.manifest.error_message = "The tool failed unexpectedly."
+        return self._transition(RunStatus.FAILED)
+
+    def _transition(self, status: RunStatus) -> ArtifactReference:
+        now = datetime.now(UTC)
+        self.manifest.status = status
+        self.manifest.updated_at = now
+        self.manifest.status_history.append(RunStatusEvent(status=status, timestamp=now))
+        return self._persist()
+
+    def _persist(self) -> ArtifactReference:
+        return self.workspace.write_json_artifact(
+            self.manifest.run_id,
+            "run_manifest.json",
+            self.manifest.model_dump(mode="json"),
+        )
+
+
+def _schema_at_least(actual: str, minimum: str) -> bool:
+    try:
+        actual_parts = tuple(int(part) for part in actual.split("."))
+        minimum_parts = tuple(int(part) for part in minimum.split("."))
+    except ValueError:
+        return True
+    width = max(len(actual_parts), len(minimum_parts))
+    return actual_parts + (0,) * (width - len(actual_parts)) >= minimum_parts + (0,) * (width - len(minimum_parts))

@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 from .models import (
+    ArtifactAuditEntry,
     BuildEvidenceGraphResult,
     CompareReproductionResult,
     EvidenceCitation,
@@ -20,6 +21,7 @@ def render_markdown_report(
     comparison: CompareReproductionResult,
     score: ReliabilityScoreResult,
     graph: BuildEvidenceGraphResult | None = None,
+    artifact_inventory: list[ArtifactAuditEntry],
 ) -> str:
     lines = [
         f"# {_inline(title)}",
@@ -96,9 +98,9 @@ def render_markdown_report(
             "",
             comparison.summary,
             "",
-            "| Metric | Paper | Reproduced mean | Std. dev. | n | Absolute delta | Relative delta | "
-            "Severity | Status | Evidence |",
-            "| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- | --- |",
+            "| Metric | Paper reported | Unit | Paper normalized | Reproduced mean | Scale | Conversion | Std. dev. | "
+            "n | Absolute delta | Relative delta | Severity | Status | Evidence |",
+            "| --- | ---: | --- | ---: | ---: | --- | --- | ---: | ---: | ---: | ---: | --- | --- | --- |",
         ]
     )
     if comparison.metric_comparisons:
@@ -109,7 +111,11 @@ def render_markdown_report(
                     [
                         _cell(metric.metric),
                         _number(metric.paper_value),
+                        _cell(metric.unit),
+                        _number(metric.normalized_paper_value),
                         _number(metric.reproduced_value),
+                        _cell(metric.normalized_scale.value),
+                        _cell(metric.scale_conversion),
                         _number(metric.reproduced_stddev),
                         _cell(metric.sample_count),
                         _number(metric.absolute_delta),
@@ -122,7 +128,7 @@ def render_markdown_report(
                 + " |"
             )
     else:
-        lines.append("| - | - | - | - | - | - | - | unknown | unmatched | - |")
+        lines.append("| - | - | - | - | - | unknown | - | - | - | - | - | unknown | unmatched | - |")
     lines.extend(["", f"**Conclusion stability:** {_inline(comparison.conclusion_stability)}"])
 
     lines.extend(["", "### Experimental setting differences", ""])
@@ -150,6 +156,31 @@ def render_markdown_report(
             )
     else:
         lines.append("No setting differences were identified from the supplied evidence.")
+
+    lines.extend(["", "### Deterministic setting checks", ""])
+    if comparison.deterministic_setting_checks:
+        lines.extend(
+            [
+                "| Setting | Paper values | Reproduction values | Status | Evidence |",
+                "| --- | --- | --- | --- | --- |",
+            ]
+        )
+        for check in comparison.deterministic_setting_checks:
+            lines.append(
+                "| "
+                + " | ".join(
+                    [
+                        _cell(check.setting),
+                        _cell(", ".join(check.paper_values)),
+                        _cell(", ".join(check.reproduction_values)),
+                        _cell(check.status.value),
+                        _cell(_citations([*check.paper_citations, *check.reproduction_citations])),
+                    ]
+                )
+                + " |"
+            )
+    else:
+        lines.append("No supported experiment settings were found on both sides.")
     if comparison.unresolved_questions:
         lines.extend(["", "### Unresolved questions", "", *_bullets(comparison.unresolved_questions)])
 
@@ -268,6 +299,65 @@ def render_markdown_report(
         f"Source runs: `{claims.run_id}`, `{comparison.run_id}`, `{score.run_id}`. "
         "Metric aggregates and the final weighted score are calculated deterministically by ReproScope."
     )
+    lines.extend(
+        [
+            "",
+            "### Upstream artifact inventory",
+            "",
+            "| Role | Run | Path | Type | Schema | File SHA-256 | Payload SHA-256 |",
+            "| --- | --- | --- | --- | --- | --- | --- |",
+        ]
+    )
+    for artifact in artifact_inventory:
+        lines.append(
+            "| "
+            + " | ".join(
+                [
+                    _cell(artifact.role),
+                    _cell(artifact.run_id),
+                    _cell(artifact.relative_path),
+                    _cell(artifact.artifact_type),
+                    _cell(artifact.schema_version),
+                    f"`{artifact.content_hash}`",
+                    f"`{artifact.payload_hash}`" if artifact.payload_hash else "-",
+                ]
+            )
+            + " |"
+        )
+
+    lines.extend(
+        [
+            "",
+            "### Direct parent lineage",
+            "",
+            "| Child role | Child run | Parent role | Parent run | Parent path | Parent file SHA-256 |",
+            "| --- | --- | --- | --- | --- | --- |",
+        ]
+    )
+    parent_count = 0
+    for artifact in artifact_inventory:
+        for parent in artifact.direct_parents:
+            parent_count += 1
+            lines.append(
+                "| "
+                + " | ".join(
+                    [
+                        _cell(artifact.role),
+                        _cell(artifact.run_id),
+                        _cell(parent.role),
+                        _cell(parent.run_id),
+                        _cell(parent.relative_path),
+                        f"`{parent.content_hash}`",
+                    ]
+                )
+                + " |"
+            )
+    if parent_count == 0:
+        lines.append("| - | - | - | - | - | No direct parent artifacts recorded. |")
+
+    if comparison.group_filters:
+        rendered_filters = ", ".join(f"{key}={value}" for key, value in comparison.group_filters.items())
+        lines.append(f"Experiment group filters: `{_inline(rendered_filters)}`.")
     if all_warnings:
         lines.extend(["", "Warnings:"])
         for warning in all_warnings:

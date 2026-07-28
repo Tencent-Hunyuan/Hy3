@@ -79,6 +79,10 @@ class ArtifactNotFoundError(ReproScopeError):
     code = "ARTIFACT_NOT_FOUND"
 
 
+class ArtifactIntegrityError(ReproScopeError):
+    code = "ARTIFACT_INTEGRITY_ERROR"
+
+
 class ArtifactLineageError(ReproScopeError):
     code = "ARTIFACT_LINEAGE_ERROR"
 
@@ -93,6 +97,10 @@ class InsufficientEvidenceError(ReproScopeError):
 
 class MetricMappingError(ReproScopeError):
     code = "METRIC_MAPPING_ERROR"
+
+
+class GroupFilterError(ReproScopeError):
+    code = "GROUP_FILTER_ERROR"
 
 
 class WorkspaceError(ReproScopeError):
