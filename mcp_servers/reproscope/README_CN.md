@@ -4,7 +4,7 @@ Hy3 ReproScope 是一个通过 MCP 使用的论文复现审查工具。将论文
 
 它以本地 stdio 模式运行，可接入 CodeBuddy、WorkBuddy、Cursor、Cline 等支持 MCP 的客户端。
 
-本项目用于腾讯犀牛鸟 2026「Build an MCP Server powered by Hy3」实战 Issue。
+本项目用于腾讯犀牛鸟 2026 腾讯混元大语言模型 【犀牛鸟实战issue】Build an MCP Server powered by Hy3 。
 
 [English](README.md) | 简体中文
 
@@ -50,7 +50,7 @@ Hy3 负责理解论文语义、匹配指标并解释差异；本地 Python 负�
 准备以下环境：
 
 - Python 3.11 或更高版本
-- 可用的 Hy3 API Key 或自托管 Hy3 接口
+- 可用的 Hy3 API Key
 - 支持 stdio MCP 的客户端
 
 ### 1. 安装
@@ -72,7 +72,7 @@ Linux / macOS：
 ./.venv/bin/python -m pip install -e .
 ```
 
-当前版本处于 Alpha 阶段，尚未发布到 PyPI，因此需要从源码安装。
+当前版本需要从源码安装。
 
 ### 2. 添加到 MCP 客户端
 
@@ -101,12 +101,6 @@ Linux / macOS：
 }
 ```
 
-模型名称以账号实际开通的服务为准。若使用自托管的 OpenAI 兼容接口，请修改 `HY3_BASE_URL`、`HY3_MODEL` 和 `HY3_API_KEY`。
-
-仓库中的 [.mcp.json](.mcp.json) 提供了可编辑配置模板，使用前同样需要替换路径、API Key 和模型名。
-
-在 CodeBuddy 或 WorkBuddy 中，将上述配置添加到项目级 MCP 设置；Cursor 和 Cline 可以使用同一个 stdio Server 配置。GUI 客户端建议使用虚拟环境 Python 的绝对路径；Linux 和 macOS 对应路径为 `.venv/bin/python`。
-
 ### 3. 运行示例
 
 `examples/` 提供了一组不对应真实论文的测试材料：
@@ -134,8 +128,6 @@ Linux / macOS：
 | PDF、Markdown、TXT | 论文、附录和实验说明 |
 | CSV、JSON、JSONL | 结构化实验结果 |
 | YAML、YML、LOG | 配置和训练日志 |
-
-PDF 需要包含可提取的文本。扫描版 PDF 应先完成 OCR。
 
 ### 实验组筛选
 

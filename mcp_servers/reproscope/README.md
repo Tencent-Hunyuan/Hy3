@@ -4,7 +4,7 @@ Hy3 ReproScope is an MCP server for reviewing paper reproduction results. Give i
 
 The server runs locally over stdio and works with MCP clients such as CodeBuddy, WorkBuddy, Cursor, and Cline.
 
-This project is developed for the Tencent Rhino-Bird 2026 "Build an MCP Server powered by Hy3" practical issue.
+This project is an entry for the Tencent Hunyuan track of the Tencent Rhino-Bird 2026 practical issue "Build an MCP Server powered by Hy3."
 
 English | [简体中文](README_CN.md)
 
@@ -50,7 +50,7 @@ Call the tools in the order shown above. The first three use Hy3; the final two 
 Prerequisites:
 
 - Python 3.11 or later
-- A working Hy3 API key or self-hosted Hy3 endpoint
+- A working Hy3 API key
 - An MCP client with stdio support
 
 ### 1. Install
@@ -72,7 +72,7 @@ Linux / macOS:
 ./.venv/bin/python -m pip install -e .
 ```
 
-The project is currently in Alpha and has not yet been published to PyPI, so the development version must be installed from source.
+The current version must be installed from source.
 
 ### 2. Add the Server to an MCP Client
 
@@ -100,12 +100,6 @@ The following example uses [Tencent Cloud TokenHub](https://cloud.tencent.com/do
   }
 }
 ```
-
-Use the model name enabled for your account. For a self-hosted OpenAI-compatible endpoint, replace `HY3_BASE_URL`, `HY3_MODEL`, and `HY3_API_KEY`.
-
-The repository [.mcp.json](.mcp.json) contains an editable configuration template. Replace its paths, API key, and model name before use.
-
-For CodeBuddy or WorkBuddy, add the configuration to the project-level MCP settings. Cursor and Cline can use the same stdio server object. For GUI clients, an absolute path to the virtual-environment Python executable is recommended; the Linux and macOS path ends in `.venv/bin/python`.
 
 ### 3. Run the Example
 
@@ -135,8 +129,6 @@ The sample paper reports an accuracy of `0.91`. The five local runs have a mean 
 | PDF, Markdown, TXT | Papers, supplements, and experiment descriptions |
 | CSV, JSON, JSONL | Structured experiment results |
 | YAML, YML, LOG | Configurations and training logs |
-
-PDF files must contain extractable text. Scanned PDFs require OCR before use.
 
 ### Experiment Group Filters
 
