@@ -111,6 +111,11 @@ Model usefulness is not fully captured by benchmarks. Based on extensive product
 
 ## Quickstart
 
+For a five-minute API walkthrough and runnable examples for chat, streaming,
+latency measurement, tool calling, reasoning modes, and retries, see the
+**[Hy3 API Quickstart](quickstart.md)** and
+**[API examples](examples/api/README.md)**.
+
 Deploy Hy3 with [vLLM](#vllm) or [SGLang](#sglang) first, then call the OpenAI-compatible API:
 
 ```python
