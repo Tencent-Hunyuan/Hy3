@@ -1,0 +1,8 @@
+# 依赖管理已迁移到 pyproject.toml（含 pydantic）。
+# 安装开发版本：pip install -e ".[dev]"
+# 该文件保留仅为向后兼容（pip install -r requirements.txt 仍可工作）。
+openai>=1.30.0
+rich>=13.0.0
+python-dotenv>=1.0.0
+pydantic>=2.5.0
+pytest>=8.0.0

@@ -1,0 +1,6 @@
+{
+  "name": "sample-project",
+  "version": "0.1.0",
+  "entry": "src/app.py",
+  "features": ["fib", "factorial"]
+}
