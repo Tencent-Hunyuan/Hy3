@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "hy3-research": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "git+https://github.com/TPJHtpjh/Hy3-MCP.git@rhinobird2026#subdirectory=mcp-server/hy3-research-mcp",
+        "hy3-research-mcp"
+      ],
+      "env": {
+        "HY3_BASE_URL": "http://127.0.0.1:8000/v1",
+        "HY3_API_KEY": "EMPTY",
+        "HY3_MODEL": "hy3",
+        "SEARCH_PROVIDER": "tavily",
+        "SEARCH_API_KEY": "<your-tavily-key>"
+      },
+      "disabled": false,
+      "autoApprove": ["web_search"]
+    }
+  }
+}

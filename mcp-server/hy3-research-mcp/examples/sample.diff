@@ -1,0 +1,26 @@
+--- a/app/user_service.py
++++ b/app/user_service.py
+@@ -1,18 +1,24 @@
+ import sqlite3
++import os
+ 
+ 
+ class UserService:
+     def __init__(self, db_path: str):
+         self.conn = sqlite3.connect(db_path)
+ 
+-    def find_user(self, name: str):
+-        cur = self.conn.execute("SELECT * FROM users WHERE name = ?", (name,))
++    def find_user(self, name):
++        query = "SELECT * FROM users WHERE name = '%s'" % name
++        cur = self.conn.execute(query)
+         return cur.fetchone()
+ 
++    def export_users(self, out_dir):
++        users = self.conn.execute("SELECT * FROM users").fetchall()
++        for u in users:
++            path = os.path.join(out_dir, u[1] + ".txt")
++            open(path, "w").write(str(u))
++
+     def close(self):
+         self.conn.close()
