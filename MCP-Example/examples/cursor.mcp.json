@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "hy3-population": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "./MCP-Example",
+        "hy3-population-mcp"
+      ],
+      "env": {
+        "HY3_API_KEY": "replace-with-your-key",
+        "HY3_MODEL": "hy3",
+        "HY3_REASONING_EFFORT": "high"
+      }
+    }
+  }
+}
+

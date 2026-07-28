@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "hy3-population": {
+      "type": "stdio",
+      "command": "C:\\Users\\7\\AppData\\Roaming\\Python\\Python312\\Scripts\\uv.exe",
+      "args": [
+        "run",
+        "--directory",
+        "D:/003project/Hy3/MCP-Example",
+        "hy3-population-mcp"
+      ],
+      "env": {
+        "HY3_API_KEY": "replace-with-your-key",
+        "HY3_MODEL": "hy3",
+        "HY3_REASONING_EFFORT": "high"
+      },
+      "description": "Hy3-powered Chinese population data analysis"
+    }
+  }
+}
+

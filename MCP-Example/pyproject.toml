@@ -1,0 +1,44 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "hy3-population-mcp"
+version = "0.1.0"
+description = "Hy3-powered MCP server for Chinese population data analysis"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+dependencies = [
+  "mcp>=1.28,<2",
+  "openai>=1.100,<3",
+  "pandas>=2.2,<3",
+  "pydantic-settings>=2.10,<3",
+]
+
+[project.scripts]
+hy3-population-mcp = "hy3_population_mcp.server:main"
+
+[dependency-groups]
+dev = [
+  "pytest>=7.4,<9",
+  "pytest-cov>=4.1,<8",
+  "ruff>=0.12,<1",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/hy3_population_mcp"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"data/population" = "hy3_population_mcp/data/population"
+
+[tool.pytest.ini_options]
+addopts = "-ra"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
