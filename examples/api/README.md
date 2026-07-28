@@ -8,7 +8,7 @@ source .venv/bin/activate
 python -m pip install -r examples/api/requirements.txt
 
 export HY3_BASE_URL="https://tokenhub.tencentmaas.com/v1"
-export HY3_API_KEY="替换为你的 API Key"
+export HY3_API_KEY="yours"
 export HY3_MODEL="hy3"
 ```
 
