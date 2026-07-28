@@ -8,3 +8,13 @@
 Thumbs.db
 __pycache__/
 *.pyc
+
+# rhinobird2026 activity: ignore secrets & build artifacts
+.env
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+hy3_agent.egg-info/
+plan_*.md
+out.txt

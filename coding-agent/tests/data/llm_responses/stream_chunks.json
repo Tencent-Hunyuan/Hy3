@@ -1,0 +1,83 @@
+[
+  {
+    "id": "chatcmpl-stream-0001",
+    "object": "chat.completion.chunk",
+    "created": 1764173000,
+    "model": "hy3-pro",
+    "choices": [
+      {
+        "index": 0,
+        "delta": { "role": "assistant", "content": null, "reasoning_content": "让我先分析需求。" }
+      }
+    ]
+  },
+  {
+    "id": "chatcmpl-stream-0001",
+    "object": "chat.completion.chunk",
+    "created": 1764173001,
+    "model": "hy3-pro",
+    "choices": [
+      {
+        "index": 0,
+        "delta": { "content": "开始", "reasoning_content": "需要读取源码。" }
+      }
+    ]
+  },
+  {
+    "id": "chatcmpl-stream-0001",
+    "object": "chat.completion.chunk",
+    "created": 1764173002,
+    "model": "hy3-pro",
+    "choices": [
+      {
+        "index": 0,
+        "delta": { "content": "执行工具。" }
+      }
+    ]
+  },
+  {
+    "id": "chatcmpl-stream-0001",
+    "object": "chat.completion.chunk",
+    "created": 1764173003,
+    "model": "hy3-pro",
+    "choices": [
+      {
+        "index": 0,
+        "delta": {
+          "tool_calls": [
+            {
+              "index": 0,
+              "id": "call_stream001",
+              "function": { "name": "read_file", "arguments": "" }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "chatcmpl-stream-0001",
+    "object": "chat.completion.chunk",
+    "created": 1764173004,
+    "model": "hy3-pro",
+    "choices": [
+      {
+        "index": 0,
+        "delta": {
+          "tool_calls": [
+            { "index": 0, "function": { "arguments": "{\"path\": \"main.py\"}" } }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "chatcmpl-stream-0001",
+    "object": "chat.completion.chunk",
+    "created": 1764173005,
+    "model": "hy3-pro",
+    "choices": [
+      { "index": 0, "delta": {}, "finish_reason": "tool_calls" }
+    ]
+  }
+]

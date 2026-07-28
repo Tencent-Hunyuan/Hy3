@@ -1,0 +1,32 @@
+{
+  "id": "chatcmpl-sample-0001",
+  "object": "chat.completion",
+  "created": 1764172800,
+  "model": "hy3-pro",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "我来帮你读取 main.py 看看斐波那契的实现。",
+        "reasoning_content": "用户想了解实现，我应该先读源码再总结，而不是直接猜测。",
+        "tool_calls": [
+          {
+            "id": "call_abc123",
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "arguments": "{\"path\": \"main.py\"}"
+            }
+          }
+        ]
+      },
+      "finish_reason": "tool_calls"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 24,
+    "completion_tokens": 58,
+    "total_tokens": 82
+  }
+}

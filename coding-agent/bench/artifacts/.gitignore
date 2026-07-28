@@ -1,0 +1,3 @@
+# benchmark 运行产物（每次运行动态生成，不纳入版本库）
+*
+!.gitignore

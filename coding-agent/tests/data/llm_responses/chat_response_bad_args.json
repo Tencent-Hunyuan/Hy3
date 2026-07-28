@@ -1,0 +1,27 @@
+{
+  "id": "chatcmpl-sample-0002",
+  "object": "chat.completion",
+  "created": 1764172900,
+  "model": "hy3-pro",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "reasoning_content": "",
+        "tool_calls": [
+          {
+            "id": "call_bad001",
+            "type": "function",
+            "function": {
+              "name": "glob_files",
+              "arguments": "{\"pattern\": \"**/*.py\", /* 模型吐出的非法 JSON 注释 */ }"
+            }
+          }
+        ]
+      },
+      "finish_reason": "tool_calls"
+    }
+  ]
+}

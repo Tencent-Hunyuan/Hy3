@@ -1,0 +1,29 @@
+# python
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.eggs/
+.pytest_cache/
+
+# env / secrets
+.env
+.env.*
+!.env.example
+
+# venvs
+.venv/
+venv/
+env/
+
+# runtime artifacts (plan-mode outputs, test scratch)
+plan_*.md
+out.txt
+demos/out_*.txt
+
+# coverage / ci
+.coverage
+coverage.xml
+htmlcov/
+
