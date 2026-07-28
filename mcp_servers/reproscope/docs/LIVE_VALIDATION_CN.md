@@ -1,4 +1,7 @@
-# Hy3 ReproScope 真实在线验证记录
+# Hy3 ReproScope 0.4.0 历史在线验证记录
+
+> 本文是 2026-07-23 对 0.4.0 的历史验证快照，正文中的 52 项测试和 29 个 Python 文件只代表当次状态。
+> 当前 0.5.0 的真实 Hy3 E2E 证据见 [LIVE_VALIDATION_0_5_CN.md](LIVE_VALIDATION_0_5_CN.md)。
 
 ## 1. 验证范围
 
@@ -8,7 +11,7 @@
 
 本记录刻意区分三类证据：
 
-- **Codex 本轮独立验证**：在本地直接执行当前工作区代码所得的结果。
+- **Codex 当次独立验证**：在本地直接执行 0.4.0 验证工作区代码所得的结果。
 - **用户声明的 CodeBuddy 验证**：用户已在 CodeBuddy 中完成手动调用，结果与项目描述基本一致；
   本轮没有重新控制 CodeBuddy，也没有独立复核客户端截图。
 - **第二 MCP 客户端验证**：尚未完成。
@@ -190,7 +193,7 @@ sdist 已检查包含 `scripts/stdio_smoke.py`、`scripts/run_live_validation.py
 | 验证项 | 状态 | 证据性质 |
 | --- | --- | --- |
 | Server 初始化与 `tools/list` | 已由自动化 stdio 测试覆盖 | Codex 可重复执行 |
-| 当前代码真实 Hy3 五工具工作流 | 通过 | Codex 本轮独立验证 |
+| 0.4.0 代码真实 Hy3 五工具工作流 | 通过 | Codex 当次独立验证 |
 | CodeBuddy | 用户声明已通过 | 本轮未独立控制客户端 |
 | Cursor/Cline/其他第二客户端 | 待完成 | 最终 Ready PR 前补充 |
 | Demo GIF/视频 | 待完成 | 最终 Ready PR 前补充 |

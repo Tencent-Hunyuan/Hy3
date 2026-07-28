@@ -2,16 +2,16 @@
 
 Hy3 ReproScope 是一个基于 MCP 和 Hy3 的论文复现实验证据审计 Server。
 
-它使用 Hy3 提取论文主张、实验设置和指标语义，再由 Python 对本地实验结果执行确定性统计、差异计算、证据验证、
-固定量表聚合和 Markdown 报告生成。
+它使用 Hy3 提取论文主张、复杂实验设置和指标语义，再由 Python 对本地实验结果执行确定性统计、常见设置核对、
+差异计算、证据验证、固定量表聚合和 Markdown 报告生成。
 
 该项目的目标不是自动判断论文真假，而是将论文、结果和日志组织成可追溯、可复核，并且能够在证据不足时拒绝下结论的
 审计流程。当前版本主要支持论文实验复现分析，尚不执行或自动复现第三方代码。
 
-> 当前版本：`0.4.0`
+> 当前版本：`0.5.0`
 > 传输方式：本地 stdio
 > 项目状态：Alpha
-> 当前验收边界：自动测试、打包和 0.4.0 真实 TokenHub 五工具流程已验证；第二客户端和 Demo GIF 仍待完成。
+> 当前验收边界：0.5.0 自动测试、打包、真实 TokenHub 五工具流程和双客户端实际调用已验证；CodeBuddy 持久化证据和 Demo GIF 待完成。
 
 ## 1. 项目背景
 
@@ -32,8 +32,8 @@ Cetaceos/Hy3:feat/hy3-reproscope-mcp
 
 ReproScope 将流程拆成两类职责：
 
-- Hy3：理解 Claim、实验设置、指标含义、差异原因和风险。
-- Python：校验路径和来源、重算指标、验证引用、聚合评分、校验 lineage、构建证据图和渲染报告。
+- Hy3：理解 Claim、复杂实验设置、指标含义、差异原因和风险。
+- Python：校验路径和来源、重算指标、核对常见实验设置、验证引用、聚合评分、校验 lineage、构建证据图和渲染报告。
 
 最终输出不是“论文真假判决”，而是一份能够回答以下问题的审计材料：
 
@@ -55,16 +55,17 @@ ReproScope 将流程拆成两类职责：
 | 指标对齐 | 已实现并完成真实 E2E | Hy3 语义映射、列名存在性校验 | MetricComparison |
 | 确定性统计 | 已实现基础边界 | Python 标准库 | mean/stddev/count/delta |
 | 可靠性评分 | 已实现并验证聚合逻辑 | 固定 Rubric、Python 聚合 | `reliability_score.json` |
-| Artifact lineage | 部分实现 | SHA-256、source role 校验 | 混用拒绝和 warning |
+| Artifact lineage | 已实现基础完整性链 | payload/file SHA-256、精确父 artifact 校验 | 篡改与混用拒绝 |
+| Run lifecycle | 已实现并验证 | created/running/completed/failed 状态历史、错误脱敏 | `run_manifest.json` |
 | Claim-Evidence-Result Graph | 已实现并验证 | Pydantic、确定性图校验 | `evidence_graph.json` |
 | Markdown 报告 | 已实现并验证 | 确定性 Renderer | `reproscope_report.md` |
 | 代码复现条件审计 | 不属于当前版本 | 尚无仓库级解析器 | 无 |
-| 真实 Hy3 E2E | 已通过 | TokenHub/OpenAI-compatible API | `docs/LIVE_VALIDATION_CN.md` |
-| 双客户端验证 | 部分完成 | CodeBuddy 用户声明；第二客户端待测 | 待独立截图 |
+| 真实 Hy3 E2E | 0.5.0 已通过 | TokenHub、两次 JSON repair、五份 completed manifest | `docs/LIVE_VALIDATION_0_5_CN.md` |
+| 双客户端验证 | 实际调用已完成 | CodeBuddy + Visual Studio Code 1.129.1 | VS Code 截图已归档；CodeBuddy 建议重新截图 |
 | Demo GIF | 规划中 | 录屏工具 | 尚无文件 |
 
-“确定性统计”为基础实现，是因为当前已经支持整列统计、非有限值过滤和零分母 unknown 语义，但尚未支持
-dataset/split/scenario 分组、单位换算和 metric alias registry。
+“确定性统计”已经支持非有限值过滤、零分母 unknown 语义、混合实验分组拒绝、显式单组筛选、metric alias registry
+和基础尺度契约，但尚未支持自动逐组统计和复杂领域单位换算。
 
 ### 3.1 MCP stdio Server
 
@@ -97,7 +98,7 @@ Server 会删除不存在的 source ID 或 locator，并记录 warning。
 Hy3 提出论文指标到本地结果列的映射，并给出论文值、单位、方向、差异解释和证据。Python 只接受真实存在的 source ID
 和数值列；找不到列时输出 `unmatched_reproduction_metric`，不会编造本地统计值。
 
-当前没有本地 metric alias registry、单位转换和实验场景一致性约束，映射仍需要人工复核。
+当前已有本地 metric alias registry、混合实验分组约束和 percentage/fraction 换算；未知指标和复杂单位仍需要人工复核。
 
 ### 3.5 Python 确定性统计
 
@@ -111,7 +112,7 @@ Hy3 提出论文指标到本地结果列的映射，并给出论文值、单位�
 - 非零论文基准下的相对差
 
 这些字段会覆盖 Hy3 返回的同名聚合值。非有限值会被过滤并记录数量；论文基准为零时不计算相对差，
-严重度保持 `unknown`。当前仍需补齐分组统计和单位/尺度边界。
+严重度保持 `unknown`。当前已支持显式选择单一实验组，仍需补齐自动逐组统计和复杂领域单位边界。
 
 ### 3.6 可靠性评分
 
@@ -139,7 +140,8 @@ Hy3 给出维度级证据和初始判断，Python 重建维度、固定权重、
 - report 组合三个分析 artifact 时的来源一致性
 - graph 与三个上游 run ID 的一致性
 
-当前仍是来源级 lineage；尚未形成所有父 artifact 文件哈希和统一 RunManifest 的完整 provenance 链。
+当前已经形成来源级、直接父 artifact 级和报告级 lineage；统一 `run_manifest.json` 贯穿五个 Tool 的成功与失败
+路径，并记录状态历史、来源、直接父工件和输出。
 
 ### 3.8 Markdown 审计报告
 
@@ -153,9 +155,10 @@ Hy3 给出维度级证据和初始判断，Python 重建维度、固定权重、
 - 可选证据图摘要
 - 六维 Rubric、风险和建议
 - 缺失复现信息
-- 来源清单、SHA-256、run ID 和 warning
+- 来源清单、上游 artifact 路径、文件与 payload SHA-256、直接父级、run ID 和 warning
 
-报告中的语义摘要、解释和建议来自 Hy3，统计字段和布局来自 Python，因此它是混合报告。
+报告中的语义摘要、解释和建议来自 Hy3，统计字段和布局来自 Python，因此它是混合报告。报告运行还会输出
+`report_manifest.json`，其中保存 Markdown 文件哈希和上游工件审计索引；manifest 不引用自身。
 
 ### 3.9 路径、密钥和 Prompt Injection 防护
 
@@ -181,7 +184,7 @@ Hy3 给出维度级证据和初始判断，Python 重建维度、固定权重、
 | Tool | 功能 | 主要参数 | Hy3 调用 |
 | --- | --- | --- | --- |
 | `reproscope_extract_claims` | 抽取 Claim、设置和缺失项 | `paper_paths`、`focus` | 是 |
-| `reproscope_compare_results` | 对齐论文指标和本地结果 | `paper_paths`、`reproduction_paths`、`metric_hints` | 是 |
+| `reproscope_compare_results` | 对齐论文指标和本地结果 | paper/repro paths、`metric_hints`、可选 claims artifact | 是 |
 | `reproscope_score_paper` | 生成六维证据化评分 | paper/repro paths、prior artifacts | 是 |
 | `reproscope_build_evidence_graph` | 构建并验证证据图 | claims/comparison/score paths | 否 |
 | `reproscope_render_report` | 生成 Markdown 报告 | 三个分析 artifacts、可选 graph | 否 |
@@ -267,10 +270,12 @@ OCR。
   score_<id>/reliability_score.json
   graph_<id>/evidence_graph.json
   report_<id>/reproscope_report.md
+  report_<id>/report_manifest.json
+  <run_id>/run_manifest.json
 ```
 
 每个结构化结果包含 Schema 版本、run ID、source inventory、warning 和 artifact reference。来源记录 SHA-256；artifact
-reference 记录输出文件哈希。
+reference 记录输出文件哈希。每个运行目录的 `run_manifest.json` 不引用自身。
 
 ## 10. 安装
 
@@ -386,7 +391,8 @@ stdio Server 会等待 MCP Client 连接。不要把它当成普通 CLI 运行�
 - 修改解释器、Key 或路径后重启 Server。
 - 截图不得包含 API Key、私人论文路径或敏感响应。
 
-第二客户端当前仍待验证。完成后在此补充：客户端版本、操作系统、发现的 Tool、实际调用和截图路径。
+Visual Studio Code 1.129.1 已发现全部五个 Tool，并完成真实比较调用。环境、结果、运行工件和截图见
+`docs/CLIENT_VALIDATION_CN.md`。Cursor 和 Cline 现在属于可选的额外客户端。
 
 ## 15. 快速示例
 
@@ -425,7 +431,7 @@ metric_hints=["accuracy", "latency_ms"]
 .hy3-reproscope/report_<id>/reproscope_report.md
 ```
 
-正式 README 可在完成当前 0.4.0 客户端 E2E 后补充一段脱敏报告摘录。不要提交真实论文、真实 API 响应或私人路径。
+正式 README 可在完成 0.5.0 客户端 E2E 后补充一段脱敏报告摘录。不要提交真实论文、真实 API 响应或私人路径。
 
 Demo GIF 占位：
 
@@ -440,14 +446,16 @@ Demo GIF 占位：
 python -m ruff check .
 python -m ruff format --check .
 python -m pytest
+python scripts/run_offline_eval.py
 python -m build
 ```
 
-2026-07-22 本地 Python 3.13.5 审计结果：
+2026-07-26 本地 Python 3.13.5 审计结果：
 
 - Ruff lint 通过
 - Ruff format check 通过
-- 52 项测试通过
+- 130 项测试通过
+- 无 Key 五工具离线评测 2/2 案例、45/45 检查通过，Correct Abstention Rate 为 1.0
 - wheel 和 sdist 构建成功
 - 新虚拟环境安装 wheel 成功
 - `pip check` 通过
@@ -500,15 +508,15 @@ python -m build
 ## 20. 已知限制
 
 - NaN/Inf 和 paper value 为零的原 P0 已修复并增加回归测试。
-- 当前统计按整列聚合，不区分 dataset/split/scenario/method。
-- metric alias、percentage/fraction/dB 转换尚未实现。
+- 混合 dataset/split/scenario/method 会阻止整列聚合；当前支持显式筛选单组，尚未自动逐组输出。
+- 已支持基础 metric alias 与 percentage/fraction 安全换算；复杂领域单位和 linear/dB 自动换算仍不支持。
 - `higher_is_better` 尚未进入本地结论规则。
 - YAML 和日志仅作为文本，不是专用结构化 parser。
 - PDF 只支持可提取文本层，不支持 OCR、公式或表格的可靠结构化恢复。
 - evidence coverage 是维度级 citation 覆盖，不代表证据质量或独立性。
-- artifact lineage 以来源哈希为主，父 artifact hash/run 关系尚未完整统一。
+- artifact lineage 已覆盖来源、直接父 artifact、payload/file hash 和报告 manifest；跨系统签名与长期归档不在当前范围。
 - Prompt Injection 只有缓解措施，没有绝对安全保证。
-- 当前 0.4.0 真实 Hy3 五工具流程已通过；第二客户端和 GIF 尚未最终验收。
+- 0.5.0 真实 Hy3 五工具流程和 Visual Studio Code 第二客户端已通过；CodeBuddy 持久化证据和 GIF 尚待补充。
 
 ## 21. 路线图
 
@@ -520,7 +528,7 @@ python -m build
 
 ### P1：当前 PR 后段
 
-- dataset/split/scenario 分组统计
+- dataset/split/scenario/method 自动逐组统计
 - metric alias 和单位/尺度契约
 - claim ID 跨 Tool 稳定关联
 - 证据不足、设置不一致和 artifact 混用案例
@@ -619,9 +627,10 @@ Apache License 2.0，详见项目 `LICENSE`。
 
 ### 正式采用本模板前仍需补充
 
-- 0.4.0 真实 Hy3 记录已写入 `docs/LIVE_VALIDATION_CN.md`
+- 0.5.0 真实 Hy3 记录已写入 `docs/LIVE_VALIDATION_0_5_CN.md`
+- 0.4.0 历史记录保留在 `docs/LIVE_VALIDATION_CN.md`
 - CodeBuddy/WorkBuddy 当前版本的可独立复核截图或录屏
-- Cursor 或 Cline 第二客户端验收结果
+- Visual Studio Code 第二客户端证据已写入 `docs/CLIENT_VALIDATION_CN.md`
 - GitHub Actions 真实运行链接
 - Demo GIF/MP4 文件及尺寸
 - 最终 PR 地址
@@ -633,7 +642,7 @@ Apache License 2.0，详见项目 `LICENSE`。
 - “自动判定论文含金量”
 - “支持任意 PDF 或扫描 PDF OCR”
 - “已完整支持代码自动复现”
-- “已完成双客户端验证”
+- “双客户端证据已完整归档”（CodeBuddy 持久化截图仍待补充）
 - “已发布 PyPI”
 - “已完成 Demo GIF”
 - “已在官方仓库合并”

@@ -4,15 +4,18 @@ Target length: 60 to 120 seconds. Use only the synthetic files under `examples/`
 
 1. Show the MCP settings page with `hy3-reproscope` connected and five tools discovered.
 2. Call `reproscope_extract_claims` for `examples/sample_paper.md`; briefly show claims and evidence locators.
-3. Call `reproscope_compare_results` with `examples/sample_results.csv`; show mean `0.876`, sample count `5`, absolute
-   delta `-0.034`, and relative delta approximately `-3.7363%`.
+3. Call `reproscope_compare_results` with `examples/sample_results.csv` and the claim artifact from step 2; show
+   validated claim relations, mean `0.876`, sample count `5`, absolute delta `-0.034`, and relative delta
+   approximately `-3.7363%`.
 4. Call `reproscope_score_paper` with the first two artifact paths; show all six fixed dimensions, their
    30/20/15/15/10/10 weights, and final band.
 5. Call `reproscope_build_evidence_graph` with the three returned artifact paths; show evidence kinds, graph coverage,
    contradiction ratio, and orphan-claim count.
 6. Call `reproscope_render_report` with the three analysis artifact paths and the graph artifact path.
-7. Open the generated `reproscope_report.md` and show the executive summary, metric table, graph summary, rubric, and
-   audit trail.
+7. Open the generated `reproscope_report.md` and show the executive summary, metric table, graph summary, rubric,
+   upstream artifact inventory, and direct-parent lineage.
+8. Briefly open `report_manifest.json` and show the Markdown file hash without exposing local credentials.
+9. Open the final `run_manifest.json` and show the completed status, status history, and output inventory.
 
 ## Recording Checklist
 
@@ -21,5 +24,7 @@ Target length: 60 to 120 seconds. Use only the synthetic files under `examples/`
 - Show at least one `source_id@locator` citation.
 - Show one `deterministically_derived` reproduction-result node.
 - Show the generated report path.
+- Show the generated manifest path.
+- Show one completed run lifecycle without displaying private source contents.
 - Export GIF or MP4 at readable resolution; keep the repository GIF reasonably small.
 - Add the final media under `docs/assets/` and embed it in both README files.

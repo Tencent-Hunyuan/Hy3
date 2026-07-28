@@ -7,16 +7,36 @@ tested. Never capture an API key in screenshots or recordings.
 
 | Client or path | Tool discovery | Live Hy3 call | Artifact written | Status |
 | --- | --- | --- | --- | --- |
-| Local current-code E2E | Covered by stdio tests | All three Hy3-backed tools passed on TokenHub | All five workflow artifacts passed | Independently verified on 0.4.0 |
+| Local current-code E2E | Covered by stdio tests | 0.5.0 TokenHub five-tool run passed | Primary artifacts, hashes, lineage, and five run manifests verified | Passed locally |
 | CodeBuddy | User reports the current workflow matches the project description | User-reported | User-reported | Client evidence not independently rechecked in the current audit |
-| Cursor or Cline | Pending | Pending | Pending | Required before PR is marked ready |
+| Visual Studio Code 1.129.1 | Five tools captured | Real `reproscope_compare_results` call captured | `compare_e91ecd751b02` and completed run manifest verified | Passed with stored evidence |
+| Cursor or Cline | Not required | Not run | Not run | Optional additional client |
 
 Automated tests additionally initialize the server through both an in-memory MCP session and a real stdio subprocess.
 They are protocol regression tests, not substitutes for the second GUI client requirement.
 
-The sanitized local TokenHub record is in [LIVE_VALIDATION_CN.md](LIVE_VALIDATION_CN.md). It distinguishes the
-current-code API run from user-reported CodeBuddy validation and does not claim that a GUI-client configuration file is
-itself proof of a client run.
+Synthetic workflow tests also run the persisted claim, comparison, score, graph, report, and run-manifest chain. They cover
+insufficient-evidence abstention, deterministic extraction of a training-budget mismatch, rejection of a score combined
+with a different comparison run, and undefined relative change when the paper value is zero. Hy3 responses are
+deterministic fixtures in these tests; they validate server orchestration and safeguards, not model quality.
+
+`python scripts/run_offline_eval.py` is the repeatable acceptance baseline for the complete five-tool chain. It runs a
+normal scoring case and an insufficient-evidence case, checks 45 claim, statistic, setting, score, abstention, graph,
+report, and lifecycle invariants, and exits nonzero on failure. The suite reports Correct Abstention Rate and its JSON
+output follows `evals/offline_evaluation_suite.schema.json`. This is an orchestration evaluation and does not replace
+live Hy3 or GUI-client validation.
+
+Group-filter regressions cover CSV, JSON, and JSONL. `examples/sample_mixed_results.csv` can be used for a manual check:
+without filters, aggregation is blocked; with `{"dataset":"Dataset-A","split":"test","method":"proposed"}`, the selected
+accuracy mean is `0.88` with `sample_count=2`. Pass the same filters to scoring.
+
+The current sanitized TokenHub record is in [LIVE_VALIDATION_0_5_CN.md](LIVE_VALIDATION_0_5_CN.md); the
+[0.4.0 record](LIVE_VALIDATION_CN.md) remains an immutable historical snapshot. These records distinguish direct API
+validation from user-reported CodeBuddy validation and do not treat a GUI-client configuration file as proof of a
+client run.
+
+The two-client evidence record is in [CLIENT_VALIDATION_CN.md](CLIENT_VALIDATION_CN.md). Visual Studio Code evidence
+includes five-tool discovery, a real comparison call, deterministic output fields, and a completed local run manifest.
 
 ## Shared Preparation
 
@@ -34,12 +54,29 @@ itself proof of a client run.
    versions/per-seed statistics.
 4. Confirm citations contain both `paper_1` and a non-empty locator such as `L1-L9`.
 5. Confirm `extract_claims.json` exists below `REPROSCOPE_WORKSPACE`.
-6. Run `reproscope_compare_results` with `examples/sample_results.csv` and confirm the locally calculated values below.
+6. Run `reproscope_compare_results` with `examples/sample_results.csv` and the claim artifact from step 5; confirm
+   the locally calculated values below and that returned claim IDs exist in the claim artifact.
 7. Run `reproscope_score_paper` with the claim and comparison artifacts.
 8. Run `reproscope_build_evidence_graph` with all three analysis artifacts and confirm `graph_validated=true`.
-9. Run `reproscope_render_report` with the graph artifact and confirm the Markdown report contains a graph summary.
+9. Run `reproscope_render_report` with the graph artifact and confirm the Markdown report contains a graph summary,
+   an upstream artifact inventory, and direct-parent lineage.
+10. Confirm `report_manifest.json` exists, lists the Markdown artifact with its file hash, and does not list itself.
+11. Confirm each Tool run directory contains `run_manifest.json` with a completed status and ordered status history.
+
+## Visual Studio Code Check
+
+The 2026-07-28 validation used VS Code 1.129.1 with workspace `.vscode/mcp.json` configuration.
+
+1. Confirm `hy3Reproscope` is running in `MCP: List Servers`.
+2. Confirm all five ReproScope tools are enabled in Configure Tools.
+3. Run `reproscope_compare_results` with the synthetic paper, CSV, and log inputs.
+4. Confirm `accuracy` has `sample_count=5`, `reproduced_value=0.876`, and `absolute_delta=-0.034`.
+5. Confirm `compare_e91ecd751b02/run_manifest.json` is completed.
+6. Preserve credential-free screenshots under `docs/assets/`.
 
 ## Cursor Check
+
+Use Cursor only as an optional additional client:
 
 1. Create `.cursor/mcp.json` in the opened project and paste the `mcpServers` object from `.mcp.json`.
 2. Replace `command`, `HY3_API_KEY`, and `REPROSCOPE_ALLOWED_ROOTS` with private absolute values.
@@ -60,6 +97,6 @@ Use Cline as the alternative if Cursor is unavailable:
 
 ## Final Evidence
 
-Before marking the PR ready, record client/version, operating system, Python version, server version, model, endpoint
-region, tools discovered, calls tested, and artifact paths. Add the two screenshots and the demo GIF under
-`docs/assets/` and update the matrix above.
+The Visual Studio Code client/version, operating system, Python version, server version, tools, call, and artifact path
+are recorded. Before marking the PR ready, preserve fresh CodeBuddy evidence and add the final demo GIF under
+`docs/assets/`.

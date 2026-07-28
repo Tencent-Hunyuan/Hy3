@@ -147,7 +147,7 @@ README 先列用户能做的三件事，再进入安装和客户端配置，理�
 请求形状。
 
 可借鉴点是把“客户端配置”和“客户端实测记录”分开，并把数据会发送到远端 endpoint 的事实
-放在 README 前部。ReproScope 的 `LIVE_VALIDATION_CN.md` 采用同样的证据分层。
+放在 README 前部。ReproScope 的 `LIVE_VALIDATION_0_5_CN.md` 采用同样的证据分层。
 
 ### 4.6 PR #79：CSV Data Analysis
 
@@ -305,7 +305,7 @@ ReproScope 不需要在 README 第一屏解释完整 evidence graph 数据模型
 - 从 #134 学习：README 首屏保持短、具体、可验证。
 - 从 #79 学习：用完整用户工作流组织 Demo。
 
-这些设计中，前两项已在本轮通过 `LIVE_VALIDATION_CN.md` 和 opt-in 在线脚本落地。
+这些设计中，前两项已在本轮通过 `LIVE_VALIDATION_0_5_CN.md` 和 opt-in 在线脚本落地。
 
 ## 10. ReproScope 不应照搬的技术
 
@@ -324,7 +324,7 @@ ReproScope 不需要在 README 第一屏解释完整 evidence graph 数据模型
 3. **来源可追踪**：引用、source inventory、内容哈希、run ID 和 artifact lineage 贯穿报告。
 4. **unknown-aware**：缺失证据、零分母和未匹配指标不会被强行写成失败或严重差异。
 5. **Provider-aware**：TokenHub 与自部署接口的 reasoning 参数形状分别处理。
-6. **真实在线闭环**：当前 0.4.0 已用 TokenHub `hy3` 跑通 5 Tool 工作流。
+6. **真实在线闭环**：0.4.0 历史快照已用 TokenHub `hy3` 跑通 5 Tool 工作流。
 7. **边界诚实**：评分不声称判断造假、学术不端、创新性或录用价值。
 
 ## 12. ReproScope 当前相对缺口
@@ -350,7 +350,7 @@ ReproScope 不需要在 README 第一屏解释完整 evidence graph 数据模型
 | TokenHub 示例 | 固定写 `hy3-preview` | 写成 `hy3`，并说明可替换为账号已授权模型 |
 | Demo | 全是参数，没有先给预期结果 | 先写 0.91 与 0.876 的示例，再给完整调用 |
 | 量表章节 | 权重先出现，解释后出现 | 先说明缺证据不计零分，再列权重 |
-| 开发验证 | 自动测试与真实在线证据混在相邻段落 | 链接 `LIVE_VALIDATION_CN.md`，明确三类证据 |
+| 开发验证 | 自动测试与真实在线证据混在相邻段落 | 链接 `LIVE_VALIDATION_0_5_CN.md`，明确三类证据 |
 | 安全边界 | 只有尾部说明远端数据发送 | 在配置前增加简短数据提示 |
 | 中文术语 | `Artifact lineage`、`Claim-Evidence-Result Graph` 连续出现 | 首次给中文解释，后续保留短英文名 |
 | 当前状态 | 没有说明第二客户端和 GIF 待完成 | 在验证矩阵中明确，不把配置示例写成通过 |

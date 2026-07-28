@@ -11,7 +11,7 @@ English | [简体中文](README_CN.md)
 ## Features
 
 - **Extract empirical claims**: identify metrics, datasets, experimental settings, baselines, ablations, and missing details.
-- **Compare reproduction results**: map paper metrics to CSV, JSON, or JSONL columns and recalculate statistics and deltas.
+- **Compare reproduction results**: map paper metrics to CSV, JSON, or JSONL columns, recalculate statistics, and check common experiment settings locally.
 - **Assess reproduction reliability**: evaluate six dimensions covering result agreement, setup transparency, baselines, ablations, statistical reporting, and implementation availability.
 - **Preserve review evidence**: retain source files, page or line locators, content hashes, and artifact lineage.
 - **Generate review reports**: produce structured JSON, an evidence graph, and a Markdown report for inspection or further processing.
@@ -31,17 +31,17 @@ flowchart LR
     F --> G["Markdown report"]
 ```
 
-Hy3 handles semantic understanding, metric mapping, and difference interpretation. Local Python code handles file parsing, statistical calculations, citation validation, fixed-weight scoring, and report generation. Model output cannot override locally recalculated statistics.
+Hy3 handles semantic understanding, metric mapping, and difference interpretation. Local Python code handles file parsing, statistical calculations, common experiment-setting checks, citation validation, fixed-weight scoring, and report generation. Model output cannot override locally recalculated statistics or deterministic setting matches.
 
 ## MCP Tools
 
 | Tool | Key inputs | Output |
 | --- | --- | --- |
 | `reproscope_extract_claims` | Paper paths and analysis focus | Empirical claims, settings, and missing details |
-| `reproscope_compare_results` | Paper paths, reproduction paths, and metric hints | Metric mappings, recalculated results, and differences |
-| `reproscope_score_paper` | Paper and reproduction materials, with optional prior artifacts | Six-dimension assessment and evidence coverage |
+| `reproscope_compare_results` | Paper paths, reproduction results, metric hints, optional group filters, and a claim artifact | Metric mappings, recalculated results, differences, and claim relations |
+| `reproscope_score_paper` | Paper and reproduction materials, with optional group filters and prior artifacts | Six-dimension assessment and evidence coverage |
 | `reproscope_build_evidence_graph` | Claim, comparison, and score artifacts | Validated evidence graph |
-| `reproscope_render_report` | Prior artifacts and report title | Markdown review report |
+| `reproscope_render_report` | Prior artifacts and report title | Markdown report and JSON manifest |
 
 Call the tools in the order shown above. The first three use Hy3; the final two run entirely in local code.
 
@@ -138,6 +138,20 @@ The sample paper reports an accuracy of `0.91`. The five local runs have a mean 
 
 PDF files must contain extractable text. Scanned PDFs require OCR before use.
 
+### Experiment Group Filters
+
+When a CSV, JSON, or JSONL file contains multiple experiment groups, pass the same `group_filters` to comparison and scoring:
+
+```json
+{
+  "dataset": "Dataset-A",
+  "split": "test",
+  "method": "ours"
+}
+```
+
+Filtering runs locally before statistics are calculated. Value matching is case-insensitive, and common column aliases such as `dataset_name`, `data_split`, and `model_name` are supported. The server rejects missing filter columns and empty selections, and it still blocks aggregation if another group dimension remains mixed. When scoring reuses a comparison artifact, both calls must use exactly the same filters.
+
 ### Output Artifacts
 
 Artifacts are stored under `.hy3-reproscope/` by default:
@@ -149,8 +163,14 @@ Artifacts are stored under `.hy3-reproscope/` by default:
 | `reliability_score.json` | Six-dimension assessment and evidence coverage |
 | `evidence_graph.json` | Relationships among claims, evidence, results, and assessments |
 | `reproscope_report.md` | Final review report |
+| `report_manifest.json` | Report inputs, direct parents, and the Markdown file hash |
+| `run_manifest.json` | Status history, sources, parents, outputs, and redacted errors for each tool call |
 
-Each tool call creates a separate run directory and returns the corresponding artifact path.
+Each tool call creates a separate run directory. Successful calls return their primary artifacts plus
+`run_manifest.json`; failed calls also preserve a failed manifest when the workspace remains writable. Unexpected
+internal exception details are not copied into that manifest.
+
+Current schema 1.10 JSON artifacts contain a canonical payload hash. Comparison, score, and graph artifacts also record each direct parent's role, run ID, path, and file hash; downstream tools verify those references before combining artifacts. The final report lists the upstream artifacts actually read and their hashes, while `report_manifest.json` records the same audit inventory and the Markdown file hash. Report and run manifests do not reference themselves, avoiding circular hashes. This detects accidental modification and same-source cross-run mixing, but it is not a digital signature or an identity guarantee.
 
 ## Reliability Rubric
 
@@ -168,10 +188,15 @@ Dimensions without enough evidence are not automatically scored as zero. If less
 ## Scope and Limitations
 
 - ReproScope analyzes existing materials; it does not execute paper code or perform the reproduction itself.
+- If one result file contains multiple dataset, split, scenario, or method groups, ReproScope blocks whole-column aggregation. Use `group_filters` to select one group locally.
+- Known proportion metrics can be converted deterministically between percentage and fraction scales. Linear and dB values are never converted automatically.
+- Local code checks epochs, optimizer, learning rate, batch size, weight decay, scheduler, and explicit seed values. Conflicting values remain ambiguous instead of being resolved arbitrarily.
+- Setting extraction uses a bounded registry and deterministic rules, not a general configuration parser. Complex nesting, custom fields, and ambiguous prose still require human review.
 - Metric mapping involves semantic judgment. Complex unit conversions, grouped statistics, and domain-specific metrics still require human review.
 - Scores describe how strongly the available materials support reproduction reliability. They do not determine misconduct, novelty, or publication merit.
 - When a remote Hy3 API is used, excerpts from the paper and experiment materials are sent to that service. Do not submit content that violates applicable data-handling requirements.
 - The server only reads files under `REPROSCOPE_ALLOWED_ROOTS` and never executes commands or code found in input files.
+- Modified schema 1.6 or later JSON artifacts fail integrity validation. Re-run the upstream tool instead of editing generated artifacts by hand.
 
 ## Development
 
@@ -182,14 +207,23 @@ python -m pip install -e ".[dev]"
 ruff check .
 ruff format --check .
 pytest
+python scripts/run_offline_eval.py
 python -m build
 ```
+
+The offline suite replays checked-in Hy3 responses through all five tools. Its two cases validate the normal scoring
+path and correct abstention under insufficient evidence with 45 checks, without an API key. Use
+`--output evaluation-result.json` to save a machine-readable result conforming to
+[`evals/offline_evaluation_suite.schema.json`](evals/offline_evaluation_suite.schema.json). Repeat `--fixture` to run a
+custom set of cases.
 
 Additional documentation:
 
 - [Acceptance and client validation](docs/ACCEPTANCE.md)
+- [Two-client validation record](docs/CLIENT_VALIDATION_CN.md)
 - [Demo workflow](docs/DEMO_SCRIPT.md)
-- [Live API validation record](docs/LIVE_VALIDATION_CN.md)
+- [0.5.0 live API validation record](docs/LIVE_VALIDATION_0_5_CN.md)
+- [0.4.0 historical live validation](docs/LIVE_VALIDATION_CN.md)
 
 ## License
 
