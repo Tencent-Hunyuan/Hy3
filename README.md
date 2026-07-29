@@ -37,6 +37,7 @@
 - [News](#news)
 - [Model Links](#model-links)
 - [Quickstart](#quickstart)
+- [Product Integrations](#product-integrations)
 - [Deployment](#deployment)
   - [vLLM](#vllm)
   - [SGLang](#sglang)
@@ -136,6 +137,12 @@ print(response.choices[0].message.content)
 > **Reasoning mode**: Set `reasoning_effort` to `"high"` for complex tasks (math, coding, reasoning) or `"no_think"` for direct responses.
 
 See the [Deployment](#deployment) section below for how to start the API server.
+
+## Product Integrations
+
+See the [Hy3 product integration guides](./docs/integrations/README.md) for
+tested configuration templates covering Codex CLI, OpenCode, Aider, Cline,
+Continue, and Roo Code, plus the open-source Hy3 MitoScope showcase.
 
 ## Deployment
 

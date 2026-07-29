@@ -1,0 +1,17 @@
+name: Hy3 TokenHub
+version: 0.0.1
+schema: v1
+
+models:
+  - name: Hy3
+    provider: openai
+    model: hy3
+    apiBase: https://tokenhub.tencentmaas.com/v1
+    apiKey: ${{ secrets.HY3_API_KEY }}
+    useResponsesApi: false
+    roles:
+      - chat
+      - edit
+      - apply
+    capabilities:
+      - tool_use

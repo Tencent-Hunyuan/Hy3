@@ -37,6 +37,7 @@
 - [新闻](#新闻)
 - [模型链接](#模型链接)
 - [快速开始](#快速开始)
+- [主流工具接入](#主流工具接入)
 - [推理和部署](#推理和部署)
   - [vLLM](#使用-vllm-推理)
   - [SGLang](#使用-sglang-推理)
@@ -133,6 +134,12 @@ print(response.choices[0].message.content)
 > **推理模式**：复杂任务（数学、编程、推理）建议设置 `reasoning_effort="high"`，日常对话可使用默认的 `"no_think"` 直接回复。
 
 具体部署方式请参考下方[推理和部署](#推理和部署)章节。
+
+## 主流工具接入
+
+参见 [Hy3 主流 AI 工具接入指南](./docs/integrations/README.md)，其中包含 Codex CLI、
+OpenCode、Aider、Cline、Continue、Roo Code 六个工具的配置模板、真实任务流程、
+排错与在线验收清单，以及开源小作品 Hy3 MitoScope。
 
 ## 推理和部署
 
