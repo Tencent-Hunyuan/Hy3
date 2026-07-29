@@ -1,5 +1,5 @@
 # Bio-Graph Agent (基于 Hy3)
-- **开发者**: (你的GitHub名字)
+- **开发者**: 24238-T-34
 - **解决的 Issue**: #4
 - **项目独立仓库**: https://github.com/24238-T-34/-Bio-Graph-Agent-Hy3-
 
