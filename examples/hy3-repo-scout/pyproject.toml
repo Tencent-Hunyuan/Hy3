@@ -9,6 +9,7 @@ description = "A read-only repository investigation agent powered by the Hy3 API
 readme = "README.md"
 requires-python = ">=3.10"
 license = "Apache-2.0"
+license-files = ["LICENSE"]
 authors = [{ name = "Hy3 community contributors" }]
 dependencies = [
   "openai>=1.30,<3",

@@ -5,6 +5,8 @@
 
 Both built-in acceptance flows were executed through the OpenRouter Chat Completions API. The
 reports below are the output of the recorded run, not fixture text or copied preflight results.
+They were generated against source commit `147f2936699611602aec0defda3682dd5e7d5fec`;
+their citations and recorded hashes intentionally refer to that immutable snapshot.
 
 ## Runtime
 
@@ -12,6 +14,7 @@ reports below are the output of the recorded run, not fixture text or copied pre
 |---|---|
 | Captured (UTC) | `2026-07-13T03:08:59+00:00` |
 | Captured (Asia/Shanghai) | `2026-07-13T11:08:59+08:00` |
+| Source commit | `147f2936699611602aec0defda3682dd5e7d5fec` |
 | Provider | OpenRouter (`https://openrouter.ai/api/v1`) |
 | Model | `tencent/hy3:free` |
 | CLI | `hy3-repo-scout 0.1.0` |

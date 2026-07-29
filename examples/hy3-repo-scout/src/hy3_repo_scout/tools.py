@@ -950,9 +950,20 @@ class RepoTools:
             )
 
     def _resolve_git_executable(self) -> tuple[str, str | None]:
+        search_entries: list[str] = []
+        if os.name == "nt":
+            # Git for Windows is normally installed here, but these directories are
+            # absent from Python's Windows os.defpath. Never consult the caller's PATH.
+            for variable in ("ProgramW6432", "ProgramFiles", "ProgramFiles(x86)"):
+                program_files = os.environ.get(variable)
+                if program_files:
+                    git_root = Path(program_files) / "Git"
+                    search_entries.extend((str(git_root / "cmd"), str(git_root / "bin")))
+        search_entries.extend(os.defpath.split(os.pathsep))
+
         safe_directories: list[str] = []
         seen: set[str] = set()
-        for entry in os.defpath.split(os.pathsep):
+        for entry in search_entries:
             if not entry or not os.path.isabs(entry):
                 continue
             try:
@@ -962,8 +973,9 @@ class RepoTools:
             if not resolved.is_dir() or self._is_within_root(resolved):
                 continue
             rendered = str(resolved)
-            if rendered not in seen:
-                seen.add(rendered)
+            dedup_key = os.path.normcase(rendered)
+            if dedup_key not in seen:
+                seen.add(dedup_key)
                 safe_directories.append(rendered)
 
         safe_path = os.pathsep.join(safe_directories)

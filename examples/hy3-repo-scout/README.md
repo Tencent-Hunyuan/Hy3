@@ -88,7 +88,7 @@ export HY3_MODEL="hy3"
 settings for one invocation. The API key intentionally has no CLI flag.
 
 For OpenRouter URLs, the client sends the provider-standard `reasoning.effort` field and
-maps local `no_think` to OpenRouter's `minimal`. For other OpenAI-compatible endpoints,
+maps local `no_think` to OpenRouter's `none`. For other OpenAI-compatible endpoints,
 it sends `chat_template_kwargs.reasoning_effort` for Hy3 serving stacks.
 
 ## Single-shot investigations
@@ -250,7 +250,7 @@ python -m pip install -e '.[dev]'
 python -m ruff check src tests
 ```
 
-At the time of this documentation update, all 80 unit tests and Ruff checks pass locally.
+At the time of this documentation update, all 81 unit tests and Ruff checks pass locally.
 The separate live-provider evidence is documented in the recorded run notes; it is not part of
 the offline unit suite.
 
@@ -282,4 +282,4 @@ the offline unit suite.
 ## License
 
 Hy3 Repo Scout is distributed with this repository under the
-[Apache License 2.0](../../LICENSE).
+[Apache License 2.0](LICENSE).

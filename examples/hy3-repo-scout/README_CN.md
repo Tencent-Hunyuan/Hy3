@@ -85,7 +85,7 @@ export HY3_MODEL="hy3"
 API Key 有意不提供命令行参数，避免出现在 Shell 历史或进程列表中。
 
 当地址属于 OpenRouter 时，客户端发送服务商标准的 `reasoning.effort` 字段，并把本地
-`no_think` 映射为 OpenRouter 的 `minimal`；对其他 OpenAI 兼容端点，则发送 Hy3
+`no_think` 映射为 OpenRouter 的 `none`；对其他 OpenAI 兼容端点，则发送 Hy3
 服务栈使用的 `chat_template_kwargs.reasoning_effort`。
 
 ## 单次命令
@@ -231,7 +231,7 @@ python -m pip install -e '.[dev]'
 python -m ruff check src tests
 ```
 
-本文档更新时，本地 80 项单元测试和 Ruff 检查均通过。真实服务商证据另见录制运行说明，
+本文档更新时，本地 81 项单元测试和 Ruff 检查均通过。真实服务商证据另见录制运行说明，
 不属于离线单元测试套件。
 
 ## 限制
@@ -254,4 +254,4 @@ python -m ruff check src tests
 
 ## 许可证
 
-Hy3 Repo Scout 随本仓库按 [Apache License 2.0](../../LICENSE) 发布。
+Hy3 Repo Scout 随本仓库按 [Apache License 2.0](LICENSE) 发布。

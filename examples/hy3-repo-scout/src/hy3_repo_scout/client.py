@@ -39,7 +39,7 @@ def reasoning_body(settings: Settings) -> dict[str, Any]:
     """Use the provider's supported reasoning control without changing call sites."""
     hostname = (urlparse(settings.base_url).hostname or "").casefold()
     if hostname == "openrouter.ai" or hostname.endswith(".openrouter.ai"):
-        effort = "minimal" if settings.reasoning_effort == "no_think" else settings.reasoning_effort
+        effort = "none" if settings.reasoning_effort == "no_think" else settings.reasoning_effort
         return {"reasoning": {"effort": effort}}
     return {
         "chat_template_kwargs": {

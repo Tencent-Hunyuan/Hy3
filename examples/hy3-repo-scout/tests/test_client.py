@@ -24,9 +24,9 @@ class ClientTests(TestCase):
         settings = Settings(api_key="test", reasoning_effort="high")
         self.assertEqual(reasoning_body(settings), {"reasoning": {"effort": "high"}})
 
-    def test_no_think_maps_to_openrouter_minimal(self) -> None:
+    def test_no_think_maps_to_openrouter_none(self) -> None:
         settings = Settings(api_key="test", reasoning_effort="no_think")
-        self.assertEqual(reasoning_body(settings), {"reasoning": {"effort": "minimal"}})
+        self.assertEqual(reasoning_body(settings), {"reasoning": {"effort": "none"}})
 
     def test_other_openai_compatible_endpoints_use_hy3_template_control(self) -> None:
         settings = Settings(

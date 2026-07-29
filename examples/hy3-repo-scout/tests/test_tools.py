@@ -200,8 +200,9 @@ class RepoToolsTests(TestCase):
             self.tools.search_text("alpha\nbeta")
 
     def test_git_diff_omits_sensitive_binary_and_large_changes(self) -> None:
+        literal_name = ":(top).env" if os.name != "nt" else "--literal.env"
         (self.root / ".env").write_text("TOKEN=old\n", encoding="utf-8")
-        (self.root / ":(top).env").write_text("literal path = old\n", encoding="utf-8")
+        (self.root / literal_name).write_text("literal path = old\n", encoding="utf-8")
         (self.root / "blob.bin").write_bytes(b"old\x00binary")
         (self.root / "huge.txt").write_text("a" * 129, encoding="utf-8")
         self._git("init", "-q")
@@ -212,13 +213,13 @@ class RepoToolsTests(TestCase):
 
         (self.root / "src" / "app.py").write_text("alpha = 2\n", encoding="utf-8")
         (self.root / ".env").write_text("TOKEN=new\n", encoding="utf-8")
-        (self.root / ":(top).env").write_text("literal path = new\n", encoding="utf-8")
+        (self.root / literal_name).write_text("literal path = new\n", encoding="utf-8")
         (self.root / "blob.bin").write_bytes(b"new\x00binary")
         (self.root / "huge.txt").write_text("b" * 129, encoding="utf-8")
 
         result = self.tools.git_diff()
 
-        self.assertEqual(result["files"], [":(top).env", "src/app.py"])
+        self.assertEqual(result["files"], [literal_name, "src/app.py"])
         self.assertIn("+literal path = new", result["diff"])
         self.assertIn("+alpha = 2", result["diff"])
         self.assertNotIn("TOKEN", result["diff"])
@@ -419,13 +420,20 @@ class RepoToolsTests(TestCase):
 
     def test_git_runner_ignores_all_caller_path_entries(self) -> None:
         marker = self.root / "FAKE-GIT-RAN"
-        fake_git = self.root / "git"
-        fake_git.write_text(f"#!/bin/sh\n/bin/touch '{marker}'\n", encoding="utf-8")
+        fake_name = "git.exe" if os.name == "nt" else "git"
+        fake_git = self.root / fake_name
+        if os.name == "nt":
+            fake_git.write_bytes(b"not a real executable")
+        else:
+            fake_git.write_text(f"#!/bin/sh\n/bin/touch '{marker}'\n", encoding="utf-8")
         fake_git.chmod(0o755)
         evil_directory = tempfile.TemporaryDirectory(dir=self.root.parent)
         self.addCleanup(evil_directory.cleanup)
-        sibling_git = Path(evil_directory.name) / "git"
-        sibling_git.write_text(f"#!/bin/sh\n/bin/touch '{marker}'\n", encoding="utf-8")
+        sibling_git = Path(evil_directory.name) / fake_name
+        if os.name == "nt":
+            sibling_git.write_bytes(b"not a real executable")
+        else:
+            sibling_git.write_text(f"#!/bin/sh\n/bin/touch '{marker}'\n", encoding="utf-8")
         sibling_git.chmod(0o755)
         hostile_path = os.pathsep.join(
             (evil_directory.name, str(self.root), ".", os.environ.get("PATH", ""))
@@ -438,6 +446,27 @@ class RepoToolsTests(TestCase):
         self.assertIn(b"git version", version)
         self.assertFalse(marker.exists())
         self.assertFalse(str(tools._git_executable).startswith(str(self.root)))
+
+    def test_git_runner_finds_git_for_windows_outside_caller_path(self) -> None:
+        if os.name != "nt":
+            self.skipTest("Git for Windows install roots are Windows-specific")
+        with tempfile.TemporaryDirectory(dir=self.root.parent) as program_files:
+            git_directory = Path(program_files) / "Git" / "cmd"
+            git_directory.mkdir(parents=True)
+            executable = git_directory / "git.exe"
+            executable.write_bytes(b"resolver fixture; never executed")
+            environment = {
+                "PATH": str(self.root),
+                "ProgramW6432": program_files,
+                "ProgramFiles": program_files,
+                "ProgramFiles(x86)": program_files,
+            }
+
+            with patch.dict(os.environ, environment):
+                tools = RepoTools(self.root)
+
+            self.assertEqual(Path(tools._git_executable), executable.resolve())
+            self.assertIn(str(git_directory.resolve()), tools._git_path.split(os.pathsep))
 
     def test_git_runner_closes_pipe_streams(self) -> None:
         original_popen = subprocess.Popen
@@ -471,7 +500,7 @@ class RepoToolsTests(TestCase):
 
     def _git(self, *arguments: str) -> None:
         subprocess.run(
-            ["git", *arguments],
+            ["git", "-c", "core.autocrlf=false", *arguments],
             cwd=self.root,
             check=True,
             capture_output=True,
