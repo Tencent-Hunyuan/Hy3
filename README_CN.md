@@ -108,6 +108,9 @@ Hy3 在软件开发、办公生产、金融建模、前端设计、游戏制作�
 
 ## 快速开始
 
+调用腾讯云 TokenHub 托管 API 的开发者，可先阅读
+[5 分钟 API Quickstart 与六个可运行示例](quickstart.md)。
+
 建议先通过 [vLLM](#使用-vllm-推理) 或 [SGLang](#使用-sglang-推理) 部署服务，然后通过 OpenAI 兼容 API 调用：
 
 ```python
