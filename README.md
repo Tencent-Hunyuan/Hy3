@@ -111,6 +111,10 @@ Model usefulness is not fully captured by benchmarks. Based on extensive product
 
 ## Quickstart
 
+For a hosted API path that requires no local GPUs, see the
+[Hy3 API quickstart and six runnable examples](./api/quickstart.md). The guide
+covers TokenHub, Hy Token Plan, and self-hosted OpenAI-compatible endpoints.
+
 Deploy Hy3 with [vLLM](#vllm) or [SGLang](#sglang) first, then call the OpenAI-compatible API:
 
 ```python
