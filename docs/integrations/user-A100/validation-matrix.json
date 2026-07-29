@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "verifiedAt": "2026-07-29",
+  "endpointRegion": "TokenHub Intl",
+  "protocol": "OpenAI-compatible Chat Completions",
+  "baseUrl": "https://tokenhub-intl.tencentcloudmaas.com/v1",
+  "model": "hy3",
+  "fixture": "docs/integrations/user-A100/fixture/duration-cli",
+  "baseline": {
+    "testsPassed": 2,
+    "testsFailed": 2
+  },
+  "acceptance": {
+    "testsPassed": 4,
+    "testsFailed": 0,
+    "cliInput": "1h30m",
+    "cliOutput": "5400",
+    "heldOutInput": "1h 30m",
+    "heldOutExpected": "throws Invalid duration"
+  },
+  "tools": [
+    {
+      "id": "codebuddy",
+      "name": "CodeBuddy Code",
+      "version": "2.128.1",
+      "firstConversation": "HY3_CODEBUDDY_TOKENHUB_OK",
+      "directTokenHub": true,
+      "editedFiles": true,
+      "ranTests": true,
+      "testsPassed": 4,
+      "testsFailed": 0,
+      "heldOutPassed": true,
+      "limitations": [
+        "Non-interactive tool execution needs an explicit permission policy such as -y.",
+        "User-level memory can add substantial prompt tokens even when session persistence is disabled."
+      ]
+    },
+    {
+      "id": "aider",
+      "name": "Aider",
+      "version": "0.86.2",
+      "firstConversation": "HY3_AIDER_OK",
+      "directTokenHub": true,
+      "editedFiles": true,
+      "ranTests": true,
+      "testsPassed": 4,
+      "testsFailed": 0,
+      "heldOutPassed": true,
+      "limitations": [
+        "A non-TTY Windows run reports a prompt-toolkit warning.",
+        "A post-success summarization warning did not affect the edited file or test result."
+      ]
+    },
+    {
+      "id": "opencode",
+      "name": "OpenCode",
+      "version": "1.18.9",
+      "firstConversation": "HY3_OPENCODE_OK",
+      "directTokenHub": true,
+      "editedFiles": true,
+      "ranTests": true,
+      "testsPassed": 4,
+      "testsFailed": 0,
+      "heldOutPassed": true,
+      "limitations": [
+        "The first generated Windows command used cd /d in PowerShell and failed.",
+        "The agent recovered by switching to Set-Location."
+      ]
+    },
+    {
+      "id": "continue",
+      "name": "Continue CLI",
+      "version": "1.5.47",
+      "extensionVersion": "2.0.0",
+      "firstConversation": "HY3_CONTINUE_OK",
+      "directTokenHub": true,
+      "editedFiles": true,
+      "ranTests": true,
+      "testsPassed": 4,
+      "testsFailed": 0,
+      "heldOutPassed": true,
+      "firstPassHeldOutPassed": false,
+      "limitations": [
+        "The first implementation removed internal whitespace and passed only the visible tests.",
+        "A held-out check found the issue; a second prompt corrected it.",
+        "The Windows agent attempted Unix commands such as head before recovering."
+      ]
+    },
+    {
+      "id": "cline",
+      "name": "Cline CLI",
+      "version": "3.0.47",
+      "extensionVersion": "4.0.12",
+      "firstConversation": "HY3_CLINE_OK",
+      "directTokenHub": true,
+      "editedFiles": true,
+      "ranTests": true,
+      "testsPassed": 4,
+      "testsFailed": 0,
+      "heldOutPassed": true,
+      "limitations": [
+        "OPENAI_BASE_URL alone was not honored by the openai-compatible provider.",
+        "The provider metadata must contain baseUrl while the key can remain in OPENAI_API_KEY.",
+        "The CLI printed a deprecation warning for its openai-compatible provider option."
+      ]
+    }
+  ]
+}
