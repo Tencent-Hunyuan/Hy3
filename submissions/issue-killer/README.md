@@ -1,17 +1,21 @@
-# IssuePilot
+# Issue-killer
 
 > 从一个 GitHub Issue，到一份有证据、能验证、可以直接开工的贡献计划。
 
-- 独立应用仓库：https://github.com/user-A100/issuepilot-hy3
+- 独立应用仓库：https://github.com/user-A100/issue-killer-hy3
 - 对应任务：[Issue #4 · Build a vibe-coded application powered by Hy3](https://github.com/Tencent-Hunyuan/Hy3/issues/4)
-- 演示 GIF（18 秒）：https://github.com/user-A100/issuepilot-hy3/blob/main/docs/demo/issuepilot-demo.gif
-- 评测报告：https://github.com/user-A100/issuepilot-hy3/blob/main/evals/report.md
+- 项目封面：https://github.com/user-A100/issue-killer-hy3/blob/main/public/og.png
+- 演示 GIF（18 秒）：https://github.com/user-A100/issue-killer-hy3/blob/main/docs/demo/issue-killer-demo.gif
+- 评测报告：https://github.com/user-A100/issue-killer-hy3/blob/main/evals/report.md
+- CodeBuddy 复核：https://github.com/user-A100/issue-killer-hy3/blob/main/docs/codebuddy-review.json
 
-![IssuePilot demo](https://raw.githubusercontent.com/user-A100/issuepilot-hy3/main/docs/demo/issuepilot-demo.gif)
+![Issue-killer 项目封面](https://raw.githubusercontent.com/user-A100/issue-killer-hy3/main/public/og.png)
+
+![Issue-killer 双流程演示](https://raw.githubusercontent.com/user-A100/issue-killer-hy3/main/docs/demo/issue-killer-demo.gif)
 
 ## 项目说明
 
-IssuePilot 是一个面向开源贡献者的 Web 工作台。用户输入公开 GitHub Issue 或 Pull Request 地址，应用先通过 GitHub REST API 读取 Issue、仓库元信息、README、CONTRIBUTING 和真实根目录，再让 Hy3 生成结构化的任务摘要、验收标准、代码入口、实施步骤、风险、待确认问题与测试计划。
+Issue-killer 是一个面向开源贡献者的 Web 工作台。用户输入公开 GitHub Issue 或 Pull Request 地址，应用先通过 GitHub REST API 读取 Issue、仓库元信息、README、CONTRIBUTING 和真实根目录，再让 Hy3 生成结构化的任务摘要、验收标准、代码入口、实施步骤、风险、待确认问题与测试计划。
 
 ## Hy3 的角色
 
@@ -38,11 +42,12 @@ model: hy3
 - 只接受 `github.com` 的 HTTPS Issue/PR 地址，并从解析后的 owner/repo/number 构造固定 API 路径。
 - API Key 只用于当前请求，不写入浏览器存储、日志、数据库或评测产物。
 - 模型推荐的代码入口只能来自 GitHub API 返回的真实根目录路径。
-- 提供 `npm run lint`、`npm test` 和 `npm run eval`。
+- CodeBuddy CLI 已完成真实安全复核，最终结论为 `pass`，无 high/medium 问题。
+- 提供 `npm run lint`、`npm test` 和 `npm run eval`，当前结果为 7/7 测试与 2/2 真实 Hy3 流程通过。
 - MIT 开源，README、架构、安全边界、Demo 指南和 AI 协作记录齐全。
 
 ## AI 编程协作
 
-模块级协作内容、人工决策、验证方式与 CodeBuddy 复核状态记录在：
+模块级协作内容、人工决策、验证方式与 CodeBuddy 最终复核记录在：
 
-https://github.com/user-A100/issuepilot-hy3/blob/main/docs/AI_COLLABORATION.md
+https://github.com/user-A100/issue-killer-hy3/blob/main/docs/AI_COLLABORATION.md
