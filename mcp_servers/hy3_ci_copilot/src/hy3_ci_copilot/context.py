@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import difflib
 import os
+import shutil
 import stat
 import subprocess
 from dataclasses import dataclass
@@ -125,11 +126,63 @@ def read_text_excerpt(path: Path, repository: Path, max_chars: int) -> FileExcer
     )
 
 
-def _git_environment(repository: Path) -> dict[str, str]:
-    inherited_names = ("PATH", "SYSTEMROOT", "WINDIR", "PATHEXT", "TMPDIR", "TEMP", "TMP")
+def _resolve_git_executable(repository: Path) -> tuple[str | None, str]:
+    search_entries: list[str] = []
+    if os.name == "nt":
+        windows_locations = (
+            ("ProgramW6432", "Git"),
+            ("ProgramFiles", "Git"),
+            ("ProgramFiles(x86)", "Git"),
+            ("LOCALAPPDATA", "Programs/Git"),
+        )
+        for variable, suffix in windows_locations:
+            base = os.environ.get(variable)
+            if base:
+                git_root = Path(base) / suffix
+                search_entries.extend((str(git_root / "cmd"), str(git_root / "bin")))
+    # os.defpath contains only operating-system defaults. The caller's PATH is deliberately
+    # excluded because an untrusted workspace can place a fake Git executable there.
+    search_entries.extend(os.defpath.split(os.pathsep))
+
+    safe_directories: list[str] = []
+    seen: set[str] = set()
+    for entry in search_entries:
+        if not entry or not os.path.isabs(entry):
+            continue
+        try:
+            resolved = Path(entry).resolve(strict=True)
+        except (OSError, RuntimeError):
+            continue
+        if not resolved.is_dir() or resolved.is_relative_to(repository):
+            continue
+        rendered = str(resolved)
+        dedup_key = os.path.normcase(rendered)
+        if dedup_key not in seen:
+            seen.add(dedup_key)
+            safe_directories.append(rendered)
+
+    safe_path = os.pathsep.join(safe_directories)
+    executable = shutil.which("git", path=safe_path) if safe_path else None
+    if executable is None:
+        return None, safe_path
+    try:
+        resolved_executable = Path(executable).resolve(strict=True)
+    except (OSError, RuntimeError):
+        return None, safe_path
+    if resolved_executable.is_relative_to(repository) or not any(
+        resolved_executable.is_relative_to(Path(directory))
+        for directory in safe_directories
+    ):
+        return None, safe_path
+    return str(resolved_executable), safe_path
+
+
+def _git_environment(repository: Path, safe_path: str) -> dict[str, str]:
+    inherited_names = ("SYSTEMROOT", "WINDIR", "PATHEXT", "TMPDIR", "TEMP", "TMP")
     env = {name: os.environ[name] for name in inherited_names if name in os.environ}
     env.update(
         {
+            "PATH": safe_path,
             "GIT_ATTR_NOSYSTEM": "1",
             "GIT_CEILING_DIRECTORIES": str(repository.parent),
             "GIT_CONFIG_GLOBAL": os.devnull,
@@ -149,13 +202,15 @@ def _git_environment(repository: Path) -> dict[str, str]:
 def _run_git(
     repository: Path,
     git_directory: Path,
+    git_executable: str,
+    git_path: str,
     *args: str,
     max_chars: int = 4000,
 ) -> str:
     try:
         result = subprocess.run(
             [
-                "git",
+                git_executable,
                 "--no-pager",
                 "--git-dir",
                 str(git_directory),
@@ -172,7 +227,7 @@ def _run_git(
             check=False,
             capture_output=True,
             encoding="utf-8",
-            env=_git_environment(repository),
+            env=_git_environment(repository, git_path),
             errors="replace",
             text=True,
             timeout=5,
@@ -277,7 +332,12 @@ def _git_metadata_is_safe(directories: tuple[Path, ...]) -> bool:
     return True
 
 
-def _git_config_is_safe(path: Path, repository: Path) -> bool:
+def _git_config_is_safe(
+    path: Path,
+    repository: Path,
+    git_executable: str,
+    git_path: str,
+) -> bool:
     if not path.exists():
         return True
     try:
@@ -286,7 +346,7 @@ def _git_config_is_safe(path: Path, repository: Path) -> bool:
             return False
         result = subprocess.run(
             [
-                "git",
+                git_executable,
                 "--no-pager",
                 "config",
                 "--file",
@@ -299,7 +359,7 @@ def _git_config_is_safe(path: Path, repository: Path) -> bool:
             check=False,
             capture_output=True,
             encoding="utf-8",
-            env=_git_environment(repository),
+            env=_git_environment(repository, git_path),
             errors="replace",
             text=True,
             timeout=5,
@@ -321,12 +381,14 @@ def _git_storage_is_safe(
     repository: Path,
     git_directory: Path,
     common_directory: Path,
+    git_executable: str,
+    git_path: str,
 ) -> bool:
     for name in ("alternates", "http-alternates"):
         if (common_directory / "objects" / "info" / name).exists():
             return False
     return all(
-        _git_config_is_safe(path, repository)
+        _git_config_is_safe(path, repository, git_executable, git_path)
         for path in (common_directory / "config", git_directory / "config.worktree")
     )
 
@@ -334,6 +396,8 @@ def _git_storage_is_safe(
 def _resolve_git_directory(
     repository: Path,
     allowed_roots: tuple[Path, ...],
+    git_executable: str,
+    git_path: str,
 ) -> Path | None:
     roots = tuple(root.resolve() for root in allowed_roots)
     marker = repository / ".git"
@@ -357,7 +421,13 @@ def _resolve_git_directory(
         return None
     if not _git_metadata_is_safe((resolved, common)):
         return None
-    if not _git_storage_is_safe(repository, resolved, common):
+    if not _git_storage_is_safe(
+        repository,
+        resolved,
+        common,
+        git_executable,
+        git_path,
+    ):
         return None
     return resolved
 
@@ -368,7 +438,15 @@ def git_context(
     allowed_roots: tuple[Path, ...] | None = None,
 ) -> dict[str, str]:
     roots = allowed_roots or (repository,)
-    git_directory = _resolve_git_directory(repository, roots)
+    git_executable, git_path = _resolve_git_executable(repository)
+    if git_executable is None:
+        return {"branch": "unavailable", "status": "unavailable", "recent_commits": "unavailable"}
+    git_directory = _resolve_git_directory(
+        repository,
+        roots,
+        git_executable,
+        git_path,
+    )
     if git_directory is None:
         return {"branch": "unavailable", "status": "unavailable", "recent_commits": "unavailable"}
     per_field = max(100, max_chars // 3)
@@ -376,14 +454,18 @@ def git_context(
         "branch": _run_git(
             repository,
             git_directory,
+            git_executable,
+            git_path,
             "branch",
             "--show-current",
             max_chars=per_field,
         ),
-        "status": "unavailable",
+        "status": "not collected: Git status may execute repository filters",
         "recent_commits": _run_git(
             repository,
             git_directory,
+            git_executable,
+            git_path,
             "log",
             "--no-show-signature",
             "-5",

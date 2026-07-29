@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
@@ -148,6 +149,55 @@ def test_git_environment_cannot_redirect_repository(
     assert "OUTSIDE_SECRET" not in str(context)
 
 
+def test_git_context_ignores_caller_path_executables(
+    repository: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real_git = shutil.which("git")
+    if real_git is None:
+        pytest.skip("git is not installed")
+
+    subprocess.run([real_git, "init", "-q", str(repository)], check=True)
+    subprocess.run(
+        [real_git, "-C", str(repository), "config", "user.name", "Test"],
+        check=True,
+    )
+    subprocess.run(
+        [
+            real_git,
+            "-C",
+            str(repository),
+            "config",
+            "user.email",
+            "test@example.test",
+        ],
+        check=True,
+    )
+    subprocess.run([real_git, "-C", str(repository), "add", "."], check=True)
+    subprocess.run(
+        [real_git, "-C", str(repository), "commit", "-qm", "SAFE_COMMIT"],
+        check=True,
+    )
+
+    hostile_directory = repository / "hostile-bin"
+    hostile_directory.mkdir()
+    marker = repository / "FAKE-GIT-RAN"
+    fake_git = hostile_directory / ("git.exe" if os.name == "nt" else "git")
+    if os.name == "nt":
+        fake_git.write_bytes(b"not a real executable")
+    else:
+        fake_git.write_text(f"#!/bin/sh\ntouch '{marker}'\n", encoding="utf-8")
+        fake_git.chmod(0o755)
+    monkeypatch.setenv(
+        "PATH",
+        os.pathsep.join((str(hostile_directory), str(repository))),
+    )
+
+    context = git_context(repository)
+
+    assert "SAFE_COMMIT" in context["recent_commits"]
+    assert not marker.exists()
+
+
 def test_git_context_rejects_external_object_alternates(tmp_path: Path) -> None:
     if not shutil.which("git"):
         pytest.skip("git is not installed")
@@ -271,7 +321,7 @@ def test_git_context_does_not_execute_repository_filters(tmp_path: Path) -> None
 
     context = git_context(repository, allowed_roots=(repository,))
 
-    assert context["status"] == "unavailable"
+    assert context["status"] == "not collected: Git status may execute repository filters"
     assert "SAFE_COMMIT" in context["recent_commits"]
     assert not marker.exists()
 

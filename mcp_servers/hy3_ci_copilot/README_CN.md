@@ -182,7 +182,9 @@ reasoning_effort: high
   嵌套深度上限约束。
 - 发送前移除 ANSI/控制符、显式标记截断，并脱敏常见 Key、Token、密码、鉴权头、URL 凭据
   和私钥。
-- Git 上下文只执行固定 argv、5 秒超时的只读命令，不经过 shell，也不执行模型生成的命令。
+- Git 上下文仅从操作系统默认安装目录解析 Git，忽略调用方 `PATH`，并执行固定 argv、5 秒
+  超时的只读命令。由于仓库 filter 可能执行外部程序，不采集工作区 status；不经过 shell，
+  不执行 hook、external diff 或模型生成的命令。
 - 4 个 tool 都无状态、只读；输出只是分析文本，不会自动修改文件。
 
 ## 开发与验证

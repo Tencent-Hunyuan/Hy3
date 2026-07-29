@@ -197,8 +197,10 @@ wording may vary; a result that ignores the supplied evidence should not be acce
   bounded by alias-count, event-count, and nesting-depth limits.
 - Logs are stripped of terminal control codes, truncated with an explicit marker, and redacted for
   common API keys, tokens, passwords, authorization headers, URL credentials, and private keys.
-- Git context uses fixed argv commands with a five-second timeout; no shell, hooks, external diff,
-  or model-generated command is executed.
+- Git context resolves Git only from operating-system default install directories, ignores the
+  caller's `PATH`, and uses fixed argv commands with a five-second timeout. Working-tree status is
+  intentionally not collected because repository filters may execute; no shell, hooks, external
+  diff, or model-generated command is run.
 - Tools are stateless and read-only. A diagnosis or fix plan is text, not an automated edit.
 
 ## Development
