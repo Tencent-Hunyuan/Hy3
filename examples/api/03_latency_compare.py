@@ -66,7 +66,11 @@ def main() -> None:
     result = {
         "non_streaming": benchmark_non_streaming(client, request, args.demo),
         "streaming": benchmark_streaming(client, request, args.demo),
-        "note": "demo 数值仅演示解析；真实时延受网络、负载和输出长度影响。",
+        "note": (
+            "demo 数值仅演示解析；真实时延受网络、负载和输出长度影响。"
+            if args.demo
+            else "本次为单次在线测量，仅用于接入诊断，不代表服务 SLA。"
+        ),
     }
     print_json(result)
 

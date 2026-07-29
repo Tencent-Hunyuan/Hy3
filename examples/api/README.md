@@ -36,3 +36,5 @@ pytest -q examples/api/tests
 
 离线回放只验证请求构造、响应解析和控制流，不等于真实模型调用。真实验证需要
 `HY3_API_KEY`，并应在 PR 中记录脱敏后的运行日期、地域和模型 ID。
+
+2026-07-29 的真实 TokenHub 脱敏结果见 [LIVE_VALIDATION.md](LIVE_VALIDATION.md)。
