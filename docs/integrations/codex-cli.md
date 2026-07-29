@@ -2,7 +2,7 @@
 
 **验证基线**：Codex CLI `0.142.5`，2026-07-29。
 **协议**：OpenAI Responses API。
-**状态**：配置已核对、离线已验证；真实 Hy3 截图待 API Key。
+**状态**：在线已验证；Hy3 完成文件读取、最小修改与测试，`2/2 passed`。
 
 Codex 自定义模型提供方目前通过 `wire_api = "responses"` 工作。TokenHub 已提供 Hy3
 的 Responses API，因此不要把这一项改成 `chat`。
@@ -89,6 +89,7 @@ codex exec \
 | 请求发往 OpenAI | 检查顶层 `model_provider = "tokenhub"` |
 | 404 | `base_url` 应以 `/v1` 结束；不要手工追加 `/responses` |
 | 配置字段被忽略 | 执行 `codex exec --strict-config --help` 检查未知字段 |
+| `bubblewrap is unavailable` | Linux 安装 `bubblewrap` 后使用 `read-only` / `workspace-write`；不要在私人仓库直接放宽沙箱 |
 | 工具修改范围过大 | 首轮使用 `--sandbox read-only`，明确最小改动和测试范围 |
 | 录屏泄露路径 | 使用临时公开仓库，并裁掉 home 目录和 shell 历史 |
 
@@ -102,6 +103,12 @@ codex exec \
 4. 测试通过与 `git diff --stat`。
 
 在真实调用完成前，不应把 `--dry-run` 或其他模型输出当作 Hy3 证据。
+
+![Codex CLI Hy3 在线验证](./assets/live-codex-cli.png)
+
+本机首次 `read-only` 运行因缺少 `bubblewrap` 被本地沙箱拒绝，但 Hy3 API 调用本身
+成功。随后仅在一次性公开 fixture 中完成受控复测；完整边界见
+[在线验证记录](./LIVE_VALIDATION.md)。
 
 ## 官方资料
 

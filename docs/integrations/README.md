@@ -13,9 +13,9 @@
 | Codex CLI | CLI | Responses API | 非交互代码审查、自动化任务 | [打开](./codex-cli.md) |
 | OpenCode | CLI / TUI | Chat Completions | 交互式编码与会话恢复 | [打开](./opencode.md) |
 | Aider | CLI | Chat Completions | Git 仓库内结对编辑 | [打开](./aider.md) |
-| Cline | VS Code | Chat Completions | 带审批的文件与终端工具调用 | [打开](./cline.md) |
+| Cline | VS Code / CLI | Chat Completions | 带审批的文件与终端工具调用 | [打开](./cline.md) |
 | Continue | VS Code / CLI | Chat Completions | 对话、编辑与代码库上下文 | [打开](./continue.md) |
-| Roo Code | VS Code | Chat Completions | 多模式 Agent 与原生工具调用 | [打开](./roo-code.md) |
+| Roo Code（历史） | VS Code | Chat Completions | 已归档版本的迁移参考 | [打开](./roo-code.md) |
 
 六个工具统一使用：
 
@@ -60,9 +60,13 @@ API Key。
 | `离线已验证` | 配置文件可解析，文档结构与敏感信息扫描通过 |
 | `在线已验证` | 使用真实 Hy3 API 完成任务并保留脱敏截图或 GIF |
 
-当前提交完成前两类验证。由于本机尚未配置活动 `HY3_API_KEY`，六个工具的在线
-截图仍在 [在线验收清单](./verification.md) 中明确列为待完成；仓库不会放置伪造的
-模型回复。MitoScope 页面截图来自其本地 Guest 演示模式，图注会明确说明这一点。
+真实 Key 验证已覆盖 Chat Completions、Responses，以及 Codex CLI、OpenCode、
+Aider、Continue CLI、Cline CLI 五个工具的“读文件 → 最小修改 → 运行测试”闭环。
+版本、工具轨迹、失败复盘、日志摘要哈希和脱敏证据图见
+[在线验证记录](./LIVE_VALIDATION.md)。
+
+Roo Code 已于 2026-05-15 停止维护并归档，故只保留历史兼容说明，不计入五个在线
+验证工具。MitoScope 页面截图来自本地 Guest 演示模式，图注会明确说明其证据边界。
 
 ## 维护者检查
 

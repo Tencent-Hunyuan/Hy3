@@ -1,6 +1,7 @@
 # Aider reads the credential from OPENAI_API_KEY and the endpoint from
 # OPENAI_API_BASE. Keep both values in the shell, not in this file.
 model: openai/hy3
+edit-format: diff
 stream: true
 auto-commits: false
 attribute-author: false

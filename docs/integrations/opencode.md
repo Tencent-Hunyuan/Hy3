@@ -2,7 +2,7 @@
 
 **验证基线**：OpenCode 1 `1.18.9`；OpenCode 2 beta 文档核对于 2026-07-29。
 **协议**：OpenAI-compatible Chat Completions。
-**状态**：两代配置已核对、离线已验证；真实 Hy3 截图待 API Key。
+**状态**：V1 在线已验证，V2 beta 配置离线已验证；V1 完整任务 `2/2 passed`。
 
 OpenCode 2 仍处于 beta，命令和配置格式与稳定版不同。本文以稳定版 OpenCode 1 为主，
 同时给出 V2 配置，避免把两套字段混用。
@@ -125,6 +125,8 @@ V2 配置使用原生 OpenAI-compatible provider package，并通过 `env` 声�
 
 截图应包含版本、`tokenhub/hy3`、一次真实文件工具调用和测试通过结果。配置截图只展示
 环境变量引用，不能展示真实 Key。V1 和 V2 的截图需注明版本，避免读者照抄错配置。
+
+![OpenCode Hy3 在线验证](./assets/live-opencode.png)
 
 ## 官方资料
 

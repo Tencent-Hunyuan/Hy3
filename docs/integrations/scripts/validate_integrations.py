@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import re
+import struct
 import sys
 from pathlib import Path
 
@@ -22,7 +23,21 @@ GUIDES = (
     "continue.md",
     "roo-code.md",
 )
-REQUIRED_SECTIONS = ("安装", "配置", "第一次对话", "跑通真实任务", "常见问题", "证据采集")
+REQUIRED_SECTIONS = (
+    "安装",
+    "配置",
+    "第一次对话",
+    "跑通真实任务",
+    "常见问题",
+    "证据采集",
+)
+LIVE_TOOL_IDS = {
+    "codex-cli",
+    "opencode",
+    "aider",
+    "continue-cli",
+    "cline-cli",
+}
 
 
 def validate_guides() -> list[str]:
@@ -83,6 +98,54 @@ def validate_configs() -> list[str]:
         errors.append("continue-config.yaml: key must use Continue secrets")
     if "useResponsesApi: false" not in continue_text:
         errors.append("continue-config.yaml: Chat Completions must be explicit")
+
+    aider_text = (config_dir / "aider.conf.yml").read_text(encoding="utf-8")
+    if "edit-format: diff" not in aider_text:
+        errors.append("aider.conf.yml: Hy3 must use the verified diff edit format")
+    return errors
+
+
+def validate_live_evidence() -> list[str]:
+    errors: list[str] = []
+    evidence_path = ROOT / "evidence" / "2026-07-29.json"
+    if not evidence_path.is_file():
+        return ["missing live evidence manifest"]
+
+    evidence = json.loads(evidence_path.read_text(encoding="utf-8"))
+    endpoint = evidence.get("endpoint", {})
+    if endpoint.get("chat_completions") != "HY3_CHAT_OK":
+        errors.append("evidence: Chat Completions was not verified")
+    if endpoint.get("responses") != "HY3_RESPONSES_OK":
+        errors.append("evidence: Responses API was not verified")
+
+    tools = evidence.get("tools", [])
+    tool_ids = {item.get("id") for item in tools}
+    if tool_ids != LIVE_TOOL_IDS:
+        errors.append(f"evidence: expected live tools {sorted(LIVE_TOOL_IDS)}")
+
+    hash_pattern = re.compile(r"^[0-9a-f]{64}$")
+    for item in tools:
+        tool_id = item.get("id", "unknown")
+        if item.get("tests") != "2/2 passed":
+            errors.append(f"evidence: {tool_id} tests did not pass")
+        if item.get("modified_files") != ["src/stats.py"]:
+            errors.append(f"evidence: {tool_id} changed unexpected files")
+        if item.get("secret_scan") != "passed":
+            errors.append(f"evidence: {tool_id} secret scan did not pass")
+        if not hash_pattern.fullmatch(item.get("raw_log_sha256", "")):
+            errors.append(f"evidence: {tool_id} has an invalid log hash")
+
+        image_path = ROOT / "assets" / f"live-{tool_id}.png"
+        if not image_path.is_file():
+            errors.append(f"evidence: missing image for {tool_id}")
+            continue
+        header = image_path.read_bytes()[:24]
+        if len(header) != 24 or header[:8] != b"\x89PNG\r\n\x1a\n":
+            errors.append(f"evidence: invalid PNG for {tool_id}")
+            continue
+        width, height = struct.unpack(">II", header[16:24])
+        if (width, height) != (1440, 900):
+            errors.append(f"evidence: unexpected image size for {tool_id}")
     return errors
 
 
@@ -93,11 +156,20 @@ def validate_no_secrets() -> list[str]:
         r"[\"']?(?!replace-|\$|<|your-|xxx|\.{3})([A-Za-z0-9_./+-]{16,})"
     )
     for path in ROOT.rglob("*"):
-        if not path.is_file() or path.suffix.lower() not in {".md", ".json", ".toml", ".yaml", ".yml", ".py"}:
+        if not path.is_file() or path.suffix.lower() not in {
+            ".md",
+            ".json",
+            ".toml",
+            ".yaml",
+            ".yml",
+            ".py",
+        }:
             continue
         text = path.read_text(encoding="utf-8")
         for match in suspicious.finditer(text):
-            errors.append(f"{path.relative_to(ROOT)}: possible embedded secret {match.group(1)[:4]}***")
+            errors.append(
+                f"{path.relative_to(ROOT)}: possible embedded secret {match.group(1)[:4]}***"
+            )
     return errors
 
 
@@ -106,6 +178,7 @@ def run() -> list[str]:
         *validate_guides(),
         *validate_links(),
         *validate_configs(),
+        *validate_live_evidence(),
         *validate_no_secrets(),
     ]
 
@@ -117,7 +190,7 @@ def main() -> int:
             print(f"ERROR: {error}", file=sys.stderr)
         return 1
     print(f"validated {len(GUIDES)} Hy3 integration guides")
-    print("local links, configs, protocol choices, and secret scan: ok")
+    print("links, configs, live evidence, protocol choices, and secret scan: ok")
     return 0
 
 

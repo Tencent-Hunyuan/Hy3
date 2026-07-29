@@ -2,11 +2,14 @@
 
 **验证基线**：VS Code Marketplace `3.54.0`，官方页面更新于 2026-05-15。
 **协议**：OpenAI-compatible Chat Completions + 原生 tool calling。
-**状态**：配置路径已核对；真实 Hy3 对话和截图待 API Key。
+**状态**：历史配置路径已核对；未计入在线验证工具。
+
+> Roo Code 扩展已于 2026-05-15 停止维护，官方仓库现为只读归档。新项目优先使用仍在
+> 维护的 Cline、Continue 或 OpenCode；本页仅帮助已有 Roo Code 安装迁移和复现旧配置。
 
 ## 安装
 
-在 VS Code 扩展商店搜索 **Roo Code**，或执行：
+仅需复现历史环境时，在 VS Code 扩展商店搜索 **Roo Code**，或执行：
 
 ```bash
 code --install-extension RooVeterinaryInc.roo-cline
@@ -70,8 +73,12 @@ OpenAI tools 协议，没有 XML 工具调用回退，因此端点和代理必�
 建议录制 profile 选择、工具审批、diff 和测试结果。配置页可显示 Base URL、模型与 Secret
 Storage 状态，但必须完整遮挡 Key。
 
+本项目未把字段核对当成真实 Hy3 成功证据。Roo CLI 的 OpenAI-compatible 支持在归档前
+没有形成稳定发布版，因此也没有用 CLI 结果替代扩展验证。
+
 ## 官方资料
 
 - [Roo Code：OpenAI Compatible](https://docs.roocode.com/providers/openai-compatible)
 - [Roo Code：API Configuration Profiles](https://docs.roocode.com/features/api-configuration-profiles)
+- [Roo Code 归档仓库](https://github.com/RooCodeInc/Roo-Code)
 - [TokenHub OpenAI 兼容接口](https://cloud.tencent.com/document/product/1823/130078)

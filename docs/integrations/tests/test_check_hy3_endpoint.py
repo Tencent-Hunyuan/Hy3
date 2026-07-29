@@ -24,22 +24,26 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(config.api_key, "")
 
     def test_rejects_non_https_url(self) -> None:
-        with mock.patch.dict(
-            os.environ,
-            {"HY3_API_KEY": "test", "HY3_BASE_URL": "http://example.com/v1"},
-            clear=True,
+        with (
+            mock.patch.dict(
+                os.environ,
+                {"HY3_API_KEY": "test", "HY3_BASE_URL": "http://example.com/v1"},
+                clear=True,
+            ),
+            self.assertRaises(MODULE.CheckError),
         ):
-            with self.assertRaises(MODULE.CheckError):
-                MODULE.Config.from_env(timeout=1, require_key=True)
+            MODULE.Config.from_env(timeout=1, require_key=True)
 
     def test_rejects_wrong_model(self) -> None:
-        with mock.patch.dict(
-            os.environ,
-            {"HY3_API_KEY": "test", "HY3_MODEL": "another-model"},
-            clear=True,
+        with (
+            mock.patch.dict(
+                os.environ,
+                {"HY3_API_KEY": "test", "HY3_MODEL": "another-model"},
+                clear=True,
+            ),
+            self.assertRaises(MODULE.CheckError),
         ):
-            with self.assertRaises(MODULE.CheckError):
-                MODULE.Config.from_env(timeout=1, require_key=True)
+            MODULE.Config.from_env(timeout=1, require_key=True)
 
 
 class EndpointClientTests(unittest.TestCase):
@@ -57,16 +61,10 @@ class EndpointClientTests(unittest.TestCase):
         path = request.full_url.removeprefix("https://example.com/v1")
         fixtures = {
             "/models": {"data": [{"id": "hy3"}]},
-            "/chat/completions": {
-                "choices": [{"message": {"content": "HY3_CHAT_OK"}}]
-            },
+            "/chat/completions": {"choices": [{"message": {"content": "HY3_CHAT_OK"}}]},
             "/responses": {
                 "output": [
-                    {
-                        "content": [
-                            {"type": "output_text", "text": "HY3_RESPONSES_OK"}
-                        ]
-                    }
+                    {"content": [{"type": "output_text", "text": "HY3_RESPONSES_OK"}]}
                 ]
             },
         }

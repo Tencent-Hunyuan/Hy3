@@ -2,7 +2,7 @@
 
 **验证基线**：Aider `0.86.2`，Python 3.10+，2026-07-29。
 **协议**：OpenAI-compatible Chat Completions。
-**状态**：配置已核对、离线已验证；真实 Hy3 截图待 API Key。
+**状态**：在线已验证；固定 `diff` 编辑格式后完整任务 `2/2 passed`。
 
 ## 安装
 
@@ -34,13 +34,16 @@ export OPENAI_API_BASE="${HY3_BASE_URL:-https://tokenhub.tencentmaas.com/v1}"
 
 ```yaml
 model: openai/hy3
+edit-format: diff
 stream: true
 auto-commits: false
 attribute-author: false
 attribute-committer: false
 ```
 
-示例关闭自动提交，便于首次演示逐项核对 diff。不要把 `OPENAI_API_KEY` 写入 YAML。
+Hy3 尚不在 Aider 内置模型元数据中，因此显式固定 `diff`，避免默认 `whole` 格式把
+解释性 Markdown 误解析为文件名。示例关闭自动提交，便于逐项核对 diff。不要把
+`OPENAI_API_KEY` 写入 YAML。
 
 ## 第一次对话
 
@@ -73,6 +76,7 @@ aider --model openai/hy3 --no-auto-commits
 | 现象 | 处理 |
 |---|---|
 | `Unknown model` 警告 | 确认仍使用 `openai/hy3`；这是本地模型元数据提示，不等于 API 不可用 |
+| 生成解释文字同名的异常文件 | 配置 `edit-format: diff`；清理后在全新分支复测 |
 | 请求发往默认 OpenAI | `OPENAI_API_BASE` 是否在启动 Aider 的同一 shell 中 |
 | 401 | Aider 读取的是 `OPENAI_API_KEY`，需从 `HY3_API_KEY` 映射 |
 | 404 | Base URL 保留 `/v1`，模型写 `openai/hy3`，而不是把 URL 写进模型名 |
@@ -83,6 +87,11 @@ aider --model openai/hy3 --no-auto-commits
 
 演示中保留 `/run pytest` 的失败与修复后成功两段，能更清楚地展示 Hy3 使用代码、编辑和
 命令结果完成闭环。录屏前清空包含 Key 的 shell 历史。
+
+![Aider Hy3 在线验证](./assets/live-aider.png)
+
+首次 `whole` 格式失败与 `diff` 格式复测均如实记录在
+[在线验证记录](./LIVE_VALIDATION.md)。
 
 ## 官方资料
 

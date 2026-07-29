@@ -10,8 +10,9 @@ import re
 import sys
 import urllib.error
 import urllib.request
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any
 from urllib.parse import urlparse
 
 DEFAULT_BASE_URL = "https://tokenhub.tencentmaas.com/v1"
@@ -31,7 +32,7 @@ class Config:
     timeout: float
 
     @classmethod
-    def from_env(cls, *, timeout: float, require_key: bool) -> "Config":
+    def from_env(cls, *, timeout: float, require_key: bool) -> Config:
         api_key = os.getenv("HY3_API_KEY", "").strip()
         base_url = os.getenv("HY3_BASE_URL", DEFAULT_BASE_URL).strip().rstrip("/")
         model = os.getenv("HY3_MODEL", DEFAULT_MODEL).strip()
@@ -50,7 +51,9 @@ class Config:
         return cls(api_key=api_key, base_url=base_url, model=model, timeout=timeout)
 
 
-def _default_transport(request: urllib.request.Request, timeout: float) -> tuple[int, bytes]:
+def _default_transport(
+    request: urllib.request.Request, timeout: float
+) -> tuple[int, bytes]:
     with urllib.request.urlopen(request, timeout=timeout) as response:
         return response.status, response.read()
 
@@ -88,13 +91,19 @@ class EndpointClient:
         try:
             status, raw = self.transport(request, self.config.timeout)
         except urllib.error.HTTPError as exc:
-            details = _redact(exc.read().decode("utf-8", errors="replace"), self.config.api_key)
+            details = _redact(
+                exc.read().decode("utf-8", errors="replace"), self.config.api_key
+            )
             raise CheckError(f"{path} 返回 HTTP {exc.code}: {details}") from exc
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
-            raise CheckError(f"{path} 连接失败: {_redact(str(exc), self.config.api_key)}") from exc
+            raise CheckError(
+                f"{path} 连接失败: {_redact(str(exc), self.config.api_key)}"
+            ) from exc
 
         if not 200 <= status < 300:
-            details = _redact(raw.decode("utf-8", errors="replace"), self.config.api_key)
+            details = _redact(
+                raw.decode("utf-8", errors="replace"), self.config.api_key
+            )
             raise CheckError(f"{path} 返回 HTTP {status}: {details}")
         try:
             value = json.loads(raw)

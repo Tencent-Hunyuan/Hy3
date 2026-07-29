@@ -2,7 +2,7 @@
 
 **验证基线**：VS Code 扩展 `2.1.0`、Continue CLI `1.5.47`，2026-07-29。
 **协议**：OpenAI-compatible Chat Completions。
-**状态**：配置已核对、离线已验证；真实 Hy3 截图待 API Key。
+**状态**：CLI 在线已验证，完整任务 `2/2 passed`；VS Code 配置离线已验证。
 
 ## 安装
 
@@ -77,10 +77,19 @@ HY3_API_KEY=replace-with-your-tokenhub-key
 检查 Edit/Apply 预览后再应用。若使用 CLI：
 
 ```bash
-cn --config ~/.continue/config.yaml
+cn --config ~/.continue/config.yaml --auto
 ```
 
 在 TUI 中执行同一任务，并保留测试日志。
+
+CI 或证据采集可用无交互模式：
+
+```bash
+cn --config ~/.continue/config.yaml --auto --print --format json \
+  "执行统一演示任务；只改 src/stats.py，运行目标测试。"
+```
+
+`--auto` 允许写文件和执行命令，只应在公开、可丢弃的演示仓库使用。
 
 ## 常见问题
 
@@ -97,6 +106,10 @@ cn --config ~/.continue/config.yaml
 
 截图应包含模型选择器中的 Hy3、一次上下文文件引用、Apply diff 和测试结果。API Key
 只通过 Secret 解析，配置截图中不应出现其值。
+
+![Continue CLI Hy3 在线验证](./assets/live-continue-cli.png)
+
+CLI 与扩展共用这里的模型定义；该证据不替代 VS Code 模型选择器的界面截图。
 
 ## 官方资料
 
