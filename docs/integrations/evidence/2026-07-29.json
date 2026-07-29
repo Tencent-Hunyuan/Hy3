@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "date": "2026-07-29",
+  "endpoint": {
+    "region": "China",
+    "base_url": "https://tokenhub.tencentmaas.com/v1",
+    "model": "hy3",
+    "models_count": 69,
+    "chat_completions": "HY3_CHAT_OK",
+    "responses": "HY3_RESPONSES_OK",
+    "raw_log_sha256": "2ca976bb81d9409dcc1d36aa1db03989e9849c41979ae6af4e8a5e22ed1de925"
+  },
+  "fixture": {
+    "description": "Fix one integer-division defect without changing tests or adding dependencies.",
+    "baseline": "1 of 2 tests failed",
+    "acceptance": "Only src/stats.py changed; 2 of 2 tests passed"
+  },
+  "tools": [
+    {
+      "id": "codex-cli",
+      "name": "Codex CLI",
+      "version": "0.142.5",
+      "protocol": "Responses API",
+      "model": "hy3",
+      "elapsed_seconds": 27.03,
+      "tool_trace": ["read", "shell edit", "test"],
+      "modified_files": ["src/stats.py"],
+      "tests": "2/2 passed",
+      "secret_scan": "passed",
+      "raw_log_sha256": "b761b1fe019f016d18e7fa36550477150cb7e0ab2f5f4c39c5fdf5a45f9abf6f",
+      "notes": [
+        "The first read-only attempt reached Hy3 but local commands were blocked because bubblewrap was unavailable.",
+        "The successful run used danger-full-access only inside the disposable public fixture; Git scope was checked afterward."
+      ]
+    },
+    {
+      "id": "opencode",
+      "name": "OpenCode",
+      "version": "1.18.9",
+      "protocol": "Chat Completions",
+      "model": "tokenhub/hy3",
+      "elapsed_seconds": 20.77,
+      "tool_trace": ["read x2", "edit", "bash"],
+      "modified_files": ["src/stats.py"],
+      "tests": "2/2 passed",
+      "secret_scan": "passed",
+      "raw_log_sha256": "b59b79398b23737984055bd9d03ec2aed8b1914e3a077ad9c1c0813cdff3c7c1",
+      "notes": ["Stable V1 config was used; sharing and auto-update were disabled."]
+    },
+    {
+      "id": "aider",
+      "name": "Aider",
+      "version": "0.86.2",
+      "protocol": "Chat Completions",
+      "model": "openai/hy3",
+      "elapsed_seconds": 12.29,
+      "tool_trace": ["read", "diff edit", "auto-test"],
+      "modified_files": ["src/stats.py"],
+      "tests": "2/2 passed",
+      "secret_scan": "passed",
+      "raw_log_sha256": "73477c1adc3019c3f935fbd2659fe3f1da378cc86ecbc88c959e09cb777fef8f",
+      "notes": [
+        "The default whole edit format misparsed explanatory Markdown as a filename.",
+        "Pinning edit-format to diff removed the extra file and passed the clean rerun."
+      ]
+    },
+    {
+      "id": "continue-cli",
+      "name": "Continue CLI",
+      "version": "1.5.47",
+      "protocol": "Chat Completions",
+      "model": "hy3",
+      "elapsed_seconds": 15.24,
+      "tool_trace": ["Read x2", "Edit", "Bash"],
+      "modified_files": ["src/stats.py"],
+      "tests": "2/2 passed",
+      "secret_scan": "passed",
+      "raw_log_sha256": "bf06cf9667f89a8fd8af61153d249e5ad9805de571da8b730691416463ebafed",
+      "notes": ["The CLI and VS Code extension share the validated config.yaml model definition."]
+    },
+    {
+      "id": "cline-cli",
+      "name": "Cline CLI",
+      "version": "3.0.47",
+      "protocol": "Chat Completions",
+      "model": "openai-compatible/hy3",
+      "elapsed_seconds": 21.56,
+      "tool_trace": ["read_files", "run_commands", "editor", "run_commands"],
+      "modified_files": ["src/stats.py"],
+      "tests": "2/2 passed",
+      "secret_scan": "passed",
+      "raw_log_sha256": "c3498e6bbf1b0b088f8961b6c36a733ec5cff338cbb3c6d8a4e1cf7d2cd13cfb",
+      "notes": [
+        "Command permissions allowed only Python and read-only Git inspection.",
+        "CLI provider credentials were stored in a mode-0600 providers.json; this file must never be committed."
+      ]
+    }
+  ],
+  "not_online_validated": [
+    {
+      "name": "Roo Code",
+      "reason": "The extension was discontinued and its repository archived on 2026-05-15. It remains a historical compatibility guide and is not counted among the five live-validated tools."
+    }
+  ]
+}

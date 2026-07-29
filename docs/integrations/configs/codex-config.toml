@@ -1,0 +1,10 @@
+# Merge this snippet into ~/.codex/config.toml.
+# The API key stays in HY3_API_KEY and is never written here.
+model = "hy3"
+model_provider = "tokenhub"
+
+[model_providers.tokenhub]
+name = "Tencent TokenHub Hy3"
+base_url = "https://tokenhub.tencentmaas.com/v1"
+env_key = "HY3_API_KEY"
+wire_api = "responses"
