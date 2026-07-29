@@ -8,3 +8,10 @@
 Thumbs.db
 __pycache__/
 *.pyc
+
+# MCP Server
+.venv/
+.env
+mcp-server/.env
+.codebuddy/mcp.json
+.cursor/mcp.json
