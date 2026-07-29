@@ -1,6 +1,6 @@
 # 在 OpenRouter 中使用 Hy3
 
-OpenRouter 提供统一的 OpenAI 兼容 API。Hy3 已提供免费和付费 endpoint；本指南于 2026-07-12 使用 `tencent/hy3:free` 完成真实调用。
+OpenRouter 提供统一的 OpenAI 兼容 API。截至 2026-07-29，[当前模型页面](https://openrouter.ai/tencent/hy3)列出按量计费的 `tencent/hy3`；本指南截图于 2026-07-12 使用的 `tencent/hy3:free` 已下线，仅作为当时的真实调用记录。
 
 ## 安装与版本要求
 
@@ -13,7 +13,7 @@ OpenRouter 提供统一的 OpenAI 兼容 API。Hy3 已提供免费和付费 endp
 | 配置项 | 示例 |
 | --- | --- |
 | Base URL | `https://openrouter.ai/api/v1` |
-| Model | `tencent/hy3:free`（免费）或 `tencent/hy3`（付费） |
+| Model | `tencent/hy3`（按量计费） |
 | API Key | OpenRouter API Key |
 | 协议 | OpenAI Chat Completions |
 
@@ -61,7 +61,7 @@ client = OpenAI(
 )
 
 response = client.chat.completions.create(
-    model="tencent/hy3:free",
+    model="tencent/hy3",
     messages=[
         {"role": "user", "content": "请生成一个开源项目周报模板，输出 Markdown。"},
     ],
@@ -85,4 +85,4 @@ print(response.choices[0].message.content)
 
 ![OpenRouter real Hy3 response](assets/openrouter-hy3-terminal.png)
 
-免费模型返回的具体 provider 版本可能随路由变化，例如本次为 `tencent/hy3-20260706:free`。业务逻辑应使用请求时的稳定模型 ID，不要依赖响应里的版本后缀。
+截图记录的历史免费请求返回了 `tencent/hy3-20260706:free`。当前业务配置应使用 `tencent/hy3`，并继续避免依赖响应中的具体 provider 版本后缀。

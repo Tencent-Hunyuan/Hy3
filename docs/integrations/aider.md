@@ -1,6 +1,6 @@
 # 在 Aider 中使用 Hy3
 
-Aider 是面向 Git 仓库的命令行结对编程工具。以下流程在 macOS、Aider `0.86.2` 和 `tencent/hy3:free` 上完成真实验证。
+Aider 是面向 Git 仓库的命令行结对编程工具。以下流程在 macOS 和 Aider `0.86.2` 上完成真实验证；截图使用的是 2026-07-12 尚可用的 `tencent/hy3:free`，当前配置应使用 `tencent/hy3`。
 
 ## 安装与版本
 
@@ -18,27 +18,27 @@ aider --version
 ```bash
 export OPENROUTER_API_KEY="your-openrouter-key"
 cd /path/to/your/repository
-aider --model openrouter/tencent/hy3:free
+aider --model openrouter/tencent/hy3
 ```
 
 | 配置项 | 值 |
 | --- | --- |
 | Provider | `openrouter` |
-| Model | `tencent/hy3:free` |
+| Model | `tencent/hy3` |
 | Base URL | Aider 的 OpenRouter provider 自动配置 |
 | 鉴权 | `OPENROUTER_API_KEY` 环境变量 |
 | 协议 | OpenAI-compatible Chat Completions |
 
-不要把 Key 写进 `.aider.conf.yml` 并提交。如果使用付费 endpoint，把模型换为 `openrouter/tencent/hy3`。
+不要把 Key 写进 `.aider.conf.yml` 并提交。
 
 ## 第一次对话
 
 ```bash
-aider --no-git --model openrouter/tencent/hy3:free \
+aider --no-git --model openrouter/tencent/hy3 \
   --message "Return exactly AIDER_HY3_OK and nothing else."
 ```
 
-真实响应显示 Aider 已选择 Hy3，并返回 `AIDER_HY3_OK`：
+下图是 2026-07-12 使用现已下线的免费变体完成的真实响应，证明 Aider 接入路径可用；新请求应使用上面的当前模型 ID。
 
 ![Aider real Hy3 response](assets/aider-hy3-terminal.png)
 
@@ -65,7 +65,7 @@ Aider 会读取文件、给出完整修改并生成 Git diff。退出前执行�
 
 ## 注意事项
 
-- 免费 endpoint 容量紧张时可能返回 `429`，稍后重试或切换 `tencent/hy3`。
+- OpenRouter 容量紧张时可能返回 `429`，应使用有界退避后重试。
 - Aider 未内置 Hy3 专属模型元数据时会使用通用 edit format；小范围修改更可靠。
 - 首次使用先让模型修改单个文件，确认 diff 质量后再扩大范围。
 - Aider 可能展示 reasoning 内容；日志公开前先检查是否含敏感上下文。

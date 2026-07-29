@@ -21,7 +21,7 @@ Cline 是 VS Code 中常用的 AI 编程 Agent，支持 OpenRouter 和 OpenAI-co
 | API Provider | OpenRouter |
 | Base URL | Provider 自动配置；兼容模式填 `https://openrouter.ai/api/v1` |
 | API Key | OpenRouter Key，保存在 Cline Secret Storage |
-| Model ID | `tencent/hy3:free` |
+| Model ID | `tencent/hy3` |
 
 ## 第一次对话
 
@@ -58,7 +58,7 @@ Prompt：
 
 ## 真实调用验证
 
-本机在 Cline `4.0.8` 中选择 OpenRouter 和 `tencent/hy3:free`，发送：
+本机在 Cline `4.0.8` 中完成过真实验证。下图记录的是 2026-07-12 使用现已下线的 `tencent/hy3:free` 的结果；当前配置应使用 `tencent/hy3`。验证提示词为：
 
 ```text
 Return exactly CLINE_HY3_OK and nothing else.
