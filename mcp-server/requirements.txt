@@ -1,0 +1,5 @@
+mcp>=1.0.0
+openai>=1.0.0
+duckduckgo_search>=6.0.0
+httpx>=0.25.0
+python-dotenv>=1.0.0

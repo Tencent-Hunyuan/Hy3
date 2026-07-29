@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.backends._legacy:_Backend"
+
+[project]
+name = "hy3-mcp-server"
+version = "0.1.0"
+description = "Hy3 MCP Server - 深度研究助手，将 Hy3 模型能力封装为 MCP Tool"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "Apache-2.0"}
+authors = [
+    {name = "guan-mingyu266"},
+]
+
+dependencies = [
+    "mcp>=1.0.0",
+    "openai>=1.0.0",
+    "duckduckgo_search>=6.0.0",
+    "httpx>=0.25.0",
+    "python-dotenv>=1.0.0",
+]
+
+[project.scripts]
+hy3-mcp-server = "src.hy3_mcp_server:main"
