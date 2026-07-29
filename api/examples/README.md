@@ -1,5 +1,7 @@
 # Hy3 API examples
 
+[English](README_EN.md) | 简体中文
+
 先完成[快速开始](../quickstart.md)中的安装和环境变量配置。所有脚本都可以从仓库根目录独立运行，并使用同一套环境变量。
 
 | 示例 | 能力 | 文档 |

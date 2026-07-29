@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from common import create_client, model_name, print_response  # noqa: E402
+from common import create_client, model_name, print_response
 
 TOOLS = [
     {

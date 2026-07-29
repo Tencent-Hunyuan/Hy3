@@ -1,27 +1,50 @@
 """Retry transient Hy3 API failures with bounded exponential backoff."""
 
+import math
 import random
 import sys
 import time
+from collections.abc import Callable
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from openai import APIConnectionError, APIStatusError, APITimeoutError, RateLimitError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from common import create_client, model_name, print_response  # noqa: E402
+from common import create_client, model_name, print_response
 
 
-def retry_delay(error: Exception, attempt: int) -> float:
+def retry_delay(
+    error: Exception,
+    attempt: int,
+    *,
+    now: datetime | None = None,
+) -> float:
     """Honor Retry-After, otherwise use capped exponential backoff plus jitter."""
     response = getattr(error, "response", None)
     if response is not None:
         retry_after = response.headers.get("retry-after")
         if retry_after:
             try:
-                return min(float(retry_after), 30.0)
+                seconds = float(retry_after)
             except ValueError:
-                pass
+                try:
+                    retry_at = parsedate_to_datetime(retry_after)
+                except (TypeError, ValueError, OverflowError):
+                    pass
+                else:
+                    if retry_at.tzinfo is None:
+                        retry_at = retry_at.replace(tzinfo=timezone.utc)
+                    current = now or datetime.now(timezone.utc)
+                    if current.tzinfo is None:
+                        current = current.replace(tzinfo=timezone.utc)
+                    seconds = (retry_at - current).total_seconds()
+                    return min(max(seconds, 0.0), 30.0)
+            else:
+                if math.isfinite(seconds):
+                    return min(max(seconds, 0.0), 30.0)
     return min(2 ** (attempt - 1), 30.0) + random.uniform(0.0, 0.25)
 
 

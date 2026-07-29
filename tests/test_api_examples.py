@@ -5,6 +5,8 @@ import json
 import os
 import sys
 import unittest
+from datetime import datetime, timedelta, timezone
+from email.utils import format_datetime
 from pathlib import Path
 from unittest.mock import patch
 
@@ -75,6 +77,27 @@ class RetryTests(unittest.TestCase):
     def test_retry_after_is_honored(self) -> None:
         error = status_error(429, retry_after="3")
         self.assertEqual(retry_example.retry_delay(error, 1), 3.0)
+
+    def test_retry_after_http_date_is_honored(self) -> None:
+        now = datetime(2026, 7, 29, 8, 0, tzinfo=timezone.utc)
+        retry_at = format_datetime(now + timedelta(seconds=12), usegmt=True)
+        error = status_error(429, retry_after=retry_at)
+
+        self.assertEqual(retry_example.retry_delay(error, 1, now=now), 12.0)
+
+    def test_negative_retry_after_is_clamped(self) -> None:
+        error = status_error(429, retry_after="-5")
+        self.assertEqual(retry_example.retry_delay(error, 1), 0.0)
+
+    def test_non_finite_retry_after_uses_backoff(self) -> None:
+        error = status_error(429, retry_after="nan")
+        with patch.object(retry_example.random, "uniform", return_value=0.0):
+            self.assertEqual(retry_example.retry_delay(error, 1), 1.0)
+
+    def test_invalid_retry_after_uses_backoff(self) -> None:
+        error = status_error(429, retry_after="not-a-date")
+        with patch.object(retry_example.random, "uniform", return_value=0.0):
+            self.assertEqual(retry_example.retry_delay(error, 1), 1.0)
 
     def test_transient_failure_is_retried(self) -> None:
         attempts = 0

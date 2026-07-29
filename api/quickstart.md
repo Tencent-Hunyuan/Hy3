@@ -1,5 +1,7 @@
 # Hy3 API 快速开始
 
+[English](quickstart_en.md) | 简体中文
+
 本指南使用 Hy3 自部署服务提供的 OpenAI 兼容 API。完成[服务部署](../README_CN.md#推理和部署)后，5 分钟内即可发出第一次请求。
 
 ## 1. 基础信息
@@ -17,14 +19,28 @@ Hy3 仓库不提供托管 API，因此没有统一的官方速率限制。自部
 
 需要 Python 3.10 或更高版本，以及已经运行的 Hy3 服务。
 
+macOS 或 Linux：
+
 ```bash
 python -m venv .venv
-source .venv/bin/activate       # Windows: .venv\Scripts\activate
-pip install -r requirements-api.txt
+source .venv/bin/activate
+python -m pip install -r requirements-api.txt
 
 export HY3_BASE_URL=http://127.0.0.1:8000/v1
 export HY3_API_KEY=EMPTY
 export HY3_MODEL=hy3
+```
+
+Windows PowerShell：
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-api.txt
+
+$env:HY3_BASE_URL = "http://127.0.0.1:8000/v1"
+$env:HY3_API_KEY = "EMPTY"
+$env:HY3_MODEL = "hy3"
 ```
 
 不要把生产 API Key 写进源码或提交到 Git。可从 [`.env.example`](../.env.example) 查看变量名。
@@ -148,3 +164,16 @@ python api/examples/06_error_handling_retry/error_handling_retry.py
 | 没有推理字段 | 服务未配置 reasoning parser | vLLM 使用 `--reasoning-parser hy_v3`，SGLang 使用 `hunyuan` |
 
 只对超时、网络错误、`429` 和 `5xx` 重试。`400`、`401`、`403`、`404` 通常需要修正请求，自动重试不会解决问题。
+
+## 7. 离线验证
+
+开发或修改示例时，安装固定版本的检查工具并运行离线测试：
+
+```bash
+pip install -r requirements-api-dev.txt
+ruff format --check api tests
+ruff check api tests
+python -m unittest discover -s tests -v
+```
+
+测试不需要 API Key，也不会访问 Hy3 服务。
