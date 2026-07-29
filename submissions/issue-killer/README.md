@@ -5,14 +5,12 @@
 - 独立应用仓库：https://github.com/user-A100/issue-killer-hy3
 - 对应任务：[Issue #4 · Build a vibe-coded application powered by Hy3](https://github.com/Tencent-Hunyuan/Hy3/issues/4)
 - 项目封面：https://github.com/user-A100/issue-killer-hy3/blob/main/public/og.png
-- 演示 GIF（18 秒）：https://github.com/user-A100/issue-killer-hy3/blob/main/docs/demo/issue-killer-demo.gif
+- 真人演示视频（1 分 45 秒）：https://github.com/user-A100/issue-killer-hy3/blob/main/docs/demo/issue-killer-demo.mp4
 - 评测报告：https://github.com/user-A100/issue-killer-hy3/blob/main/evals/report.md
 - CodeBuddy 复核：https://github.com/user-A100/issue-killer-hy3/blob/main/docs/codebuddy-review.json
 - 本地运行：`npm install && npm run dev`，打开 `http://localhost:3000`
 
 ![Issue-killer 项目封面](https://raw.githubusercontent.com/user-A100/issue-killer-hy3/main/public/og.png)
-
-![Issue-killer 双流程演示](https://raw.githubusercontent.com/user-A100/issue-killer-hy3/main/docs/demo/issue-killer-demo.gif)
 
 ## 项目说明
 
@@ -33,10 +31,10 @@ model: hy3
 
 1. **产品型任务**：`Tencent-Hunyuan/Hy3 #4`
    - 识别 API、交互前端、双流程、两分钟内演示、开源和文档等要求。
-2. **工程型任务**：`Tencent/VulnGym #5`
-   - 识别整数/区间行号、跨文件调用链、保守/修复模式、修改日志与 JSONL 约束。
+2. **工程型任务**：`TencentCloud/CubeSandbox #645`
+   - 识别沙箱模板与示例生态任务中的验收标准、实施计划和真实代码入口。
 
-两个流程均真实经过 GitHub 证据抓取 → Hy3 API → JSON 校验 → Web 报告，结果为 **2 PASS / 0 FAIL**。
+视频中的两个流程均真实经过 GitHub 证据抓取 → Hy3 API → JSON 校验 → Web 报告。自动评测另外固定使用 `Hy3 #4` 与 `Tencent/VulnGym #5`，结果为 **2 PASS / 0 FAIL**。
 
 ## 安全与可复现
 
