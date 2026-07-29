@@ -111,6 +111,9 @@ Model usefulness is not fully captured by benchmarks. Based on extensive product
 
 ## Quickstart
 
+For the Tencent Cloud TokenHub hosted API, see the
+[5-minute API quickstart and six runnable examples](quickstart.md) (Chinese).
+
 Deploy Hy3 with [vLLM](#vllm) or [SGLang](#sglang) first, then call the OpenAI-compatible API:
 
 ```python
