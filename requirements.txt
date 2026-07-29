@@ -1,0 +1,8 @@
+requests==2.32.3
+gradio==5.23.1
+huggingface_hub==0.21.4
+chromadb==0.6.3
+PyPDF2==3.0.1
+python-dotenv==1.0.1
+python-docx==1.1.2
+python-pptx==1.0.2
