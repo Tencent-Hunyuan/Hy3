@@ -1,232 +1,231 @@
-<p align="left">
-    <a href="README_CN.md">中文</a>&nbsp;｜&nbsp;English
-</p>
-<br>
+# 混元 Hy3 多文档 RAG 问答系统
 
-<p align="center">
- <img src="assets/logo-en.png" width="400"/> <br>
-</p>
-
-<div align="center" style="line-height: 1;">
-
-
-[![License](https://img.shields.io/badge/License-Apache%202.0-blue)](#license)
-&nbsp;&nbsp;
-[![HuggingFace](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Tencent%20Hy-ffc107?color=ffc107&logoColor=white)](https://huggingface.co/tencent/Hy3)
-&nbsp;&nbsp;
-[![ModelScope](https://img.shields.io/badge/ModelScope-Tencent%20Hy-624aff)](https://modelscope.cn/models/Tencent-Hunyuan/Hy3)
-&nbsp;&nbsp;
-[![cnb.cool](https://img.shields.io/badge/cnb.cool-Tencent%20Hy-blue?logoColor=white)](https://cnb.cool/ai-models/tencent/Hy3)
-&nbsp;&nbsp;
-[![GitCode](https://img.shields.io/badge/GitCode-Tencent%20Hy-red?logoColor=white)](https://ai.gitcode.com/tencent_hunyuan/Hy3)
-
-</div>
-
-<p align="center">
-    🖥️&nbsp;<a href="https://aistudio.tencent.com/"><b>Official Website</b></a>&nbsp;&nbsp;|&nbsp;&nbsp;
-    💬&nbsp;<a href="https://github.com/Tencent-Hunyuan/Hy3"><b>GitHub</b></a></p>
+> 腾讯 **犀牛鸟实战项目** · 基于腾讯混元大模型（Hy3）的本地多文档检索增强生成（RAG）应用
 
 ---
 
-## Table of Contents
+## 一、项目简介
 
-- [Model Introduction](#model-introduction)
-- [Stronger Agent Capabilities](#stronger-agent-capabilities)
-- [More Reliable Product Experiences](#more-reliable-product-experiences)
-- [Benchmark Appendix](#benchmark-appendix)
-- [News](#news)
-- [Model Links](#model-links)
-- [Quickstart](#quickstart)
-- [Deployment](#deployment)
-  - [vLLM](#vllm)
-  - [SGLang](#sglang)
-- [Finetuning](#finetuning)
-- [RL Post-training](#rl-post-training)
-- [Quantization](#quantization)
-- [License](#license)
-- [Contact Us](#contact-us)
+本项目是一个**完全本地运行**的多文档智能问答系统，基于腾讯混元大模型 **Hy3**（OpenAI 兼容接口）与 **Chroma** 向量数据库构建。用户上传 TXT / PDF / Word / PPT 文档后，系统会自动完成解析、文本切块、向量化与入库；随后用户可用自然语言提问，系统先检索最相关文档片段，再结合大模型生成**带引用来源**的精确回答。
+
+项目在基础 RAG 之上，额外实现了三项检索增强能力：
+
+- **查询改写（Query Rewriting）**：结合多轮对话历史，将含省略指代的追问（如"它""这个方法"）改写为独立、完整的检索查询，提升召回质量。
+- **检索结果重排序（Re-ranking）**：采用 **RRF（Reciprocal Rank Fusion）** 融合「向量余弦相似度排名」与「中文词法重叠排名」，对候选片段重排序，突出最相关结果。
+- **聊天历史记忆（Chat Memory）**：维护多轮对话上下文并注入 Prompt，使追问能够理解前文、实现连续对话。
+
+所有文档解析、向量存储与检索均在本地完成，不依赖任何额外云端服务，仅调用混元 API 进行向量化与文本生成。
 
 ---
 
-## Model Introduction
+## 二、系统架构流程图（文字描述）
 
-**Hy3** is a 295B-parameter Mixture-of-Experts (MoE) model with 21B active parameters and 3.8B MTP layer parameters, developed by the Tencent Hy Team. Following the Hy3 Preview launch in late April, we gathered feedback from 50+ products and scaled up post-training with higher quality data. Today, we introduce Hy3, which outperforms similar-size models and rivals flagship open-source models with 2-5x parameters. It also shows significant gains in utility across various products and productivity tasks.
-
-
-| Property | Value |
-|:---|:---|
-| Architecture | Mixture-of-Experts (MoE) |
-| Total Parameters | 295B |
-| Activated Parameters | 21B |
-| MTP Layer Parameters | 3.8B |
-| Number of Layers (excluding MTP layer) | 80 |
-| Number of MTP Layers | 1 |
-| Attention Heads | 64 (GQA, 8 KV heads, head dim 128) |
-| Hidden Size | 4096 |
-| Intermediate Size | 13312 |
-| Context Length | 256K |
-| Vocabulary Size | 120832 |
-| Number of Experts | 192 experts, top-8 activated |
-| Supported Precisions | BF16 |
-
-## Stronger Agent Capabilities
-
-Building on Hy3 Preview, we further improved the quality and diversity of post-training data while scaling up RL training. Hy3 shows solid gains across reasoning, agentic, and long-context tasks, competitive with much larger flagship models.
-
-<p align="center">
-  <img src="assets/benchmark.png" width="100%"/>
-</p>
-
-In productivity scenarios such as coding, office work, financial modeling, frontend design, and game development, Hy3 has made remarkable progress and can now serve as a reliable, cost-effective model option.
-
-We don't think public benchmark scores tell the full story. So we ran a blind evaluation with 270 experts using tasks from their work, and Hy3 scored 2.67/4, outperforming GLM-5.1 at 2.51/4. The advantage was most substantial in frontend development, data & storage, and CI/CD tasks.
-
-## More Reliable Product Experiences
-
-Model usefulness is not fully captured by benchmarks. Based on extensive product feedback, we identified and fixed the following issues, receiving consistently positive feedback from product teams.
-
-**Stability of tool calls and output formats**: We fixed multiple baseline reliability issues, bringing the model to production-grade standards across tool configurations and output constraints. Tool-call error recovery and overall efficiency improved. Hy3 also generalizes across different agent scaffoldings. On SWE-Bench Verified, accuracy variance across scaffoldings like CodeBuddy, Cline, and KiloCode remains within 4%.
-
-**Knowledge and anti-hallucination**: Guided by the ideal of "answer when grounded, state when evidence is missing, do not conflate sources or fabricate data," we implemented fine-grained data cleaning and training constraints. In internal evaluations based on real-world scenarios, Hy3's hallucination rate dropped from 12.5% to 5.4%, and commonsense error rates fell from 25.4% to 12.7%. These improvements materially reduce fact conflation, fabrication, and logical contradiction.
-
-**Complex context retention and multi-turn intent tracking**: Through joint optimization of SFT and RL, Hy3 improved on operational pain points like coreference resolution, ellipsis recovery, and multi-turn constraint inheritance. On internal comprehensive multi-turn tests, the issue rate dropped from 17.4% to 7.9%. Hy3 also improved markedly on long-dialogue evals like MRCR. Its outputs are more concise while ensuring complex intents do not decay or drift over long-horizon interactions.
-
-## Benchmark Appendix
-
-<p align="center">
-  <img src="assets/benchmark-appendix.png" width="100%"/>
-</p>
-
-## News
-
-
-* 🔥 We open-source **Hy3** and **Hy3-FP8** model weights on [Hugging Face](https://huggingface.co/tencent/Hy3), [ModelScope](https://modelscope.cn/models/Tencent-Hunyuan/Hy3), [GitCode](https://ai.gitcode.com/tencent_hunyuan/Hy3), and [CNB](https://cnb.cool/ai-models/tencent/Hy3).
-
-## Model Links
-
-
-| Model Name | Description | Hugging Face | ModelScope | GitCode | CNB |
-|:---|:---|:---:|:---:|:---:|:---:|
-| Hy3 | Instruct model | 🤗 [Model](https://huggingface.co/tencent/Hy3) | [Model](https://modelscope.cn/models/Tencent-Hunyuan/Hy3) | [Model](https://ai.gitcode.com/tencent_hunyuan/Hy3) | [Model](https://cnb.cool/ai-models/tencent/Hy3) |
-| Hy3-FP8 | FP8 quantized instruct model | 🤗 [Model](https://huggingface.co/tencent/Hy3-FP8) | [Model](https://modelscope.cn/models/Tencent-Hunyuan/Hy3-FP8) | [Model](https://ai.gitcode.com/tencent_hunyuan/Hy3-FP8) | [Model](https://cnb.cool/ai-models/tencent/Hy3-FP8) |
-
-## Quickstart
-
-Deploy Hy3 with [vLLM](#vllm) or [SGLang](#sglang) first, then call the OpenAI-compatible API:
-
-```python
-from openai import OpenAI
-
-client = OpenAI(base_url="http://127.0.0.1:8000/v1", api_key="EMPTY")
-
-response = client.chat.completions.create(
-    model="hy3",
-    messages=[
-        {"role": "user", "content": "Hello! Can you briefly introduce yourself?"},
-    ],
-    temperature=0.9,
-    top_p=1.0,
-    # reasoning_effort: "no_think" (default, direct response), "low", "high" (deep chain-of-thought)
-    extra_body={"chat_template_kwargs": {"reasoning_effort": "no_think"}},
-)
-print(response.choices[0].message.content)
+```
+┌────────────────────────────────────────────────────────────────────┐
+│                          用户 (Gradio Web UI)                       │
+│   上传文档(.txt/.pdf/.docx/.pptx)           提问 / 多轮追问          │
+└───────────────┬───────────────────────────┬────────────────────────┘
+                │ 文件列表                    │ 问题 + 对话历史
+                ▼                            │
+      ┌──────────────────┐                   │
+      │  文档解析层        │                   │
+      │ read_text/pdf/    │                   │
+      │ docx/pptx_file    │                   │
+      └────────┬─────────┘                   │
+               │ 纯文本                        │
+               ▼                              │
+      ┌──────────────────┐                   │
+      │  文本切分层        │                   │
+      │ split_text        │  (句子边界切分+重叠)
+      └────────┬─────────┘                   │
+               │ 文本块 chunks                 │
+               ▼                              │
+      ┌──────────────────┐   向量             │
+      │  Hy3 Embedding    │──────────┐         │
+      │  /v1/embeddings   │          ▼         │
+      └──────────────────┘   ┌──────────────┐ │
+                             │  Chroma 向量库 │ │  (余弦相似度持久化)
+                             │  (本地持久化)   │ │
+                             └──────┬───────┘ │
+                                    │ 检索候选   │
+                                    ▼          │
+      提问 ──► 查询改写 ──► 向量化 ──► 相似度检索 ──► 相关性过滤 ──► RRF 重排序
+      (+历史)   (Hy3)      (Hy3)      (Chroma)    (阈值<1.2)     (稠密+词法融合)
+                                                         │
+                                                         ▼
+                                                 上下文组装 + 引用标注
+                                                         │
+                                                         ▼
+                                             ┌──────────────────────┐
+                                             │  Hy3 Chat Completion  │
+                                             │  /v1/chat/completions │
+                                             └──────────┬───────────┘
+                                                        │ 回答(+来源)
+                                                        ▼
+                                              回答渲染 (Markdown / Chatbot)
 ```
 
-> **Recommended parameters**: `temperature=0.9`, `top_p=1.0`.
->
-> **Reasoning mode**: Set `reasoning_effort` to `"high"` for complex tasks (math, coding, reasoning) or `"no_think"` for direct responses.
+**关键链路说明：**
 
-See the [Deployment](#deployment) section below for how to start the API server.
+1. **入库链路**：文档 → 按类型解析为纯文本 → 按句子边界切块（含重叠） → Hy3 Embedding 向量化 → 写入本地 Chroma 库（附带 `source` 来源元数据）。
+2. **问答链路**：用户输入 → （可选）结合历史做查询改写 → 改写查询向量化 → Chroma 余弦检索取候选 → 距离阈值过滤降噪 → RRF 重排序取 Top-K → 组装上下文与提示词 → Hy3 生成回答并标注引用来源 → 更新对话记忆。
 
-## Deployment
+---
 
-Hy3 has 295B parameters in total. To serve it on 8 GPUs, we recommend using H20-3e or other GPUs with larger memory capacity.
+## 三、环境安装步骤
 
-For production serving, we recommend using vLLM or SGLang, both of which provide dedicated recipes for Hy3:
+### 1. 环境要求
 
-- [vLLM](https://github.com/vllm-project/vllm) - see [vLLM recipes](https://recipes.vllm.ai/tencent/Hy3)
+- Python **3.9+**
+- 可访问腾讯混元 API 的网络环境（建议配置代理）
+- 操作系统：Windows / macOS / Linux 均可
 
-- [SGLang](https://docs.sglang.io/) - see [SGLang cookbook](https://lmsysorg.mintlify.app/cookbook/autoregressive/Tencent/Hy3)
+### 2. 获取代码
 
-### vLLM
-
-Build vLLM from source:
 ```bash
-uv venv --python 3.12 --seed --managed-python
+git clone <your-repo-url>
+cd hy3_rag_project
+```
+
+### 3. 创建虚拟环境（推荐）
+
+```bash
+python -m venv .venv
+# Windows
+.venv\Scripts\activate
+# macOS / Linux
 source .venv/bin/activate
-git clone https://github.com/vllm-project/vllm.git
-cd vllm
-uv pip install --editable . --torch-backend=auto
 ```
 
-Start the vLLM server with MTP enabled:
+### 4. 安装依赖
 
 ```bash
-# Switch to trtllm backend to work-around mnnvl workspace size issue.
-export VLLM_FLASHINFER_ALLREDUCE_BACKEND=trtllm
-vllm serve tencent/Hy3 \
-  --tensor-parallel-size 8 \
-  --speculative-config.method mtp \
-  --speculative-config.num_speculative_tokens 2 \
-  --tool-call-parser hy_v3 \
-  --reasoning-parser hy_v3 \
-  --enable-auto-tool-choice \
-  --port 8000 \
-  --served-model-name hy3
+pip install -r requirements.txt
 ```
 
-### SGLang
+> 若 `pip` 命令不可用，请使用 `python -m pip install -r requirements.txt`。
 
-Build SGLang from source:
-```bash
-git clone https://github.com/sgl-project/sglang
-cd sglang
-pip3 install pip --upgrade
-pip3 install "transformers>=5.6.0"
-pip3 install -e "python"
+### 5. 配置 API 密钥
+
+在项目根目录创建 `.env` 文件，写入以下内容：
+
+```ini
+HY3_API_KEY=你的混元API密钥
+
+# 以下为可选配置，不填则使用默认值
+# HY3_BASE_URL=https://api.hunyuan.cloud.tencent.com/v1
+# HY3_CHAT_MODEL=hunyuan-turbo
+# HY3_EMBED_MODEL=hunyuan-embedding
 ```
 
-Launch SGLang server with MTP enabled:
-
-```bash
-python3 -m sglang.launch_server \
-  --model tencent/Hy3 \
-  --tp-size 8 \
-  --tool-call-parser hunyuan \
-  --reasoning-parser hunyuan \
-  --speculative-num-steps 2 \
-  --speculative-eagle-topk 1 \
-  --speculative-num-draft-tokens 3 \
-  --speculative-algorithm EAGLE \
-  --port 8000 \
-  --served-model-name hy3
-```
-
-## Finetuning
-
-Hy3 provides a complete model finetuning pipeline. For detailed documentation, please refer to: [Finetuning Guide](./finetune/README.md)
-
-## RL Post-training
-
-Hy3 supports GRPO reinforcement learning training with [verl](https://github.com/volcengine/verl), training on Megatron-LM (model conversion via NVIDIA Megatron-Bridge) with vLLM rollout. For detailed documentation, please refer to: [RL Training Guide](./rl/README.md)
-
-## Quantization
-
-We provide [AngelSlim](https://github.com/tencent/AngelSlim), a more accessible, comprehensive, and efficient toolkit for large model compression. AngelSlim supports a comprehensive suite of compression tools for large-scale multimodal models, including common quantization algorithms, low-bit quantization, and speculative sampling.
-
-## License
-
-
-Hy3 is released under the **Apache License 2.0**. See [LICENSE](./LICENSE) for details.
-
-## Contact Us
-
-If you would like to leave a message for our R&D and product teams, welcome to contact us. You can also reach us via email:
-
-📧 **hunyuan_opensource@tencent.com**
+- `HY3_API_KEY`（必填）：在腾讯混元开放平台申请后获取。
+- `HY3_BASE_URL`：混元 OpenAI 兼容接口地址。
+- `HY3_CHAT_MODEL` / `HY3_EMBED_MODEL`：对话与向量化模型名，按账号可用模型调整。
 
 ---
 
-<p align="center">
-  <i>Hy3 is developed by the Tencent Hy Team.</i>
-</p>
+## 四、运行方法
+
+```bash
+python main.py
+```
+
+程序启动后会：
+
+1. 自动打开浏览器访问本地地址（默认 `http://127.0.0.1:7860`）。
+2. 若 7860 端口被占用，自动回退到空闲端口并提示。
+3. 全程本地运行（`share=False`），不生成公网隧道。
+
+**主界面双栏布局：**
+
+- **左侧 · 知识库管理**：上传文档（可多选 TXT / PDF / Word / PPT）→ 点击「解析并入库」；支持「清空知识库」。
+- **右侧 · 智能问答**：聊天式问答，支持多轮追问；可开关「🔄 查询改写」「📊 结果重排序」；底部展示检索过程信息（改写结果、候选数、最小距离）。
+
+**核心可调参数**（位于 `main.py` 顶部配置区）：
+
+| 参数 | 默认值 | 说明 |
+|------|--------|------|
+| `CHUNK_SIZE` | 500 | 文本切块大小（字符） |
+| `CHUNK_OVERLAP` | 80 | 相邻块重叠字符数 |
+| `TOP_K` | 5 | 最终返回最相关片段数 |
+| `RELEVANCE_THRESHOLD` | 1.2 | 余弦距离阈值，超阈值视为不相关被过滤 |
+| `RETRIEVE_CANDIDATES` | 15 | 重排序前检索的候选片段数 |
+| `RRF_K` | 60 | RRF 融合平滑常数 |
+| `MAX_HISTORY_MESSAGES` | 8 | 参与改写/上下文的最近对话条数 |
+
+---
+
+## 五、演示案例说明
+
+### Demo 1：法律综合知识库演示
+
+**配套文档**
+- `法律基础案例+论述.docx`
+- `思想道德修养与法律基础.doc`
+
+> 注意：系统支持 `.docx` 新格式；若为老式 `.doc`，请先用 Word 另存为 `.docx` 再上传。
+
+**演示流程**
+
+1. **构建知识库**：上传上述两份法律文档，点击「解析并入库」，等待入库完成提示（显示成功文件数与片段数）。
+2. **文档提问（示例）**：
+   - *"文档里提到的泸州二奶遗赠案，法院判决的核心依据是法律还是社会公德，请详细说明？"*
+   - *"如果只依靠法律条文，不考虑社会公德，会出现什么问题？文档中有相关论述吗？"*
+
+**预期演示效果**
+- 系统可**精准定位**文档中"泸州二奶遗赠案"相关原文片段。
+- 回答**附带文档来源引用**（如「见《法律基础案例+论述.docx》」），可溯源。
+- 能清晰**区分道德理论阐释与法律案例内容**，避免将二者混淆，体现 RAG 引用标注对缓解幻觉的作用。
+
+---
+
+### Demo 2：Python 编程 PPT 知识库演示
+
+**配套文档**
+- `Ch01 Python程序设计.pptx`
+- `Ch02 Python语言基础.pptx`
+
+**演示流程**
+
+1. **重置知识库**：先点击「清空知识库」，再上传两份 Python 课程 PPT，重新构建向量库。
+2. **文档提问（示例）**：
+   - *"Python 中可变对象和不可变对象分别有哪些典型类型，修改列表变量为什么不会改变对象 id？"*
+   - *"结构化程序设计和面向对象设计分别是什么思路？"*
+
+**预期演示效果**
+- 系统能**同时检索两章课件内容**，跨文档整合知识点。
+- 对"可变/不可变对象""id 不变"等概念给出基于 PPT 原文的解释，知识点**溯源清晰**（标注来自 Ch01 / Ch02）。
+- 体现多文档统一向量库下的跨文件检索与重排序能力。
+
+---
+
+## 六、Hy3 在项目中承担的核心作用
+
+腾讯混元大模型 **Hy3** 在本项目中扮演两个不可替代的核心角色：
+
+1. **文本向量化（Embedding）**
+   - 通过 OpenAI 兼容接口 `/v1/embeddings` 将文本块与查询转化为高维向量。
+   - 支撑 Chroma 的余弦相似度检索，是"语义检索"而非"关键词匹配"的基础。
+
+2. **答案生成（Chat Completion）**
+   - 通过 `/v1/chat/completions` 接口，基于检索到的文档片段 + 对话历史生成最终回答。
+   - 在三个环节发挥作用：
+     - **查询改写**：将用户口语化/省略指代的追问改写为规范检索查询；
+     - **问答生成**：严格依据检索上下文作答并标注引用来源，降低幻觉；
+     - **历史理解**：结合多轮记忆维持对话连贯性。
+
+换言之，**Hy3 同时是系统的"语义理解引擎"与"语言生成引擎"**，而 Chroma 负责高效向量检索、Gradio 负责交互，三者协同构成完整的本地 R 端到端 RAG 管线。
+
+---
+
+## 七、开发协作说明
+
+- 本项目代码由 **CodeBuddy（AI 编程助手）** 辅助开发完成，涵盖文档解析、文本切分、向量检索、查询改写、重排序、对话记忆与 Gradio UI 美化等模块。
+- 开发者在 CodeBuddy 协助下进行需求拆解、代码生成与调试，显著提升了开发效率。
+- 欢迎在开源仓库中提交 Issue / PR 共同完善，例如接入专用 cross-encoder 重排序模型、支持更多文档格式、增加多用户会话隔离等。
+
+---
+
+## 许可证
+
+本项目仅供学习与研究使用，相关文档与模型调用请遵守腾讯混元开放平台的使用条款。
