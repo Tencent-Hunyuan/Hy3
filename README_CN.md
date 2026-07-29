@@ -108,6 +108,10 @@ Hy3 在软件开发、办公生产、金融建模、前端设计、游戏制作�
 
 ## 快速开始
 
+无需本地 GPU 即可使用云端 API。请参见
+[Hy3 API 快速入门与六个可运行示例](./api/quickstart.md)，其中同时介绍
+TokenHub、Hy Token Plan 和自托管 OpenAI 兼容接口。
+
 建议先通过 [vLLM](#使用-vllm-推理) 或 [SGLang](#使用-sglang-推理) 部署服务，然后通过 OpenAI 兼容 API 调用：
 
 ```python
