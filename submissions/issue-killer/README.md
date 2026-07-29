@@ -8,6 +8,7 @@
 - 演示 GIF（18 秒）：https://github.com/user-A100/issue-killer-hy3/blob/main/docs/demo/issue-killer-demo.gif
 - 评测报告：https://github.com/user-A100/issue-killer-hy3/blob/main/evals/report.md
 - CodeBuddy 复核：https://github.com/user-A100/issue-killer-hy3/blob/main/docs/codebuddy-review.json
+- 本地运行：`npm install && npm run dev`，打开 `http://localhost:3000`
 
 ![Issue-killer 项目封面](https://raw.githubusercontent.com/user-A100/issue-killer-hy3/main/public/og.png)
 
@@ -44,6 +45,7 @@ model: hy3
 - 模型推荐的代码入口只能来自 GitHub API 返回的真实根目录路径。
 - CodeBuddy CLI 已完成真实安全复核，最终结论为 `pass`，无 high/medium 问题。
 - 提供 `npm run lint`、`npm test` 和 `npm run eval`，当前结果为 7/7 测试与 2/2 真实 Hy3 流程通过。
+- 以本地可运行 Web 应用交付，不依赖第三方公开托管地址。
 - MIT 开源，README、架构、安全边界、Demo 指南和 AI 协作记录齐全。
 
 ## AI 编程协作
