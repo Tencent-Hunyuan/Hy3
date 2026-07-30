@@ -27,13 +27,16 @@ from .documents import DocumentError, read_document
 from .hy3_client import Hy3Client
 from .search import SearchError, search_web
 
-# Load a local .env (if present) so `python -m hy3_research_mcp.server`, the demo
-# runner, and the validation script work out-of-the-box. MCP clients that inject
-# env via their config are unaffected: load_dotenv() never overrides existing vars.
+# Load secrets from a local .env instead of embedding them in the MCP client
+# config. We search upward from the directory the client launched the server in
+# (usecwd=True), so a `.env` placed in the user's project root is picked up.
+# Existing process env vars (e.g. injected by the client) are never overridden.
 try:
-    from dotenv import load_dotenv
+    from dotenv import find_dotenv, load_dotenv
 
-    load_dotenv()
+    _dotenv_path = find_dotenv(usecwd=True)
+    if _dotenv_path:
+        load_dotenv(_dotenv_path)
 except ImportError:
     pass
 
