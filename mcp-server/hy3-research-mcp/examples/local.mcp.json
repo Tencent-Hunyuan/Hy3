@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "hy3-research": {
+      "command": "hy3-research-mcp",
+      "args": [],
+      "env": {
+        "HY3_BASE_URL": "http://127.0.0.1:8000/v1",
+        "HY3_API_KEY": "EMPTY",
+        "HY3_MODEL": "hy3",
+        "SEARCH_PROVIDER": "tavily",
+        "SEARCH_API_KEY": "<你的 Tavily Key>"
+      }
+    }
+  }
+}
