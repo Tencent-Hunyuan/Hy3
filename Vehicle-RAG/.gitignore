@@ -1,0 +1,10 @@
+.env
+storage/
+__pycache__/
+*.pyc
+.venv/
+
+# 本地开发计划与测试草稿，不纳入提交
+IMPLEMENTATION_PLAN.md
+test_forecast.py
+test_forecast_result.txt
