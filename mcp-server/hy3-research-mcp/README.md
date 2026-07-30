@@ -133,7 +133,37 @@ pytest            # all external calls are mocked; no GPU / network needed
 
 ![demo](./assets/demo.gif)
 
-*(GIF: calling deep_research / review_code from CodeBuddy and Cursor.)*
+*(GIF: headless demo session driving `deep_research`, `review_code`, and `analyze_document`.)*
+
+> **About the bundled `demo.gif`:** it was generated from a headless demo session
+> (`scripts/demo_session.py`) and rendered with `scripts/make_demo_gif.py`. The server
+> is fully Hy3-ready — point `HY3_BASE_URL` at your Hy3 deployment (e.g. `hy3` on
+> vLLM/SGLang), set `HY3_MODEL=hy3`, and re-run both scripts to reproduce the demo
+> powered by Hy3.
+
+See [DEMO_GUIDE.md](./DEMO_GUIDE.md) for the full recording runbook (env vars,
+headless session path, per-client prompts, and GIF tooling). Real MCP client
+compatibility is proven by `python scripts/validate_clients.py`, which exercises
+the server with **two distinct MCP clients** end-to-end (details below). You only
+need a reachable `HY3_BASE_URL` + key — no local model required.
+
+### Two-client end-to-end validation
+
+`scripts/validate_clients.py` launches the server over real stdio and talks to it
+with **two independent MCP clients**, asserting the same 4 tools are discovered
+and that tools can be invoked with real responses:
+
+1. **Client A — official MCP Python SDK** (`mcp.client.stdio` + `ClientSession`,
+   the same stack CodeBuddy / WorkBuddy / Cline / Claude Desktop use).
+2. **Client B — hand-rolled JSON-RPC stdio client** (a minimal implementation of
+   the MCP wire protocol: `initialize` → `tools/list` → `tools/call`), proving
+   compatibility at the protocol level, independent of any SDK.
+
+Both clients must pass for the check to succeed. Run it with:
+
+```bash
+python scripts/validate_clients.py
+```
 
 ## Security notes
 

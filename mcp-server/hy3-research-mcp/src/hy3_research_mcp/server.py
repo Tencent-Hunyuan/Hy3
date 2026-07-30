@@ -27,6 +27,16 @@ from .documents import DocumentError, read_document
 from .hy3_client import Hy3Client
 from .search import SearchError, search_web
 
+# Load a local .env (if present) so `python -m hy3_research_mcp.server`, the demo
+# runner, and the validation script work out-of-the-box. MCP clients that inject
+# env via their config are unaffected: load_dotenv() never overrides existing vars.
+try:
+    from dotenv import load_dotenv
+
+    load_dotenv()
+except ImportError:
+    pass
+
 logging.basicConfig(
     level=logging.INFO,
     stream=sys.stderr,
