@@ -1,6 +1,16 @@
 .cache/
+.tools/
+.uv-cache/
+.uv-python/
+.venv/
+.mypy_cache/
+.pytest_cache/
+.test-tmp/
+.ruff_cache/
+.coverage
 .huggingface/
 .modelscope/
+mcp_servers/hy3_data_analyst/local-output/
 .ms*
 *.swp
 *.log

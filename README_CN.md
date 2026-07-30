@@ -36,6 +36,7 @@
 - [Benchmark 附录](#benchmark-附录)
 - [新闻](#新闻)
 - [模型链接](#模型链接)
+- [数据分析 MCP](#数据分析-mcp)
 - [快速开始](#快速开始)
 - [推理和部署](#推理和部署)
   - [vLLM](#使用-vllm-推理)
@@ -105,6 +106,12 @@ Hy3 在软件开发、办公生产、金融建模、前端设计、游戏制作�
 |:---|:---|:---:|:---:|:---:|:---:|
 | Hy3 | Instruct 模型 | 🤗 [Model](https://huggingface.co/tencent/Hy3) | [Model](https://modelscope.cn/models/Tencent-Hunyuan/Hy3) | [Model](https://ai.gitcode.com/tencent_hunyuan/Hy3) | [Model](https://cnb.cool/ai-models/tencent/Hy3) |
 | Hy3-FP8 | FP8 量化 Instruct 模型 | 🤗 [Model](https://huggingface.co/tencent/Hy3-FP8) | [Model](https://modelscope.cn/models/Tencent-Hunyuan/Hy3-FP8) | [Model](https://ai.gitcode.com/tencent_hunyuan/Hy3-FP8) | [Model](https://cnb.cool/ai-models/tencent/Hy3-FP8) |
+
+## 数据分析 MCP
+
+[Hy3 Data Analyst MCP](mcp_servers/hy3_data_analyst/README.md) 是一个可安装的本地 stdio
+MCP Server，可安全分析 CSV、JSON 和 JSONL 数据。它为 CodeBuddy、WorkBuddy、Cursor 等
+MCP 客户端提供数据检查、Hy3 辅助分析、基于证据的图表建议和本地 PNG 渲染能力。
 
 ## 快速开始
 
