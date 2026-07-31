@@ -1,3 +1,4 @@
+
 # 在 OpenRouter 中使用 Hy3
 
 OpenRouter 适合快速试用 Hy3，也适合连接已经支持 OpenRouter 的第三方客户端。
@@ -51,9 +52,9 @@ X-Title: Hy3 Integration Demo
 
 ## 截图/GIF
 
-- `assets/openrouter-config.png`：模型选择为 `tencent/hy3` 的配置界面。
-- `assets/openrouter-first-chat.gif`：首次对话成功返回。
-- `assets/openrouter-task.gif`：真实任务输出里程碑表格。
+![Hy3 六工具接入演示](./assets/hy3-six-tools-demo.gif)
+
+GIF 中的 OpenRouter 片段展示了 `tencent/hy3` 的模型配置、首次对话和里程碑拆解任务。
 
 ## 常见问题
 
