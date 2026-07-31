@@ -1,0 +1,57 @@
+{
+  "$defs": {
+    "ISACCaseSplit": {
+      "description": "Evaluation split used for an ISAC Evidence Card.",
+      "enum": ["development", "calibration", "held_out", "negative", "demo"],
+      "title": "ISACCaseSplit",
+      "type": "string"
+    },
+    "ISACEvidenceCard": {
+      "additionalProperties": false,
+      "description": "Human-provided ground truth for one bounded ISAC case.",
+      "properties": {
+        "case_id": {"minLength": 1, "title": "Case Id", "type": "string"},
+        "split": {"$ref": "#/$defs/ISACCaseSplit"},
+        "expected_isac": {"title": "Expected Isac", "type": "boolean"},
+        "expected_risk_rule_ids": {"items": {"type": "string"}, "title": "Expected Risk Rule Ids", "type": "array"},
+        "expected_abstention": {
+          "anyOf": [{"type": "boolean"}, {"type": "null"}],
+          "default": null,
+          "title": "Expected Abstention"
+        },
+        "annotation_source": {
+          "default": "synthetic",
+          "enum": ["expert", "reviewed", "synthetic"],
+          "title": "Annotation Source",
+          "type": "string"
+        },
+        "notes": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null, "title": "Notes"}
+      },
+      "required": ["case_id", "split", "expected_isac"],
+      "title": "ISACEvidenceCard",
+      "type": "object"
+    },
+    "ISACPrediction": {
+      "additionalProperties": false,
+      "description": "One recorded detector/profile prediction for an Evidence Card.",
+      "properties": {
+        "case_id": {"minLength": 1, "title": "Case Id", "type": "string"},
+        "detected": {"title": "Detected", "type": "boolean"},
+        "risk_rule_ids": {"items": {"type": "string"}, "title": "Risk Rule Ids", "type": "array"},
+        "run_id": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null, "title": "Run Id"}
+      },
+      "required": ["case_id", "detected"],
+      "title": "ISACPrediction",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A labelled case plus one or more predictions for stability checks.",
+  "properties": {
+    "label": {"$ref": "#/$defs/ISACEvidenceCard"},
+    "predictions": {"items": {"$ref": "#/$defs/ISACPrediction"}, "minItems": 1, "title": "Predictions", "type": "array"}
+  },
+  "required": ["label", "predictions"],
+  "title": "ISACCalibrationCase",
+  "type": "object"
+}
