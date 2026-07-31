@@ -12,11 +12,11 @@ dependencies = [
     "openai>=1.40.0",
     "httpx>=0.27.0",
     "python-dotenv>=1.0.0",
+    "pypdf>=4.0.0",
 ]
 
 [project.optional-dependencies]
-pdf = ["pypdf>=4.0.0"]
-dev = ["pytest>=8.0.0", "pytest-asyncio>=0.23.0", "pypdf>=4.0.0"]
+dev = ["pytest>=8.0.0", "pytest-asyncio>=0.23.0"]
 
 [project.scripts]
 hy3-research-mcp = "hy3_research_mcp.server:main"

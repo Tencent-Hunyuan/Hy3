@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "hy3-research": {
+      "command": "hy3-research-mcp",
+      "args": []
+    }
+  }
+}

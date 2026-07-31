@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import sys
 from typing import Annotated, Literal
 
@@ -28,15 +29,39 @@ from .hy3_client import Hy3Client
 from .search import SearchError, search_web
 
 # Load secrets from a local .env instead of embedding them in the MCP client
-# config. We search upward from the directory the client launched the server in
-# (usecwd=True), so a `.env` placed in the user's project root is picked up.
-# Existing process env vars (e.g. injected by the client) are never overridden.
+# config. Resolution order (first hit wins); existing process env vars (e.g.
+# injected by the client) are never overridden:
+#   1. explicit file path in HY3_ENV_FILE
+#   2. walk upward from the directory the client launched the server in
+#   3. ~/.config/hy3-research-mcp/.env  and  ~/.hy3-research-mcp.env
 try:
-    from dotenv import find_dotenv, load_dotenv
+    from pathlib import Path as _Path
 
-    _dotenv_path = find_dotenv(usecwd=True)
-    if _dotenv_path:
-        load_dotenv(_dotenv_path)
+    from dotenv import load_dotenv
+
+    _loaded = False
+    _env_file = os.environ.get("HY3_ENV_FILE")
+    if _env_file:
+        _env_path = _Path(_env_file).expanduser()
+        if _env_path.is_file():
+            load_dotenv(_env_path)
+            _loaded = True
+    if not _loaded:
+        from dotenv import find_dotenv
+
+        _dotenv_path = find_dotenv(usecwd=True)
+        if _dotenv_path:
+            load_dotenv(_dotenv_path)
+            _loaded = True
+    if not _loaded:
+        for _cand in (
+            _Path.home() / ".config" / "hy3-research-mcp" / ".env",
+            _Path.home() / ".hy3-research-mcp.env",
+        ):
+            if _cand.is_file():
+                load_dotenv(_cand)
+                _loaded = True
+                break
 except ImportError:
     pass
 
@@ -80,6 +105,8 @@ async def web_search(
     This tool does NOT call the Hy3 model; it is a raw retrieval tool.
     Use deep_research instead if you want analyzed, cited conclusions.
     """
+    if (err := _config_error()):
+        return err
     try:
         results = await search_web(settings, query, max_results)
     except SearchError as err:
@@ -117,6 +144,8 @@ async def deep_research(
     Requires SEARCH_API_KEY. The report contains: key findings, evidence with
     [n] citations, an overall conclusion, and the reference list.
     """
+    if (err := _config_error()):
+        return err
     try:
         results = await search_web(settings, topic, max_sources)
     except SearchError as err:
@@ -173,6 +202,8 @@ async def analyze_document(
     installed), then asks Hy3 to answer strictly from the document content.
     States clearly when the document does not contain the answer.
     """
+    if (err := _config_error()):
+        return err
     try:
         content, truncated = read_document(file_path, settings.max_context_chars)
     except DocumentError as err:
@@ -228,6 +259,8 @@ async def review_code(
 
     Provide the diff either inline via 'diff' or via 'diff_file'.
     """
+    if (err := _config_error()):
+        return err
     diff_text = diff.strip()
     if not diff_text and diff_file:
         try:
@@ -256,13 +289,35 @@ async def review_code(
     return answer
 
 
+def _config_error() -> str | None:
+    """Return a human-readable configuration error, or None when ready to run.
+
+    Used for lazy validation: the server always starts (so clients can connect
+    and list tools), but Hy3-backed tools fail with a clear message when the
+    required secrets are missing.
+    """
+    if not settings.hy3_base_url:
+        return (
+            "hy3-research-mcp is not configured: HY3_BASE_URL is empty.\n"
+            "  Create a `.env` next to this server (or set HY3_ENV_FILE) with:\n"
+            "    HY3_BASE_URL=https://your-hy3-endpoint/v1\n"
+            "    HY3_API_KEY=your-key\n"
+            "  See README.md for details."
+        )
+    if not settings.hy3_api_key or settings.hy3_api_key == "EMPTY":
+        return (
+            "hy3-research-mcp is not configured: HY3_API_KEY is empty.\n"
+            "  Add HY3_API_KEY to your `.env` (see README.md)."
+        )
+    return None
+
+
 def main() -> None:
     """Entry point for the hy3-research-mcp console script (stdio mode)."""
-    settings.validate_or_die()
     logger.info(
         "Starting hy3-research-mcp (model=%s, endpoint=%s, search=%s)",
         settings.hy3_model,
-        settings.hy3_base_url,
+        settings.hy3_base_url or "<unset>",
         settings.search_provider,
     )
     mcp.run(transport="stdio")

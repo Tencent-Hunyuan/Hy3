@@ -53,8 +53,7 @@ uvx --from "git+https://github.com/TPJHtpjh/Hy3-MCP.git@rhinobird2026#subdirecto
 ```bash
 git clone -b rhinobird2026 https://github.com/TPJHtpjh/Hy3-MCP.git
 cd Hy3-MCP/mcp-server/hy3-research-mcp
-pip install .            # or: uv pip install .
-# PDF support:  pip install ".[pdf]"
+pip install .            # or: uv pip install .   (PDF support is included)
 hy3-research-mcp         # starts in stdio mode
 ```
 
@@ -109,6 +108,47 @@ Copy [examples/cursor.mcp.json](./examples/cursor.mcp.json) to `.cursor/mcp.json
 ### Cline
 
 Merge [examples/cline_settings.json](./examples/cline_settings.json) into Cline's `cline_mcp_settings.json` (open via Cline → MCP Servers → Configure).
+
+### Secrets from `.env` (recommended — keep keys out of the config file)
+
+The server loads secrets from a `.env` file automatically, so you never put API
+keys inside the MCP client config. Resolution order (first hit wins; existing
+process env is never overridden):
+
+1. explicit path in `HY3_ENV_FILE`
+2. a `.env` in the current/launch directory, walking upward
+3. `~/.config/hy3-research-mcp/.env` and `~/.hy3-research-mcp.env` (your home dir)
+
+Copy the template and fill in your values:
+
+```bash
+cp .env.example .env   # then edit .env: HY3_BASE_URL, HY3_API_KEY, HY3_MODEL, SEARCH_API_KEY
+```
+
+A minimal client config then needs **no `env` block at all**:
+
+```json
+{
+  "mcpServers": {
+    "hy3-research": { "command": "hy3-research-mcp", "args": [] }
+  }
+}
+```
+
+Place this as:
+- **WorkBuddy** — `.mcp.json` (project root) or merge into `~/.workbuddy/mcp.json`
+- **Trae** — `mcp.json` (project root) or `~/.trae/mcp.json`
+
+Make sure the `hy3-research-mcp` command is on PATH by installing the package
+first: `pip install .` (or `pip install dist/hy3_research_mcp-0.1.0-py3-none-any.whl`).
+
+> The server **starts and lists tools even before credentials are set** — it
+> validates lazily, so each Hy3-backed tool returns a clear "not configured"
+> message only when you actually call it. This keeps client connection tests green.
+
+> Prebuilt files are already provided: `mcp.json` (portable, secret-free) and
+> `.env.example` (template). Ready-to-use `.workbuddy/mcp.json` and `.trae/mcp.json`
+> are also included in this repo.
 
 ## Quick verification without a client
 
@@ -167,7 +207,7 @@ python scripts/validate_clients.py
 
 ## Security notes
 
-- No API key is hardcoded anywhere; everything comes from environment variables injected by the MCP client.
+- No API key is hardcoded anywhere; secrets come from a local `.env` (or the client's environment), never from the MCP config file.
 - All logs go to stderr — stdout is reserved for MCP JSON-RPC framing.
 - `analyze_document` / `review_code` only read files explicitly passed by the client; nothing is written to disk.
 

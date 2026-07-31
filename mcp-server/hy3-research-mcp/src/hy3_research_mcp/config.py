@@ -1,7 +1,8 @@
 """Configuration loaded from environment variables.
 
-No API key is ever hardcoded. All secrets come from the environment,
-typically injected by the MCP client config (mcp.json "env" block).
+No API key is ever hardcoded. All secrets come from the environment, normally
+loaded from a local `.env` file by server.py (see its dotenv resolution order).
+The MCP client config (mcp.json) does NOT need to embed secrets.
 """
 
 from __future__ import annotations
