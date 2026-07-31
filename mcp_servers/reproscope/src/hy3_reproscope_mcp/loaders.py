@@ -204,7 +204,19 @@ def load_sources(
             content_hash=content_hash,
             excerpt=excerpt,
         )
-        prompt_injection_signals = detect_prompt_injection(text)
+        # Detect against both the complete raw UTF-8 input and the derived
+        # prompt text. Structured CSV summaries intentionally cap sample rows,
+        # so checking only ``text`` could miss an instruction-like value in a
+        # later raw row when reject mode is enabled.
+        raw_security_text = _decode_security_text(raw_content)
+        prompt_injection_signals = tuple(
+            dict.fromkeys(
+                [
+                    *detect_prompt_injection(raw_security_text),
+                    *detect_prompt_injection(text),
+                ]
+            )
+        )
         if prompt_injection_signals and injection_policy == "reject":
             signal_text = ", ".join(prompt_injection_signals)
             raise ParseError(
@@ -421,6 +433,18 @@ def _decode_text(path: Path, content: bytes) -> str:
             f"Could not decode file as UTF-8: {path.name}",
             hint="Convert the file to UTF-8 before loading it.",
         ) from exc
+
+
+def _decode_security_text(content: bytes) -> str:
+    """Decode raw input for safety scanning without changing loader semantics."""
+
+    try:
+        return content.decode("utf-8")
+    except UnicodeDecodeError:
+        # The normal loader reports a parse error for non-UTF-8 text. This
+        # helper is deliberately non-raising so binary/PDF bytes never turn a
+        # safety check into a second, misleading parse failure.
+        return ""
 
 
 def _extract_yaml(

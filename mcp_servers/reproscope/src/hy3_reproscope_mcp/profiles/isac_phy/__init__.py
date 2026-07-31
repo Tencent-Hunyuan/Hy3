@@ -1,5 +1,6 @@
 from .activation import resolve_profile_activation
 from .calibration import (
+    ISACAnnotationProtocol,
     ISACAssertionMetrics,
     ISACCalibrationCase,
     ISACCalibrationMetrics,
@@ -24,6 +25,7 @@ from .detector import detect_isac_profile
 __all__ = [
     "ISAC_DEFAULT_ACTIVATION_THRESHOLD",
     "ISAC_PROFILE_VERSION",
+    "ISACAnnotationProtocol",
     "ISACAssertionMetrics",
     "ISACCalibrationCase",
     "ISACCalibrationMetrics",

@@ -7,6 +7,8 @@ the generic reliability score, or the profile activation threshold.
 
 from __future__ import annotations
 
+import hashlib
+import json
 from collections.abc import Mapping, Sequence
 from enum import StrEnum
 from typing import Literal
@@ -38,6 +40,52 @@ class ISACCitation(BaseModel):
     locator: str = Field(min_length=1, max_length=200)
 
 
+class ISACAnnotationProtocol(BaseModel):
+    """De-identified provenance required for a human-labelled benchmark.
+
+    The protocol is metadata supplied by the annotation team; it is not proof
+    that the labels are correct.  The strict loader checks the metadata and
+    source manifest before permitting calibration/held-out evaluation.
+    """
+
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+    dataset_id: str = Field(min_length=1)
+    annotation_schema_version: str = Field(min_length=1)
+    minimum_independent_annotators: int = Field(ge=2)
+    annotator_ids: list[str] = Field(min_length=2)
+    adjudicator_id: str = Field(min_length=1)
+    adjudication_record_id: str = Field(min_length=1)
+    adjudication_required: Literal[True] = True
+    adjudication_completed: Literal[True] = True
+    split_frozen: Literal[True] = True
+    source_material_policy: str = Field(min_length=1)
+    split_policy: str = Field(min_length=1)
+    # A keyed, de-identified manifest.  Values are SHA-256 digests of the
+    # source bundles; no local path, URL, or author identity is retained.
+    source_manifest: dict[str, str] = Field(min_length=1)
+    agreement_metric: str = Field(min_length=1)
+    agreement_value: float = Field(ge=-1, le=1)
+    agreement_case_count: int = Field(ge=1)
+
+    @model_validator(mode="after")
+    def validate_protocol(self) -> ISACAnnotationProtocol:
+        if len(set(self.annotator_ids)) != len(self.annotator_ids):
+            raise ValueError("annotation_protocol.annotator_ids must be unique")
+        if any(not value.strip() for value in self.annotator_ids):
+            raise ValueError("annotation_protocol.annotator_ids must not contain blank IDs")
+        if self.minimum_independent_annotators > len(self.annotator_ids):
+            raise ValueError("annotation_protocol.minimum_independent_annotators exceeds the number of annotator_ids")
+        for case_id, digest in self.source_manifest.items():
+            if not case_id.strip():
+                raise ValueError("annotation_protocol.source_manifest contains a blank case ID")
+            if not _is_sha256(digest):
+                raise ValueError(f"annotation_protocol.source_manifest has an invalid SHA-256 for {case_id!r}")
+        if "deident" not in self.source_material_policy.casefold():
+            raise ValueError("annotation_protocol.source_material_policy must identify de-identified source material")
+        return self
+
+
 class ISACEvidenceCard(BaseModel):
     """Human-provided ground truth for one bounded ISAC case."""
 
@@ -51,7 +99,7 @@ class ISACEvidenceCard(BaseModel):
     group_id: str | None = Field(default=None, min_length=1)
     # Optional SHA-256 of the de-identified source bundle.  It provides a second
     # leakage guard when a paper has multiple case IDs or aliases.
-    content_hash: str | None = Field(default=None, min_length=64, max_length=64)
+    content_hash: str | None = Field(default=None, min_length=64, max_length=64, pattern=r"^[0-9a-f]{64}$")
     expected_isac: bool
     expected_risk_rule_ids: list[str] = Field(default_factory=list)
     expected_citations: list[ISACCitation] = Field(default_factory=list)
@@ -121,6 +169,9 @@ class ISACCalibrationCase(BaseModel):
     def validate_case_ids(self) -> ISACCalibrationCase:
         if any(prediction.case_id != self.label.case_id for prediction in self.predictions):
             raise ValueError("all prediction case_id values must match the Evidence Card")
+        run_ids = [prediction.run_id for prediction in self.predictions if prediction.run_id is not None]
+        if len(run_ids) != len(set(run_ids)):
+            raise ValueError("predictions must not contain duplicate run_id values")
         return self
 
 
@@ -238,6 +289,10 @@ class ISACCalibrationReport(BaseModel):
     overall: ISACCalibrationMetrics
     by_split: dict[str, ISACCalibrationMetrics] = Field(default_factory=dict)
     threshold_selection: ISACThresholdSelection | None = None
+    # Stable digests make it possible to compare a report with a later rerun
+    # without archiving the de-identified labels in the public repository.
+    label_fingerprint: str | None = Field(default=None, min_length=64, max_length=64)
+    prediction_fingerprint: str | None = Field(default=None, min_length=64, max_length=64)
     warnings: list[str] = Field(default_factory=list)
 
 
@@ -330,6 +385,8 @@ def evaluate_isac_calibration(
         annotation_sources=sorted({case.label.annotation_source for case in cases}),
         overall=overall,
         by_split=by_split,
+        label_fingerprint=_cases_fingerprint(cases, include_predictions=False),
+        prediction_fingerprint=_cases_fingerprint(cases, include_predictions=True),
         warnings=warnings,
     )
 
@@ -494,6 +551,28 @@ def _metrics(cases: Sequence[ISACCalibrationCase]) -> ISACCalibrationMetrics:
 
 def _ratio(numerator: int, denominator: int) -> float | None:
     return round(numerator / denominator, 6) if denominator else None
+
+
+def _cases_fingerprint(
+    cases: Sequence[ISACCalibrationCase],
+    *,
+    include_predictions: bool,
+) -> str:
+    """Return a deterministic digest for the evaluated labels/predictions.
+
+    Sorting by case ID keeps the digest independent of JSON list ordering.  A
+    label-only digest allows a held-out result to be compared across threshold
+    runs while the prediction digest changes whenever a prediction changes.
+    """
+
+    normalized: list[dict[str, object]] = []
+    for case in sorted(cases, key=lambda item: item.label.case_id):
+        item: dict[str, object] = {"label": case.label.model_dump(mode="json")}
+        if include_predictions:
+            item["predictions"] = [prediction.model_dump(mode="json") for prediction in case.predictions]
+        normalized.append(item)
+    encoded = json.dumps(normalized, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
 
 
 def _f1(true_positive: int, predicted_total: int, expected_total: int) -> float | None:
@@ -761,21 +840,35 @@ def _validate_human_annotation_protocol(
     protocol = payload.get("annotation_protocol")
     if not isinstance(protocol, Mapping):
         raise ValueError("human annotation fixture requires annotation_protocol provenance metadata")
-    minimum_annotators = protocol.get("minimum_independent_annotators")
-    if not isinstance(minimum_annotators, int) or minimum_annotators < 2:
-        raise ValueError("annotation_protocol.minimum_independent_annotators must be at least 2")
-    if protocol.get("adjudication_required") is not True or protocol.get("adjudication_completed") is not True:
-        raise ValueError("annotation_protocol must record completed independent-review adjudication")
-    if protocol.get("split_frozen") is not True:
-        raise ValueError("annotation_protocol.split_frozen must be true before held_out evaluation")
-    source_policy = protocol.get("source_material_policy")
-    if not isinstance(source_policy, str) or "deident" not in source_policy.casefold():
-        raise ValueError("annotation_protocol.source_material_policy must identify de-identified source material")
+    try:
+        validated = ISACAnnotationProtocol.model_validate(protocol)
+    except ValueError as exc:
+        # Keep the public error actionable while preserving Pydantic's field
+        # details for callers that need to repair an external annotation file.
+        raise ValueError(f"invalid annotation_protocol: {exc}") from exc
+
+    case_ids = {case.label.case_id for case in cases}
+    manifest_ids = set(validated.source_manifest)
+    if manifest_ids != case_ids:
+        missing = sorted(case_ids - manifest_ids)
+        extra = sorted(manifest_ids - case_ids)
+        details: list[str] = []
+        if missing:
+            details.append("missing case IDs: " + ", ".join(missing))
+        if extra:
+            details.append("unknown case IDs: " + ", ".join(extra))
+        raise ValueError("annotation_protocol.source_manifest does not match cases (" + "; ".join(details) + ")")
+
     missing_hashes = [case.label.case_id for case in cases if case.label.content_hash is None]
     if missing_hashes:
         raise ValueError(
             "human benchmark cases require content_hash for every source bundle: " + ", ".join(missing_hashes)
         )
+    mismatches = [
+        case.label.case_id for case in cases if case.label.content_hash != validated.source_manifest[case.label.case_id]
+    ]
+    if mismatches:
+        raise ValueError("annotation_protocol.source_manifest hash mismatch for case(s): " + ", ".join(mismatches))
 
 
 def _append_unique_string(values: list[str], value: str) -> None:

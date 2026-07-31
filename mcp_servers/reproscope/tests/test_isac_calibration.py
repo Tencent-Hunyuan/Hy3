@@ -8,6 +8,7 @@ from pydantic import ValidationError
 
 from hy3_reproscope_mcp.models import ExtractClaimsResult
 from hy3_reproscope_mcp.profiles.isac_phy import (
+    ISACAnnotationProtocol,
     ISACCalibrationCase,
     ISACCaseSplit,
     ISACEvidenceCard,
@@ -46,6 +47,8 @@ def test_synthetic_calibration_fixture_reports_descriptive_metrics() -> None:
     assert report.overall.correct_abstention_rate == 1
     assert report.overall.inter_run_stability == 1
     assert report.overall.stability_case_count == 2
+    assert len(report.label_fingerprint or "") == 64
+    assert len(report.prediction_fingerprint or "") == 64
     assert not any("not assessed" in warning for warning in report.warnings)
 
 
@@ -273,6 +276,19 @@ def test_threshold_selection_uses_calibration_only_and_can_be_frozen_for_held_ou
     assert report.by_split[ISACCaseSplit.HELD_OUT.value].activation.false_positive == 1
 
 
+def test_report_label_fingerprint_survives_frozen_threshold_application() -> None:
+    cases = [
+        _threshold_case("cal-pos", ISACCaseSplit.CALIBRATION, True, 0.70),
+        _threshold_case("cal-neg", ISACCaseSplit.CALIBRATION, False, 0.20),
+        _threshold_case("held-pos", ISACCaseSplit.HELD_OUT, True, 0.90),
+    ]
+    before = evaluate_isac_calibration(cases)
+    frozen = apply_activation_threshold(cases, 0.5)
+    after = evaluate_isac_calibration(frozen)
+    assert before.label_fingerprint == after.label_fingerprint
+    assert before.prediction_fingerprint != after.prediction_fingerprint
+
+
 def test_threshold_selection_requires_confidence_for_every_calibration_case() -> None:
     cases = [
         _threshold_case("cal-pos", ISACCaseSplit.CALIBRATION, True, 0.70),
@@ -371,3 +387,96 @@ def test_strict_expert_loader_requires_review_protocol_and_source_hashes() -> No
     }
     with pytest.raises(ValueError, match="annotation_protocol"):
         load_expert_calibration_cases(payload, require_provenance=True)
+
+
+def _strict_expert_payload() -> dict[str, object]:
+    cal_hash = "a" * 64
+    held_hash = "b" * 64
+    return {
+        "profile_version": "1.0.0",
+        "annotation_policy": "expert",
+        "annotation_protocol": {
+            "dataset_id": "isac-human-v1",
+            "annotation_schema_version": "isac-evidence-card-v1",
+            "minimum_independent_annotators": 2,
+            "annotator_ids": ["annotator-a", "annotator-b"],
+            "adjudicator_id": "adjudicator-c",
+            "adjudication_record_id": "adj-001",
+            "adjudication_required": True,
+            "adjudication_completed": True,
+            "split_frozen": True,
+            "source_material_policy": "deidentified_full_text_with_page_or_line_locators",
+            "split_policy": "grouped_by_source_before_calibration_and_held_out_freeze",
+            "source_manifest": {"expert-cal": cal_hash, "expert-held": held_hash},
+            "agreement_metric": "cohen_kappa",
+            "agreement_value": 0.82,
+            "agreement_case_count": 2,
+        },
+        "cases": [
+            {
+                "label": {
+                    "case_id": "expert-cal",
+                    "split": "calibration",
+                    "group_id": "paper-cal",
+                    "content_hash": cal_hash,
+                    "expected_isac": True,
+                    "annotation_source": "expert",
+                },
+                "predictions": [{"case_id": "expert-cal", "detected": True, "run_id": "run-cal"}],
+            },
+            {
+                "label": {
+                    "case_id": "expert-held",
+                    "split": "held_out",
+                    "group_id": "paper-held",
+                    "content_hash": held_hash,
+                    "expected_isac": False,
+                    "annotation_source": "expert",
+                },
+                "predictions": [{"case_id": "expert-held", "detected": False, "run_id": "run-held"}],
+            },
+        ],
+    }
+
+
+def test_strict_expert_loader_accepts_complete_deidentified_protocol() -> None:
+    payload = _strict_expert_payload()
+    assert len(load_expert_calibration_cases(payload, require_provenance=True)) == 2
+
+
+def test_strict_expert_loader_rejects_source_manifest_mismatch() -> None:
+    payload = _strict_expert_payload()
+    protocol = payload["annotation_protocol"]
+    assert isinstance(protocol, dict)
+    protocol["source_manifest"]["expert-held"] = "c" * 64
+    with pytest.raises(ValueError, match="source_manifest hash mismatch"):
+        load_expert_calibration_cases(payload, require_provenance=True)
+
+
+def test_annotation_protocol_rejects_duplicate_annotator_ids() -> None:
+    with pytest.raises(ValidationError, match="annotator_ids must be unique"):
+        ISACAnnotationProtocol(
+            dataset_id="dataset",
+            annotation_schema_version="v1",
+            minimum_independent_annotators=2,
+            annotator_ids=["same", "same"],
+            adjudicator_id="adj",
+            adjudication_record_id="record",
+            source_material_policy="deidentified source",
+            split_policy="grouped",
+            source_manifest={"case": "a" * 64},
+            agreement_metric="cohen_kappa",
+            agreement_value=0.8,
+            agreement_case_count=1,
+        )
+
+
+def test_calibration_case_rejects_duplicate_prediction_run_ids() -> None:
+    with pytest.raises(ValidationError, match="duplicate run_id"):
+        ISACCalibrationCase(
+            label=ISACEvidenceCard(case_id="duplicate-run", split="calibration", expected_isac=True),
+            predictions=[
+                ISACPrediction(case_id="duplicate-run", detected=True, run_id="run-1"),
+                ISACPrediction(case_id="duplicate-run", detected=True, run_id="run-1"),
+            ],
+        )

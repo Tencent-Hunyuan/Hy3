@@ -11,6 +11,11 @@ from pathlib import Path
 from time import perf_counter
 from typing import Any
 
+try:
+    from scripts.live_validation_security import enforce_live_summary_security
+except ModuleNotFoundError:  # Direct ``python scripts/run_live_validation.py`` invocation.
+    from live_validation_security import enforce_live_summary_security
+
 from hy3_reproscope_mcp import __version__
 from hy3_reproscope_mcp.config import Settings
 from hy3_reproscope_mcp.models import (
@@ -112,7 +117,10 @@ async def _run() -> dict[str, Any]:
             f"source={__version__}, distribution={distribution_version}. Reinstall the package before live validation."
         )
 
-    settings = Settings()
+    # Live validation is an explicit publication path. Reject instruction-like
+    # evidence rather than sending it to Hy3 and rely on the summary gate below
+    # to enforce the no-execution/no-secret contract.
+    settings = Settings(REPROSCOPE_PROMPT_INJECTION_POLICY="reject")
     settings.require_api_key()
     project_root = Path(__file__).resolve().parents[1]
     paper_path = project_root / "examples" / "sample_paper.md"
@@ -241,7 +249,7 @@ def _build_summary(
 
 
 def _summarize_existing() -> dict[str, Any]:
-    settings = Settings()
+    settings = Settings(REPROSCOPE_PROMPT_INJECTION_POLICY="reject")
     workspace = Workspace(settings)
     claims = _load_latest_result(
         workspace,
@@ -295,6 +303,7 @@ def main() -> None:
     )
     args = parser.parse_args()
     result = _summarize_existing() if args.summarize_existing else asyncio.run(_run())
+    enforce_live_summary_security(result)
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 

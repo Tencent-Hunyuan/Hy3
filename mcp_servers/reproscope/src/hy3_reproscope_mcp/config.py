@@ -69,7 +69,10 @@ class Settings(BaseSettings):
         validation_alias="REPROSCOPE_MAX_TOTAL_CHARS",
     )
     reproscope_prompt_injection_policy: Literal["warn", "reject"] = Field(
-        default="warn",
+        # Evidence is untrusted by default.  A caller may explicitly opt into
+        # ``warn`` after manual review, but normal MCP and live-validation
+        # paths must fail closed before any source reaches Hy3.
+        default="reject",
         validation_alias="REPROSCOPE_PROMPT_INJECTION_POLICY",
     )
     reproscope_log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = Field(

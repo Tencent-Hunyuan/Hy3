@@ -115,6 +115,7 @@ def register_resources(server: FastMCP[Any], settings: Settings) -> None:
                 "artifact_writes": True,
                 "code_execution": False,
                 "third_party_execution": "default_deny_preflight_only",
+                "controlled_execution_api": "external_os_sandbox_required",
             },
             ensure_ascii=False,
             sort_keys=True,

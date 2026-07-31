@@ -10,6 +10,11 @@ from importlib.metadata import version
 from pathlib import Path
 from typing import Any
 
+try:
+    from scripts.live_validation_security import enforce_live_summary_security
+except ModuleNotFoundError:  # Direct ``python scripts/run_live_isac_validation.py`` invocation.
+    from live_validation_security import enforce_live_summary_security
+
 from hy3_reproscope_mcp import __version__
 from hy3_reproscope_mcp.config import Settings
 from hy3_reproscope_mcp.models import DomainProfileMode, ProfileRequestSource, RunManifest
@@ -79,7 +84,7 @@ async def _run() -> dict[str, Any]:
             f"source={__version__}, distribution={distribution_version}. Reinstall the package before live validation."
         )
 
-    settings = Settings()
+    settings = Settings(REPROSCOPE_PROMPT_INJECTION_POLICY="reject")
     settings.require_api_key()
     project_root = Path(__file__).resolve().parents[1]
     isac_path = project_root / "examples" / "sample_isac_paper.md"
@@ -135,7 +140,9 @@ async def _run() -> dict[str, Any]:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.parse_args()
-    print(json.dumps(asyncio.run(_run()), ensure_ascii=False, indent=2))
+    result = asyncio.run(_run())
+    enforce_live_summary_security(result)
+    print(json.dumps(result, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":

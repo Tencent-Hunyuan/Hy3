@@ -11,6 +11,11 @@ from pathlib import Path
 from time import perf_counter
 from typing import Any
 
+try:
+    from scripts.live_validation_security import enforce_live_summary_security
+except ModuleNotFoundError:  # Direct ``python scripts/run_live_transfer_validation.py`` invocation.
+    from live_validation_security import enforce_live_summary_security
+
 from hy3_reproscope_mcp import __version__
 from hy3_reproscope_mcp.config import Settings
 from hy3_reproscope_mcp.models import RunManifest
@@ -53,7 +58,7 @@ def _read_run_manifest(workspace: Workspace, run_id: str) -> tuple[RunManifest, 
 
 def _tool_summary(workspace: Workspace, result: Any) -> dict[str, Any]:
     manifest, manifest_reference = _read_run_manifest(workspace, result.run_id)
-    return {
+    summary = {
         "run_id": result.run_id,
         "warnings": sorted({warning.code for warning in result.warnings}),
         "artifacts": _artifact_summary([*manifest.artifacts, manifest_reference]),
@@ -64,6 +69,15 @@ def _tool_summary(workspace: Workspace, result: Any) -> dict[str, Any]:
             "error_code": manifest.error_code,
         },
     }
+    if hasattr(result, "execution_preflight"):
+        preflight = result.execution_preflight.model_dump(mode="json")
+        # The absolute repository root is useful inside the server artifact,
+        # but must not be copied into credential-free client/live evidence.
+        preflight["allowed_root_configured"] = bool(preflight.pop("allowed_root", None))
+        summary["execution_preflight"] = preflight
+    if hasattr(result, "executed_repository_code"):
+        summary["executed_repository_code"] = result.executed_repository_code
+    return summary
 
 
 async def _run() -> dict[str, Any]:
@@ -76,7 +90,7 @@ async def _run() -> dict[str, Any]:
             f"source={__version__}, distribution={distribution_version}. Reinstall the package before live validation."
         )
 
-    settings = Settings()
+    settings = Settings(REPROSCOPE_PROMPT_INJECTION_POLICY="reject")
     settings.require_api_key()
     project_root = Path(__file__).resolve().parents[1]
     solution_path = project_root / "examples" / "sample_solution.md"
@@ -151,7 +165,9 @@ async def _run() -> dict[str, Any]:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.parse_args()
-    print(json.dumps(asyncio.run(_run()), ensure_ascii=False, indent=2))
+    result = asyncio.run(_run())
+    enforce_live_summary_security(result)
+    print(json.dumps(result, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":
