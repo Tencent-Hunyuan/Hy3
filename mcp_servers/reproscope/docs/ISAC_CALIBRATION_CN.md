@@ -10,6 +10,7 @@
 - `split`：`development`、`calibration`、`held_out`、`negative` 或 `demo`；
 - `expected_isac`：人工或合成材料是否应当被识别为 ISAC；
 - `expected_risk_rule_ids`：该案例应命中的风险规则 ID 集合；
+- `expected_citations` 与 `expected_unsupported_assertion_ids`：引用正确性和应拒答断言的显式标签；
 - `annotation_source`：`expert`、`reviewed` 或 `synthetic`；
 - `predictions`：同一案例的一次或多次已记录预测，用于主预测指标和 inter-run stability。
 
@@ -22,6 +23,8 @@
 - 激活 precision、recall、F1、TP/FP/TN/FN；
 - false activation rate；
 - 风险规则集合的 precision、recall、F1；
+- 引用集合的 precision、recall、F1，以及 unsupported assertion rate；
+- 针对显式 unsupported 标签的 correct abstention rate（CAR）；
 - 预期拒答案例的 correct abstention rate；
 - 有多次预测的案例的 inter-run stability；
 - 各 split 的同类指标和缺失 split 警告。
