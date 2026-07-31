@@ -166,6 +166,7 @@
       "claim_main"
     ],
     "minimum_claim_citations": 1,
+    "claim_relation_coverage": 1.0,
     "metric": {
       "name": "accuracy",
       "status": "computed",
@@ -191,6 +192,7 @@
     "report_sections": [
       "## Executive summary",
       "## Reproduction comparison",
+      "### Claim relationship coverage",
       "## Claim-Evidence-Result graph",
       "### Upstream artifact inventory",
       "### Direct parent lineage"

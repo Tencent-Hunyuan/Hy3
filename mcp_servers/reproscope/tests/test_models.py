@@ -4,9 +4,11 @@ import pytest
 from pydantic import ValidationError
 
 from hy3_reproscope_mcp.models import (
+    ClaimRelationDiagnostics,
     EvidenceItem,
     EvidenceKind,
     MetricComparison,
+    MetricDataQuality,
     ReliabilityScoreResult,
     SourceReference,
     SourceType,
@@ -107,3 +109,67 @@ def test_strict_models_reject_non_finite_values() -> None:
             severity="unknown",
             conclusion="The value is invalid.",
         )
+
+
+@pytest.mark.parametrize(
+    "override",
+    [
+        {"total_count": 5},
+        {"valid_ratio": 0.4},
+    ],
+)
+def test_metric_data_quality_rejects_inconsistent_partition(override) -> None:
+    payload = {
+        "total_count": 4,
+        "valid_numeric_count": 2,
+        "missing_count": 1,
+        "non_numeric_count": 1,
+        "non_finite_count": 0,
+        "valid_ratio": 0.5,
+        **override,
+    }
+
+    with pytest.raises(ValidationError):
+        MetricDataQuality.model_validate(payload)
+
+
+def test_claim_relation_diagnostics_accepts_consistent_partition() -> None:
+    diagnostics = ClaimRelationDiagnostics(
+        total_claim_count=4,
+        assessed_claim_count=3,
+        fully_supported_count=1,
+        partially_supported_count=1,
+        contradicted_count=1,
+        unassessed_claim_count=1,
+        claim_relation_coverage=0.75,
+        unassessed_claim_ids=["claim_2"],
+    )
+
+    assert diagnostics.claim_relation_coverage == pytest.approx(0.75)
+
+
+@pytest.mark.parametrize(
+    "override",
+    [
+        {"assessed_claim_count": 2},
+        {"total_claim_count": 5},
+        {"unassessed_claim_count": 2},
+        {"claim_relation_coverage": 0.5},
+        {"unassessed_claim_ids": ["claim_2", "claim_2"], "unassessed_claim_count": 2, "total_claim_count": 5},
+    ],
+)
+def test_claim_relation_diagnostics_rejects_inconsistent_partition(override) -> None:
+    payload = {
+        "total_claim_count": 4,
+        "assessed_claim_count": 3,
+        "fully_supported_count": 1,
+        "partially_supported_count": 1,
+        "contradicted_count": 1,
+        "unassessed_claim_count": 1,
+        "claim_relation_coverage": 0.75,
+        "unassessed_claim_ids": ["claim_2"],
+        **override,
+    }
+
+    with pytest.raises(ValidationError):
+        ClaimRelationDiagnostics.model_validate(payload)

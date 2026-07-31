@@ -10,8 +10,10 @@ from hy3_reproscope_mcp.models import (
     CompareReproductionResult,
     EvidenceGraphEdge,
     ExtractClaimsResult,
+    MetricComparisonStatus,
     ReliabilityScoreResult,
 )
+from hy3_reproscope_mcp.renderer import render_markdown_report
 from hy3_reproscope_mcp.server import AppContext
 from hy3_reproscope_mcp.tools import build_evidence_graph, render_report
 from hy3_reproscope_mcp.workspace import Workspace, parent_artifact_reference
@@ -51,7 +53,7 @@ def _analysis_results() -> tuple[ExtractClaimsResult, CompareReproductionResult,
     claims = ExtractClaimsResult.model_validate(
         {
             "run_id": "claims_test",
-            "summary": "Two claims were extracted.",
+            "summary": "Three claims were extracted.",
             "sources": [paper_source],
             "core_claims": [
                 {
@@ -61,6 +63,13 @@ def _analysis_results() -> tuple[ExtractClaimsResult, CompareReproductionResult,
                     "reported_value": "0.91",
                     "citations": [paper_citation],
                     "reproducibility_impact": "Primary result.",
+                },
+                {
+                    "claim_id": "claim_partial",
+                    "claim_type": "ablation",
+                    "statement": "The ablation direction and full magnitude are reproduced.",
+                    "citations": [paper_citation],
+                    "reproducibility_impact": "Ablation magnitude claim.",
                 },
                 {
                     "claim_id": "claim_contradicted",
@@ -99,6 +108,7 @@ def _analysis_results() -> tuple[ExtractClaimsResult, CompareReproductionResult,
             "claims_run_id": "claims_test",
             "summary": "The reproduced result is lower.",
             "sources": [paper_source, reproduction_source],
+            "group_by": ["dataset"],
             "metric_comparisons": [
                 {
                     "metric": "accuracy",
@@ -108,6 +118,14 @@ def _analysis_results() -> tuple[ExtractClaimsResult, CompareReproductionResult,
                     "reproduced_value": 0.87,
                     "reproduced_stddev": 0.0,
                     "sample_count": 1,
+                    "data_quality": {
+                        "total_count": 3,
+                        "valid_numeric_count": 1,
+                        "missing_count": 1,
+                        "non_numeric_count": 1,
+                        "non_finite_count": 0,
+                        "valid_ratio": 0.333333,
+                    },
                     "absolute_delta": -0.04,
                     "relative_delta_percent": -4.3956,
                     "computation_status": "computed",
@@ -116,7 +134,79 @@ def _analysis_results() -> tuple[ExtractClaimsResult, CompareReproductionResult,
                     "citations": [paper_citation, reproduction_citation],
                 }
             ],
+            "group_metric_comparisons": [
+                {
+                    "group": {"dataset": "Dataset-A"},
+                    "metric": "accuracy",
+                    "reproduction_source_id": "repro_1",
+                    "reproduction_column": "accuracy",
+                    "paper_value": 0.91,
+                    "normalized_paper_value": 0.91,
+                    "reproduced_value": 0.86,
+                    "reproduced_stddev": 0.01,
+                    "sample_count": 2,
+                    "data_quality": {
+                        "total_count": 2,
+                        "valid_numeric_count": 2,
+                        "missing_count": 0,
+                        "non_numeric_count": 0,
+                        "non_finite_count": 0,
+                        "valid_ratio": 1,
+                    },
+                    "absolute_delta": -0.05,
+                    "relative_delta_percent": -5.4945,
+                    "computation_status": "computed",
+                    "severity": "critical",
+                    "conclusion": "Dataset-A is below the reported value.",
+                },
+                {
+                    "group": {"dataset": "Dataset-B"},
+                    "metric": "accuracy",
+                    "reproduction_source_id": "repro_1",
+                    "reproduction_column": "accuracy",
+                    "paper_value": 0.91,
+                    "normalized_paper_value": 0.91,
+                    "reproduced_value": 0.82,
+                    "reproduced_stddev": 0.02,
+                    "sample_count": 2,
+                    "data_quality": {
+                        "total_count": 3,
+                        "valid_numeric_count": 2,
+                        "missing_count": 1,
+                        "non_numeric_count": 0,
+                        "non_finite_count": 0,
+                        "valid_ratio": 0.666667,
+                    },
+                    "absolute_delta": -0.09,
+                    "relative_delta_percent": -9.8901,
+                    "computation_status": "computed",
+                    "severity": "critical",
+                    "conclusion": "Dataset-B is further below the reported value.",
+                },
+            ],
+            "group_stability_summaries": [
+                {
+                    "metric": "accuracy",
+                    "reproduction_source_id": "repro_1",
+                    "reproduction_column": "accuracy",
+                    "group_by": ["dataset"],
+                    "group_count": 2,
+                    "group_mean": 0.84,
+                    "group_mean_stddev": 0.028284,
+                    "minimum_group": {"dataset": "Dataset-B"},
+                    "minimum_value": 0.82,
+                    "maximum_group": {"dataset": "Dataset-A"},
+                    "maximum_value": 0.86,
+                    "value_range": 0.04,
+                    "normalized_paper_value": 0.91,
+                    "normalized_scale": "fraction",
+                    "range_percent_of_reported": 4.3956,
+                    "max_absolute_paper_delta": 0.09,
+                    "max_delta_group": {"dataset": "Dataset-B"},
+                }
+            ],
             "supported_claim_ids": ["claim_supported"],
+            "partially_supported_claim_ids": ["claim_partial"],
             "contradicted_claim_ids": ["claim_contradicted"],
             "conclusion_stability": "The direction is supported but the magnitude is weakened.",
         }
@@ -156,15 +246,29 @@ def test_build_graph_connects_claims_and_deterministic_results() -> None:
     assert graph.graph_validated is True
     assert graph.source_run_ids == ["claims_test", "compare_test", "score_test"]
     assert graph.metrics.claim_evidence_coverage == 1
-    assert graph.metrics.contradiction_ratio == 0.5
-    assert graph.metrics.reproduction_support_ratio == 0.5
+    assert graph.metrics.claim_source_coverage == 1
+    assert graph.metrics.reproduction_assessment_coverage == 1
+    assert graph.metrics.contradiction_ratio == pytest.approx(0.3333)
+    assert graph.metrics.reproduction_support_ratio == pytest.approx(0.3333)
+    assert graph.metrics.reproduction_partial_support_ratio == pytest.approx(0.3333)
     assert graph.metrics.experiment_setting_coverage == 0.5
     assert graph.metrics.source_closure_ratio == 1
     assert graph.metrics.orphan_claim_count == 0
     reproduced = next(node for node in graph.nodes if node.node_type.value == "reproduction_result")
+    grouped = next(node for node in graph.nodes if node.node_id.startswith("group-reproduction-result:"))
+    stability = next(node for node in graph.nodes if node.node_id.startswith("assessment:group-stability:"))
     reproduction_run = next(node for node in graph.nodes if node.node_type.value == "reproduction_run")
     assert reproduced.evidence_kind.value == "deterministically_derived"
     assert reproduced.properties["value"] == pytest.approx(0.87)
+    assert reproduced.properties["data_total_count"] == 3
+    assert reproduced.properties["data_valid_numeric_count"] == 1
+    assert reproduced.properties["data_valid_ratio"] == pytest.approx(0.333333)
+    assert grouped.properties["group"] == "dataset=Dataset-A"
+    assert grouped.properties["group_dataset"] == "Dataset-A"
+    assert grouped.properties["value"] == pytest.approx(0.86)
+    assert stability.properties["group_count"] == 2
+    assert stability.properties["value_range"] == pytest.approx(0.04)
+    assert sum(edge.source_node_id == stability.node_id for edge in graph.edges) == 2
     assert reproduction_run.properties["comparison_run_id"] == "compare_test"
     assert any(
         edge.edge_type.value == "derived_from"
@@ -173,6 +277,45 @@ def test_build_graph_connects_claims_and_deterministic_results() -> None:
         for edge in graph.edges
     )
     assert any(edge.edge_type.value == "contradicts" for edge in graph.edges)
+    assert any(edge.edge_type.value == "partially_supports" for edge in graph.edges)
+    markdown = render_markdown_report(
+        title="Grouped reproduction report",
+        claims=claims,
+        comparison=comparison,
+        score=score,
+        graph=graph,
+        artifact_inventory=[],
+    )
+    assert "### Per-group metric comparisons" in markdown
+    assert "### Cross-group stability" in markdown
+    assert "### Metric data quality" in markdown
+    assert "33.33%" in markdown
+    assert "dataset=Dataset-A" in markdown
+
+
+def test_graph_separates_claim_sources_from_reproduction_assessment() -> None:
+    claims, comparison, score = _analysis_results()
+    for claim in claims.core_claims:
+        claim.citations = []
+
+    graph = build_graph(run_id="graph_test", claims=claims, comparison=comparison, score=score)
+
+    assert graph.metrics.claim_source_coverage == 0
+    assert graph.metrics.claim_evidence_coverage == 1
+    assert graph.metrics.reproduction_assessment_coverage == 1
+
+
+def test_graph_does_not_count_text_only_claim_relations_as_reproduction_assessment() -> None:
+    claims, comparison, score = _analysis_results()
+    for metric in comparison.metric_comparisons:
+        metric.computation_status = MetricComparisonStatus.UNMATCHED_REPRODUCTION_METRIC
+    comparison.group_metric_comparisons = []
+
+    graph = build_graph(run_id="graph_test", claims=claims, comparison=comparison, score=score)
+
+    assert graph.metrics.claim_source_coverage == 1
+    assert graph.metrics.claim_evidence_coverage == 1
+    assert graph.metrics.reproduction_assessment_coverage == 0
 
 
 def test_validate_graph_rejects_illegal_edge_endpoints() -> None:
@@ -273,3 +416,5 @@ def test_graph_tool_writes_artifact_and_report_renders_summary(tmp_path) -> None
     assert report.manifest_path.endswith("/report_manifest.json")
     assert "## Claim-Evidence-Result graph" in report_text
     assert "Claim evidence coverage" in report_text
+    assert "Claim source coverage" in report_text
+    assert "Reproduction-assessed claims" in report_text

@@ -44,6 +44,37 @@ def test_zero_paper_value_keeps_relative_delta_and_severity_unknown(tmp_path) ->
     assert any(warning.code == "RELATIVE_DELTA_UNDEFINED" for warning in result.warnings)
 
 
+def test_metric_comparison_discloses_excluded_values(tmp_path) -> None:
+    result_path = tmp_path / "results.csv"
+    result_path.write_text(
+        "run,accuracy\n1,0.8\n2,\n3,not-a-number\n4,Infinity\n5,0.9\n",
+        encoding="utf-8",
+    )
+    bundle = load_sources(
+        [str(result_path)],
+        role="reproduction",
+        settings=Settings(REPROSCOPE_ALLOWED_ROOTS=str(tmp_path)),
+        source_id_prefix="repro",
+    )
+    result = _comparison_result(metric="accuracy", column="accuracy", paper_value=0.9)
+
+    compute_metric_differences(result, bundle)
+
+    quality = result.metric_comparisons[0].data_quality
+    assert quality is not None
+    assert quality.total_count == 5
+    assert quality.valid_numeric_count == 2
+    assert quality.missing_count == 1
+    assert quality.non_numeric_count == 1
+    assert quality.non_finite_count == 1
+    assert quality.valid_ratio == pytest.approx(0.4)
+    warning = next(warning for warning in result.warnings if warning.code == "METRIC_VALUES_EXCLUDED")
+    assert "valid=2/5" in warning.message
+    assert "missing=1" in warning.message
+    assert "non_numeric=1" in warning.message
+    assert "non_finite=1" in warning.message
+
+
 def test_unmatched_metric_does_not_keep_model_proposed_severity(tmp_path) -> None:
     result_path = tmp_path / "results.csv"
     result_path.write_text("accuracy\n0.8\n", encoding="utf-8")

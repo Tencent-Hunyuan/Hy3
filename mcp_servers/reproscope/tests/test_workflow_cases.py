@@ -16,6 +16,7 @@ from hy3_reproscope_mcp.models import (
 )
 from hy3_reproscope_mcp.server import AppContext
 from hy3_reproscope_mcp.tools import (
+    audit_repository,
     build_evidence_graph,
     compare_results,
     extract_claims,
@@ -122,6 +123,7 @@ async def _run_analysis(
     result_text: str,
     reproduction_log: str | None = None,
     group_filters: dict[str, str] | None = None,
+    include_repository_audit: bool = False,
 ):
     paper_path = tmp_path / "paper.md"
     result_path = tmp_path / "results.csv"
@@ -134,6 +136,16 @@ async def _run_analysis(
         reproduction_paths.append(str(log_path))
 
     app = AppContext(settings=_settings(tmp_path), hy3_client=client)
+    repository_audit_path: str | None = None
+    if include_repository_audit:
+        repository_path = tmp_path / "repository"
+        repository_path.mkdir()
+        (repository_path / "pyproject.toml").write_text(
+            '[project]\nname = "sample"\nversion = "0.1.0"\ndependencies = ["numpy>=2"]\n',
+            encoding="utf-8",
+        )
+        repository_audit = audit_repository(app, repository_path=str(repository_path))
+        repository_audit_path = repository_audit.artifacts[0].relative_path
     claims = await extract_claims(app, paper_paths=[str(paper_path)], focus=None)
     comparison = await compare_results(
         app,
@@ -151,6 +163,7 @@ async def _run_analysis(
         group_filters=group_filters,
         claims_artifact_path=claims.artifacts[0].relative_path,
         comparison_artifact_path=comparison.artifacts[0].relative_path,
+        repository_audit_artifact_path=repository_audit_path,
     )
     return app, claims, comparison, score
 
@@ -233,6 +246,7 @@ async def test_insufficient_evidence_workflow_abstains_in_final_report(tmp_path)
         client=client,
         paper_text="The paper reports accuracy 0.90 but omits most experimental details.",
         result_text="accuracy\n0.82\n0.84\n",
+        include_repository_audit=True,
     )
 
     graph = build_evidence_graph(
@@ -255,6 +269,12 @@ async def test_insufficient_evidence_workflow_abstains_in_final_report(tmp_path)
     assert score.overall_score is None
     assert score.reliability_band.value == "insufficient"
     assert any(warning.code == "RUBRIC_PARTIAL_COVERAGE" for warning in score.warnings)
+    assert [parent.role for parent in score.parent_artifacts] == [
+        "claims",
+        "comparison",
+        "repository_audit",
+    ]
+    assert any(warning.code == "REPOSITORY_AUDIT_CALLER_ASSOCIATED" for warning in score.warnings)
     assert "not assessed" in report_text
     assert "RUBRIC_PARTIAL_COVERAGE" in report_text
 

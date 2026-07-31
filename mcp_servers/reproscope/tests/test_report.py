@@ -82,6 +82,7 @@ def test_render_report_reads_validated_artifacts_and_writes_markdown(tmp_path) -
         "compare_results.json",
         {
             "run_id": "compare_test",
+            "claims_run_id": "claims_test",
             "parent_artifacts": [parent_artifact_reference("claims", claims_artifact).model_dump(mode="json")],
             "sources": [_source("paper_1", "a" * 64), _source("repro_1", "b" * 64)],
             "summary": "The reproduced mean is lower.",
@@ -100,6 +101,17 @@ def test_render_report_reads_validated_artifacts_and_writes_markdown(tmp_path) -
                     "citations": [_citation("paper_1"), _citation("repro_1", "L1-L20")],
                 }
             ],
+            "supported_claim_ids": ["claim_1"],
+            "claim_relation_diagnostics": {
+                "total_claim_count": 1,
+                "assessed_claim_count": 1,
+                "fully_supported_count": 1,
+                "partially_supported_count": 0,
+                "contradicted_count": 0,
+                "unassessed_claim_count": 0,
+                "claim_relation_coverage": 1.0,
+                "unassessed_claim_ids": [],
+            },
             "conclusion_stability": "The conclusion is weakened.",
             "unresolved_questions": ["Would the gap persist across all five seeds?"],
         },
@@ -179,6 +191,9 @@ def test_render_report_reads_validated_artifacts_and_writes_markdown(tmp_path) -
     assert f"`{claims_artifact.payload_hash}`" in report
     assert "### Direct parent lineage" in report
     assert comparison_artifact.relative_path in report
+    assert "### Claim relationship coverage" in report
+    assert "| 1 | 1 | 0 | 0 | 0 | 100% |" in report
+    assert "does not modify the reliability score" in report
 
 
 def test_render_report_rejects_mismatched_source_lineage(tmp_path) -> None:

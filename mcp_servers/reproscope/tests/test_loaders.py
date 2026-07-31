@@ -125,6 +125,49 @@ def test_structured_loader_ignores_non_finite_values(tmp_path, filename, content
     [
         (
             "results.csv",
+            "run,accuracy\n1,0.8\n2,\n3,not-a-number\n4,NaN\n5,0.9\n",
+        ),
+        (
+            "results.json",
+            '[{"run": 1, "accuracy": 0.8}, {"run": 2}, {"run": 3, "accuracy": "not-a-number"}, '
+            '{"run": 4, "accuracy": "NaN"}, {"run": 5, "accuracy": 0.9}]',
+        ),
+        (
+            "results.jsonl",
+            '{"run": 1, "accuracy": 0.8}\n{"run": 2}\n{"run": 3, "accuracy": "not-a-number"}\n'
+            '{"run": 4, "accuracy": "NaN"}\n{"run": 5, "accuracy": 0.9}\n',
+        ),
+    ],
+)
+def test_structured_loader_reports_metric_data_quality(tmp_path, filename, content) -> None:
+    result_path = tmp_path / filename
+    result_path.write_text(content, encoding="utf-8")
+
+    bundle = load_sources(
+        [str(result_path)],
+        role="reproduction",
+        settings=Settings(REPROSCOPE_ALLOWED_ROOTS=str(tmp_path)),
+        source_id_prefix="repro",
+    )
+
+    stats = bundle.sources[0].numeric_stats["accuracy"]
+    assert stats["total_count"] == 5
+    assert stats["count"] == 2
+    assert stats["missing_count"] == 1
+    assert stats["non_numeric_count"] == 1
+    assert stats["ignored_non_finite"] == 1
+    assert stats["valid_ratio"] == pytest.approx(0.4)
+    assert (
+        stats["count"] + stats["missing_count"] + stats["non_numeric_count"] + stats["ignored_non_finite"]
+        == stats["total_count"]
+    )
+
+
+@pytest.mark.parametrize(
+    ("filename", "content"),
+    [
+        (
+            "results.csv",
             "dataset,split,accuracy\nDataset-A,test,0.8\nDataset-B,test,0.9\n",
         ),
         (

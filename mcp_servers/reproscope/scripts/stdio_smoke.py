@@ -14,10 +14,15 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
 EXPECTED_TOOLS = {
+    "reproscope_assess_transfer",
+    "reproscope_audit_repository",
     "reproscope_build_evidence_graph",
+    "reproscope_build_transfer_graph",
     "reproscope_compare_results",
     "reproscope_extract_claims",
+    "reproscope_extract_solution_profile",
     "reproscope_render_report",
+    "reproscope_render_transfer_report",
     "reproscope_score_paper",
 }
 

@@ -29,10 +29,15 @@ async def test_mcp_initializes_and_lists_business_tools() -> None:
 
     tools = {tool.name: tool for tool in result.tools}
     assert set(tools) == {
+        "reproscope_assess_transfer",
+        "reproscope_audit_repository",
         "reproscope_build_evidence_graph",
+        "reproscope_build_transfer_graph",
         "reproscope_compare_results",
         "reproscope_extract_claims",
+        "reproscope_extract_solution_profile",
         "reproscope_render_report",
+        "reproscope_render_transfer_report",
         "reproscope_score_paper",
     }
     assert all(tool.description for tool in result.tools)
@@ -45,4 +50,25 @@ async def test_mcp_initializes_and_lists_business_tools() -> None:
     assert "evidence_graph_artifact_path" in tools["reproscope_render_report"].inputSchema["properties"]
     assert "claims_artifact_path" in tools["reproscope_compare_results"].inputSchema["properties"]
     assert "group_filters" in tools["reproscope_compare_results"].inputSchema["properties"]
+    assert "group_by" in tools["reproscope_compare_results"].inputSchema["properties"]
     assert "group_filters" in tools["reproscope_score_paper"].inputSchema["properties"]
+    assert "repository_audit_artifact_path" in tools["reproscope_score_paper"].inputSchema["properties"]
+    assert tools["reproscope_extract_claims"].inputSchema["properties"]["domain_profile"]["default"] == "generic"
+    assert "profile_request_source" in tools["reproscope_extract_claims"].inputSchema["properties"]
+    assert set(tools["reproscope_assess_transfer"].inputSchema["required"]) == {
+        "solution_paths",
+        "target_context_paths",
+        "solution_profile_artifact_path",
+    }
+    assert "repository_audit_artifact_path" in tools["reproscope_assess_transfer"].inputSchema["properties"]
+    assert set(tools["reproscope_render_transfer_report"].inputSchema["required"]) == {
+        "solution_profile_artifact_path",
+        "transfer_assessment_artifact_path",
+    }
+    assert set(tools["reproscope_build_transfer_graph"].inputSchema["required"]) == {
+        "solution_profile_artifact_path",
+        "transfer_assessment_artifact_path",
+    }
+    assert "transfer_graph_artifact_path" in tools["reproscope_render_transfer_report"].inputSchema["properties"]
+    assert set(tools["reproscope_audit_repository"].inputSchema["required"]) == {"repository_path"}
+    assert tools["reproscope_audit_repository"].inputSchema["properties"]["max_python_files"]["default"] == 200
