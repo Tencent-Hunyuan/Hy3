@@ -1,0 +1,13 @@
+.venv/
+.venv_pkg/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+*.log
+.env
+
+# local-only / non-deliverable artifacts
+.workbuddy/memory/
+犀牛鸟开源-实战任务-混元大语言模型项目.pdf
+屏幕录制*.mp4
