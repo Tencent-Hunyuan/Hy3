@@ -37,6 +37,7 @@
 - [News](#news)
 - [Model Links](#model-links)
 - [Quickstart](#quickstart)
+- [API Quickstart & Examples](./docs/quickstart.md)
 - [Deployment](#deployment)
   - [vLLM](#vllm)
   - [SGLang](#sglang)
@@ -110,6 +111,8 @@ Model usefulness is not fully captured by benchmarks. Based on extensive product
 | Hy3-FP8 | FP8 quantized instruct model | 🤗 [Model](https://huggingface.co/tencent/Hy3-FP8) | [Model](https://modelscope.cn/models/Tencent-Hunyuan/Hy3-FP8) | [Model](https://ai.gitcode.com/tencent_hunyuan/Hy3-FP8) | [Model](https://cnb.cool/ai-models/tencent/Hy3-FP8) |
 
 ## Quickstart
+
+For a developer-oriented **5-minute first call** and example suite (curl / OpenAI Python SDK / streaming / tools / reasoning / retries), see **[API Quickstart](./docs/quickstart.md)** and **[`examples/api/`](./examples/api/)**.
 
 Deploy Hy3 with [vLLM](#vllm) or [SGLang](#sglang) first, then call the OpenAI-compatible API:
 
