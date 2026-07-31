@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hy3-dev-mcp"
+version = "0.1.0"
+description = "A Hy3-powered MCP server for documentation research and developer workflows."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "beautifulsoup4>=4.12,<5",
+    "httpx>=0.28,<1",
+    "mcp[cli]>=1.27,<2",
+    "openai>=2.48,<3",
+    "python-dotenv>=1.2,<2",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8,<10",
+]
+
+[project.scripts]
+hy3-dev-mcp = "hy3_dev_mcp.server:main"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "--basetemp=.pytest-tmp"
+
+[tool.setuptools.packages.find]
+where = ["src"]
