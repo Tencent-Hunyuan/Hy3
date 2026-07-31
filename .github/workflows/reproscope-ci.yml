@@ -69,6 +69,9 @@ jobs:
       - name: Run transfer workflow evaluation
         run: python scripts/run_transfer_offline_eval.py
 
+      - name: Run ISAC calibration fixture
+        run: python scripts/run_isac_calibration.py
+
       - name: Smoke-test module stdio entrypoint
         run: python scripts/stdio_smoke.py
 
