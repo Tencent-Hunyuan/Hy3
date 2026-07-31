@@ -8,6 +8,7 @@ from .errors import EvidenceGraphValidationError
 from .models import (
     BuildEvidenceGraphResult,
     CompareReproductionResult,
+    DomainProfileName,
     EvidenceCitation,
     EvidenceGraphEdge,
     EvidenceGraphEdgeType,
@@ -16,6 +17,8 @@ from .models import (
     EvidenceGraphNodeType,
     EvidenceKind,
     ExtractClaimsResult,
+    GraphProperty,
+    MetricComparison,
     MetricComparisonStatus,
     ReliabilityScoreResult,
     SourceReference,
@@ -59,12 +62,15 @@ _ALLOWED_EDGE_ENDPOINTS: dict[
         (EvidenceGraphNodeType.REPRODUCTION_RUN, EvidenceGraphNodeType.ARTIFACT),
         (EvidenceGraphNodeType.ASSESSMENT, EvidenceGraphNodeType.REPRODUCTION_RESULT),
         (EvidenceGraphNodeType.ASSESSMENT, EvidenceGraphNodeType.REPORTED_RESULT),
+        (EvidenceGraphNodeType.DOMAIN_PROFILE, EvidenceGraphNodeType.ARTIFACT),
+        (EvidenceGraphNodeType.DOMAIN_FINDING, EvidenceGraphNodeType.ARTIFACT),
     },
     EvidenceGraphEdgeType.DEPENDS_ON: {
         (EvidenceGraphNodeType.ASSESSMENT, EvidenceGraphNodeType.ASSESSMENT),
         (EvidenceGraphNodeType.ASSESSMENT, EvidenceGraphNodeType.CLAIM),
         (EvidenceGraphNodeType.ASSESSMENT, EvidenceGraphNodeType.REPRODUCTION_RESULT),
         (EvidenceGraphNodeType.CLAIM, EvidenceGraphNodeType.ASSUMPTION),
+        (EvidenceGraphNodeType.DOMAIN_FINDING, EvidenceGraphNodeType.DOMAIN_PROFILE),
     },
     EvidenceGraphEdgeType.INVALIDATED_BY: {
         (EvidenceGraphNodeType.ASSUMPTION, EvidenceGraphNodeType.PROJECT_CONTEXT),
@@ -222,9 +228,84 @@ def build_graph(
             )
         )
 
+    activation = claims.domain_profile_activation
+    if activation is not None and activation.effective_profile is DomainProfileName.ISAC_PHY:
+        profile_node_id = "domain-profile:1"
+        nodes.append(
+            EvidenceGraphNode(
+                node_id=profile_node_id,
+                node_type=EvidenceGraphNodeType.DOMAIN_PROFILE,
+                label=f"Domain profile: {activation.effective_profile.value}",
+                evidence_kind=(EvidenceKind.INFERRED if activation.source_references else EvidenceKind.UNKNOWN),
+                source_references=activation.source_references,
+                properties={
+                    "requested_profile": activation.requested_profile.value,
+                    "detected_profile": activation.detected_profile.value,
+                    "effective_profile": activation.effective_profile.value,
+                    "profile_version": activation.profile_version,
+                    "activation_source": activation.activation_source.value,
+                    "confidence": activation.confidence,
+                },
+            )
+        )
+        _connect_to_sources(
+            edges,
+            source_node_id=profile_node_id,
+            references=activation.source_references,
+            source_nodes=source_nodes,
+            edge_type=EvidenceGraphEdgeType.DERIVED_FROM,
+            evidence_kind=EvidenceKind.INFERRED,
+            rationale="The profile activation detector inspected these supplied paper sources.",
+        )
+
+        if claims.isac_analysis is not None:
+            for index, finding in enumerate(claims.isac_analysis.findings, start=1):
+                finding_node_id = f"domain-finding:{index}"
+                references = _references_from_citations(finding.citations)
+                nodes.append(
+                    EvidenceGraphNode(
+                        node_id=finding_node_id,
+                        node_type=EvidenceGraphNodeType.DOMAIN_FINDING,
+                        label=f"{finding.rule_id}: {finding.summary}",
+                        evidence_kind=finding.evidence_kind,
+                        source_references=references,
+                        properties={
+                            "rule_id": finding.rule_id,
+                            "status": finding.status.value,
+                            "review_required": finding.review_required,
+                            "affects_score": finding.affects_score,
+                            "missing_evidence": "; ".join(finding.missing_evidence),
+                        },
+                    )
+                )
+                _append_edge(
+                    edges,
+                    edge_type=EvidenceGraphEdgeType.DEPENDS_ON,
+                    source_node_id=finding_node_id,
+                    target_node_id=profile_node_id,
+                    evidence_kind=EvidenceKind.INFERRED,
+                    rationale="This domain finding is defined by the active, versioned ISAC profile.",
+                    source_references=references,
+                )
+                _connect_to_sources(
+                    edges,
+                    source_node_id=finding_node_id,
+                    references=references,
+                    source_nodes=source_nodes,
+                    edge_type=EvidenceGraphEdgeType.DERIVED_FROM,
+                    evidence_kind=finding.evidence_kind,
+                    rationale="The current paper source supports this domain finding.",
+                )
+
     reproduction_result_nodes: list[str] = []
+    metric_nodes_by_mapping: dict[tuple[str | None, str | None, str], str] = {}
+    group_result_nodes_by_mapping: dict[tuple[str, str, str], list[str]] = {}
     for index, metric in enumerate(comparison.metric_comparisons, start=1):
         metric_node_id = f"metric:{index}"
+        metric_nodes_by_mapping.setdefault(
+            (metric.reproduction_source_id, metric.reproduction_column, metric.metric),
+            metric_node_id,
+        )
         metric_references = _references_from_citations(metric.citations)
         nodes.append(
             EvidenceGraphNode(
@@ -308,6 +389,7 @@ def build_graph(
                         "reproduction_scale": metric.reproduction_scale.value,
                         "normalized_scale": metric.normalized_scale.value,
                         "scale_conversion": metric.scale_conversion,
+                        **_data_quality_properties(metric),
                     },
                 )
             )
@@ -341,6 +423,134 @@ def build_graph(
                 rationale="The aggregate was calculated from this reproduction artifact.",
             )
 
+    for index, metric in enumerate(comparison.group_metric_comparisons, start=1):
+        if metric.computation_status is not MetricComparisonStatus.COMPUTED:
+            continue
+        metric_node_id = metric_nodes_by_mapping.get(
+            (metric.reproduction_source_id, metric.reproduction_column, metric.metric)
+        )
+        if metric_node_id is None:
+            continue
+        rendered_group = ", ".join(f"{key}={value}" for key, value in metric.group.items())
+        reproduction_node_id = f"group-reproduction-result:{index}"
+        reproduction_references = _reproduction_references(metric, comparison.sources)
+        nodes.append(
+            EvidenceGraphNode(
+                node_id=reproduction_node_id,
+                node_type=EvidenceGraphNodeType.REPRODUCTION_RESULT,
+                label=f"Reproduced {metric.metric} [{rendered_group}]",
+                evidence_kind=EvidenceKind.DETERMINISTICALLY_DERIVED,
+                source_references=reproduction_references,
+                properties={
+                    "group": rendered_group,
+                    **{f"group_{key}": value for key, value in metric.group.items()},
+                    "canonical_metric": metric.canonical_metric,
+                    "value": metric.reproduced_value,
+                    "stddev": metric.reproduced_stddev,
+                    "sample_count": metric.sample_count,
+                    "absolute_delta": metric.absolute_delta,
+                    "relative_delta_percent": metric.relative_delta_percent,
+                    "unit": metric.unit,
+                    "paper_scale": metric.paper_scale.value,
+                    "reproduction_scale": metric.reproduction_scale.value,
+                    "normalized_scale": metric.normalized_scale.value,
+                    "scale_conversion": metric.scale_conversion,
+                    **_data_quality_properties(metric),
+                },
+            )
+        )
+        reproduction_result_nodes.append(reproduction_node_id)
+        mapping_key = (
+            metric.reproduction_source_id,
+            metric.reproduction_column,
+            metric.metric,
+        )
+        group_result_nodes_by_mapping.setdefault(mapping_key, []).append(reproduction_node_id)
+        _append_edge(
+            edges,
+            edge_type=EvidenceGraphEdgeType.MEASURED_BY,
+            source_node_id=reproduction_node_id,
+            target_node_id=metric_node_id,
+            evidence_kind=EvidenceKind.DETERMINISTICALLY_DERIVED,
+            rationale="Python calculated this group-scoped reproduction aggregate for the metric.",
+            source_references=reproduction_references,
+        )
+        if reproduction_run_node_id is not None:
+            _append_edge(
+                edges,
+                edge_type=EvidenceGraphEdgeType.DERIVED_FROM,
+                source_node_id=reproduction_node_id,
+                target_node_id=reproduction_run_node_id,
+                evidence_kind=EvidenceKind.DETERMINISTICALLY_DERIVED,
+                rationale="The group-scoped result was derived from this reproduction evidence run.",
+                source_references=reproduction_references,
+            )
+        _connect_to_sources(
+            edges,
+            source_node_id=reproduction_node_id,
+            references=reproduction_references,
+            source_nodes=source_nodes,
+            edge_type=EvidenceGraphEdgeType.DERIVED_FROM,
+            evidence_kind=EvidenceKind.DETERMINISTICALLY_DERIVED,
+            rationale="The group-scoped aggregate was calculated from this reproduction artifact.",
+        )
+
+    stability_node_ids: list[str] = []
+    for index, stability in enumerate(comparison.group_stability_summaries, start=1):
+        mapping_key = (
+            stability.reproduction_source_id,
+            stability.reproduction_column,
+            stability.metric,
+        )
+        result_node_ids = group_result_nodes_by_mapping.get(mapping_key, [])
+        if len(result_node_ids) < 2:
+            continue
+        stability_node_id = f"assessment:group-stability:{index}"
+        stability_node_ids.append(stability_node_id)
+        source_references = [
+            source for source in comparison.sources if source.source_id == stability.reproduction_source_id
+        ]
+        minimum_group = ", ".join(f"{key}={value}" for key, value in stability.minimum_group.items())
+        maximum_group = ", ".join(f"{key}={value}" for key, value in stability.maximum_group.items())
+        max_delta_group = (
+            ", ".join(f"{key}={value}" for key, value in stability.max_delta_group.items())
+            if stability.max_delta_group
+            else None
+        )
+        nodes.append(
+            EvidenceGraphNode(
+                node_id=stability_node_id,
+                node_type=EvidenceGraphNodeType.ASSESSMENT,
+                label=f"Cross-group stability: {stability.metric}",
+                evidence_kind=EvidenceKind.DETERMINISTICALLY_DERIVED,
+                source_references=source_references,
+                properties={
+                    "group_by": ", ".join(stability.group_by),
+                    "group_count": stability.group_count,
+                    "group_mean": stability.group_mean,
+                    "group_mean_stddev": stability.group_mean_stddev,
+                    "minimum_group": minimum_group,
+                    "minimum_value": stability.minimum_value,
+                    "maximum_group": maximum_group,
+                    "maximum_value": stability.maximum_value,
+                    "value_range": stability.value_range,
+                    "range_percent_of_reported": stability.range_percent_of_reported,
+                    "max_absolute_paper_delta": stability.max_absolute_paper_delta,
+                    "max_delta_group": max_delta_group,
+                },
+            )
+        )
+        for result_node_id in result_node_ids:
+            _append_edge(
+                edges,
+                edge_type=EvidenceGraphEdgeType.DEPENDS_ON,
+                source_node_id=stability_node_id,
+                target_node_id=result_node_id,
+                evidence_kind=EvidenceKind.DETERMINISTICALLY_DERIVED,
+                rationale="The cross-group stability summary is calculated from this group-scoped result.",
+                source_references=source_references,
+            )
+
     comparison_references = _comparison_references(comparison)
     comparison_node_id = "assessment:comparison"
     nodes.append(
@@ -363,6 +573,16 @@ def build_graph(
             rationale="The semantic comparison depends on this locally calculated reproduction result.",
             source_references=comparison_references,
         )
+    for stability_node_id in stability_node_ids:
+        _append_edge(
+            edges,
+            edge_type=EvidenceGraphEdgeType.DEPENDS_ON,
+            source_node_id=comparison_node_id,
+            target_node_id=stability_node_id,
+            evidence_kind=EvidenceKind.INFERRED,
+            rationale="The semantic comparison considers the deterministic cross-group stability summary.",
+            source_references=comparison_references,
+        )
 
     _connect_claim_assessments(
         edges=edges,
@@ -370,6 +590,15 @@ def build_graph(
         claim_ids=comparison.supported_claim_ids,
         claim_nodes=claim_nodes,
         edge_type=EvidenceGraphEdgeType.SUPPORTS,
+        references=comparison_references,
+        warnings=warnings,
+    )
+    _connect_claim_assessments(
+        edges=edges,
+        assessment_node_id=comparison_node_id,
+        claim_ids=comparison.partially_supported_claim_ids,
+        claim_nodes=claim_nodes,
+        edge_type=EvidenceGraphEdgeType.PARTIALLY_SUPPORTS,
         references=comparison_references,
         warnings=warnings,
     )
@@ -483,11 +712,29 @@ def calculate_graph_metrics(
     evidenced_claims = {
         node.node_id for node in claim_nodes if node.source_references or node.node_id in related_claim_ids
     }
+    source_evidenced_claims = {node.node_id for node in claim_nodes if node.source_references}
+    reproduction_result_ids = {
+        node.node_id for node in nodes if node.node_type is EvidenceGraphNodeType.REPRODUCTION_RESULT
+    }
+    reproduction_dependent_assessments = {
+        edge.source_node_id
+        for edge in edges
+        if edge.edge_type is EvidenceGraphEdgeType.DEPENDS_ON
+        and edge.target_node_id in reproduction_result_ids
+        and nodes_by_id.get(edge.source_node_id) is not None
+        and nodes_by_id[edge.source_node_id].node_type is EvidenceGraphNodeType.ASSESSMENT
+    }
+    reproduction_assessed_claims = {
+        edge.target_node_id for edge in relation_edges if edge.source_node_id in reproduction_dependent_assessments
+    }
     contradicted_claims = {
         edge.target_node_id for edge in relation_edges if edge.edge_type is EvidenceGraphEdgeType.CONTRADICTS
     }
     supported_claims = {
         edge.target_node_id for edge in relation_edges if edge.edge_type is EvidenceGraphEdgeType.SUPPORTS
+    }
+    partially_supported_claims = {
+        edge.target_node_id for edge in relation_edges if edge.edge_type is EvidenceGraphEdgeType.PARTIALLY_SUPPORTS
     }
     assessed_claims = {edge.target_node_id for edge in relation_edges}
     orphan_claims = [
@@ -511,11 +758,14 @@ def calculate_graph_metrics(
 
     return EvidenceGraphMetrics(
         claim_evidence_coverage=_ratio(len(evidenced_claims), len(claim_nodes)),
+        claim_source_coverage=_ratio(len(source_evidenced_claims), len(claim_nodes)),
+        reproduction_assessment_coverage=_ratio(len(reproduction_assessed_claims), len(claim_nodes)),
         contradiction_ratio=_ratio(len(contradicted_claims), len(assessed_claims)),
         orphan_claim_count=len(orphan_claims),
         source_closure_ratio=_ratio(closed_references, len(graph_references)),
         experiment_setting_coverage=_ratio(disclosed_settings, len(experiment_nodes)),
         reproduction_support_ratio=_ratio(len(supported_claims), len(assessed_claims)),
+        reproduction_partial_support_ratio=_ratio(len(partially_supported_claims), len(assessed_claims)),
         invalidated_assumption_count=invalidated_assumptions,
     )
 
@@ -624,6 +874,20 @@ def _reproduction_references(metric: object, sources: list[SourceReference]) -> 
     source_id = getattr(metric, "reproduction_source_id", None)
     column = getattr(metric, "reproduction_column", None)
     return [source.model_copy(update={"column": column}) for source in sources if source.source_id == source_id]
+
+
+def _data_quality_properties(metric: MetricComparison) -> dict[str, GraphProperty]:
+    quality = metric.data_quality
+    if quality is None:
+        return {}
+    return {
+        "data_total_count": quality.total_count,
+        "data_valid_numeric_count": quality.valid_numeric_count,
+        "data_missing_count": quality.missing_count,
+        "data_non_numeric_count": quality.non_numeric_count,
+        "data_non_finite_count": quality.non_finite_count,
+        "data_valid_ratio": quality.valid_ratio,
+    }
 
 
 def _deduplicate_references(references: Iterable[SourceReference]) -> list[SourceReference]:

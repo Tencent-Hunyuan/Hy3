@@ -99,6 +99,21 @@ class Workspace:
             )
         return resolved
 
+    def resolve_input_directory(self, raw_path: str) -> Path:
+        candidate = Path(raw_path).expanduser()
+        if not candidate.is_absolute():
+            candidate = Path.cwd() / candidate
+        resolved = candidate.resolve()
+        if not any(self._is_relative_to(resolved, root) for root in self.allowed_roots):
+            roots = "; ".join(root.as_posix() for root in self.allowed_roots)
+            raise PathPolicyError(
+                f"Input directory is outside REPROSCOPE_ALLOWED_ROOTS: {raw_path}",
+                hint=f"Set REPROSCOPE_ALLOWED_ROOTS to include the directory. Current roots: {roots}",
+            )
+        if not resolved.is_dir():
+            raise PathPolicyError(f"Input path is not a readable directory: {raw_path}")
+        return resolved
+
     def read_bytes(self, raw_path: str) -> tuple[Path, bytes]:
         resolved = self.resolve_input_path(raw_path)
         return resolved, resolved.read_bytes()
@@ -273,6 +288,8 @@ class RunManifestWriter:
         self.manifest.sources = list(result.sources)
         self.manifest.parent_artifacts = list(result.parent_artifacts)
         self.manifest.artifacts = list(result.artifacts)
+        self.manifest.profile_versions = dict(result.profile_versions)
+        self.manifest.registry_hashes = dict(result.registry_hashes)
         self.manifest.error_code = None
         self.manifest.error_message = None
         return self._transition(RunStatus.COMPLETED)

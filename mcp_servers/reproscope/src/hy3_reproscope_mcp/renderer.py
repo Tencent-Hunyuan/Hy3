@@ -91,6 +91,8 @@ def render_markdown_report(
     if claims.evidence_quality_notes:
         lines.extend(["", "Evidence quality notes:", *_bullets(claims.evidence_quality_notes)])
 
+    _append_isac_profile(lines, claims)
+
     lines.extend(
         [
             "",
@@ -129,6 +131,149 @@ def render_markdown_report(
             )
     else:
         lines.append("| - | - | - | - | - | unknown | - | - | - | - | - | unknown | unmatched | - |")
+    if comparison.group_metric_comparisons:
+        lines.extend(
+            [
+                "",
+                "### Per-group metric comparisons",
+                "",
+                f"Group dimensions: `{', '.join(comparison.group_by)}`.",
+                "",
+                "| Group | Metric | Reproduced mean | Std. dev. | n | Absolute delta | Relative delta | "
+                "Severity | Status |",
+                "| --- | --- | ---: | ---: | ---: | ---: | ---: | --- | --- |",
+            ]
+        )
+        for metric in comparison.group_metric_comparisons:
+            rendered_group = ", ".join(f"{key}={value}" for key, value in metric.group.items())
+            lines.append(
+                "| "
+                + " | ".join(
+                    [
+                        _cell(rendered_group),
+                        _cell(metric.metric),
+                        _number(metric.reproduced_value),
+                        _number(metric.reproduced_stddev),
+                        _cell(metric.sample_count),
+                        _number(metric.absolute_delta),
+                        _percent(metric.relative_delta_percent),
+                        _cell(metric.severity.value),
+                        _cell(metric.computation_status.value),
+                    ]
+                )
+                + " |"
+            )
+    if comparison.group_stability_summaries:
+        lines.extend(
+            [
+                "",
+                "### Cross-group stability",
+                "",
+                "| Metric | Groups | Group mean | Group-mean std. dev. | Minimum group | Minimum | Maximum group | "
+                "Maximum | Range | Range / reported | Largest paper delta | Delta group |",
+                "| --- | ---: | ---: | ---: | --- | ---: | --- | ---: | ---: | ---: | ---: | --- |",
+            ]
+        )
+        for stability in comparison.group_stability_summaries:
+            minimum_group = ", ".join(f"{key}={value}" for key, value in stability.minimum_group.items())
+            maximum_group = ", ".join(f"{key}={value}" for key, value in stability.maximum_group.items())
+            max_delta_group = (
+                ", ".join(f"{key}={value}" for key, value in stability.max_delta_group.items())
+                if stability.max_delta_group
+                else None
+            )
+            lines.append(
+                "| "
+                + " | ".join(
+                    [
+                        _cell(stability.metric),
+                        _cell(stability.group_count),
+                        _number(stability.group_mean),
+                        _number(stability.group_mean_stddev),
+                        _cell(minimum_group),
+                        _number(stability.minimum_value),
+                        _cell(maximum_group),
+                        _number(stability.maximum_value),
+                        _number(stability.value_range),
+                        _percent(stability.range_percent_of_reported),
+                        _number(stability.max_absolute_paper_delta),
+                        _cell(max_delta_group),
+                    ]
+                )
+                + " |"
+            )
+    quality_rows = [("global", metric) for metric in comparison.metric_comparisons if metric.data_quality is not None]
+    quality_rows.extend(
+        (
+            ", ".join(f"{key}={value}" for key, value in metric.group.items()),
+            metric,
+        )
+        for metric in comparison.group_metric_comparisons
+        if metric.data_quality is not None
+    )
+    if quality_rows:
+        lines.extend(
+            [
+                "",
+                "### Metric data quality",
+                "",
+                "| Scope | Metric | Source column | Rows | Valid numeric | Missing | Non-numeric | Non-finite | "
+                "Valid ratio |",
+                "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+            ]
+        )
+        for scope, metric in quality_rows:
+            quality = metric.data_quality
+            if quality is None:  # pragma: no cover - narrowed while constructing quality_rows
+                continue
+            lines.append(
+                "| "
+                + " | ".join(
+                    [
+                        _cell(scope),
+                        _cell(metric.metric),
+                        _cell(metric.reproduction_column),
+                        _cell(quality.total_count),
+                        _cell(quality.valid_numeric_count),
+                        _cell(quality.missing_count),
+                        _cell(quality.non_numeric_count),
+                        _cell(quality.non_finite_count),
+                        _percent(quality.valid_ratio * 100),
+                    ]
+                )
+                + " |"
+            )
+    diagnostics = comparison.claim_relation_diagnostics
+    lines.extend(
+        [
+            "",
+            "### Claim relationship coverage",
+            "",
+            "| Total claims | Fully supported | Partially supported | Contradicted | Unassessed | Coverage |",
+            "| ---: | ---: | ---: | ---: | ---: | ---: |",
+            (
+                f"| {diagnostics.total_claim_count} | {diagnostics.fully_supported_count} | "
+                f"{diagnostics.partially_supported_count} | {diagnostics.contradicted_count} | "
+                f"{diagnostics.unassessed_claim_count} | "
+                f"{_percent(_ratio_percent(diagnostics.claim_relation_coverage))} |"
+            ),
+        ]
+    )
+    if diagnostics.unassessed_claim_ids:
+        lines.extend(
+            [
+                "",
+                "**Unassessed claims:** "
+                + ", ".join(f"`{_inline(claim_id)}`" for claim_id in diagnostics.unassessed_claim_ids),
+            ]
+        )
+    lines.extend(
+        [
+            "",
+            "Coverage reports how many extracted Claims received one locally validated three-way relation. "
+            "It does not measure whether a relation is correct and does not modify the reliability score.",
+        ]
+    )
     lines.extend(["", f"**Conclusion stability:** {_inline(comparison.conclusion_stability)}"])
 
     lines.extend(["", "### Experimental setting differences", ""])
@@ -193,19 +338,25 @@ def render_markdown_report(
                 "",
                 graph.summary,
                 "",
-                "| Nodes | Edges | Claim evidence coverage | Contradiction ratio | Orphan claims | "
-                "Source closure | Setting coverage | Reproduction support |",
-                "| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+                "| Nodes | Edges | Claim evidence coverage | Claim source coverage | Reproduction-assessed claims | "
+                "Contradiction ratio | Orphan claims | Source closure | Setting coverage | Full support | "
+                "Partial support |",
+                "| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
                 (
                     f"| {len(graph.nodes)} | {len(graph.edges)} | {metrics.claim_evidence_coverage:.2f} | "
+                    f"{metrics.claim_source_coverage:.2f} | {metrics.reproduction_assessment_coverage:.2f} | "
                     f"{metrics.contradiction_ratio:.2f} | {metrics.orphan_claim_count} | "
                     f"{metrics.source_closure_ratio:.2f} | {metrics.experiment_setting_coverage:.2f} | "
-                    f"{metrics.reproduction_support_ratio:.2f} |"
+                    f"{metrics.reproduction_support_ratio:.2f} | "
+                    f"{metrics.reproduction_partial_support_ratio:.2f} |"
                 ),
                 "",
                 (
-                    "Graph relations and coverage metrics are validated locally. Inferred or speculative relations "
-                    "do not become deterministic observations merely because they appear in the graph."
+                    "Claim source coverage counts direct Claim citations. Reproduction-assessed claims count Claim "
+                    "relations from an assessment that directly depends on a locally recalculated reproduction "
+                    "result; this does not prove that the supplied reproduction is independent. Graph relations and "
+                    "coverage metrics are validated locally, but inferred relations do not become observations "
+                    "merely because they appear in the graph."
                 ),
             ]
         )
@@ -365,6 +516,125 @@ def render_markdown_report(
     return "\n".join(lines)
 
 
+def _append_isac_profile(lines: list[str], claims: ExtractClaimsResult) -> None:
+    activation = claims.domain_profile_activation
+    analysis = claims.isac_analysis
+    if activation is None or analysis is None:
+        return
+
+    lines.extend(
+        [
+            "",
+            "## ISAC physical-layer audit",
+            "",
+            (
+                f"Profile `{activation.effective_profile.value}` version `{activation.profile_version}` was "
+                f"activated by `{activation.activation_source.value}` with detector confidence "
+                f"`{activation.confidence:.2f}`. Domain findings are advisory and do not affect the generic score."
+            ),
+            "",
+            "| System type | Sensing topology | Waveform | Research method | Evidence level | Evidence |",
+            "| --- | --- | --- | --- | --- | --- |",
+            (
+                "| "
+                + " | ".join(
+                    [
+                        _cell(analysis.system_type.value),
+                        _cell(", ".join(item.value for item in analysis.sensing_topologies)),
+                        _cell(", ".join(item.value for item in analysis.waveforms)),
+                        _cell(", ".join(item.value for item in analysis.research_methods)),
+                        _cell(analysis.evidence_level.value),
+                        _cell(_citations(analysis.classification_citations)),
+                    ]
+                )
+                + " |"
+            ),
+            "",
+            "### ISAC metrics",
+            "",
+            (
+                "| Canonical metric | Reported name | Value | Unit | Scale | Present context | "
+                "Missing context | Evidence |"
+            ),
+            "| --- | --- | --- | --- | --- | --- | --- | --- |",
+        ]
+    )
+    if analysis.metrics:
+        for metric in analysis.metrics:
+            lines.append(
+                "| "
+                + " | ".join(
+                    [
+                        _cell(metric.canonical_name),
+                        _cell(metric.reported_name),
+                        _cell(metric.reported_value),
+                        _cell(metric.unit),
+                        _cell(metric.scale.value),
+                        _cell(", ".join(metric.required_context_present)),
+                        _cell(", ".join(metric.missing_required_context)),
+                        _cell(_citations(metric.citations)),
+                    ]
+                )
+                + " |"
+            )
+    else:
+        lines.append("| - | - | - | - | unknown | - | No registered ISAC metrics were extracted. | - |")
+
+    lines.extend(
+        [
+            "",
+            "### ISAC assumptions",
+            "",
+            "| Assumption | Value | Evidence kind | Evidence |",
+            "| --- | --- | --- | --- |",
+        ]
+    )
+    if analysis.assumptions:
+        for assumption in analysis.assumptions:
+            lines.append(
+                "| "
+                + " | ".join(
+                    [
+                        _cell(assumption.name),
+                        _cell(assumption.value),
+                        _cell(assumption.evidence_kind.value),
+                        _cell(_citations(assumption.citations)),
+                    ]
+                )
+                + " |"
+            )
+    else:
+        lines.append("| - | - | unknown | No registered ISAC assumptions were extracted. |")
+
+    lines.extend(
+        [
+            "",
+            "### ISAC risk findings",
+            "",
+            "| Rule | Status | Finding | Evidence kind | Missing evidence | Review | Evidence |",
+            "| --- | --- | --- | --- | --- | --- | --- |",
+        ]
+    )
+    for finding in analysis.findings:
+        lines.append(
+            "| "
+            + " | ".join(
+                [
+                    _cell(finding.rule_id),
+                    _cell(finding.status.value),
+                    _cell(f"{finding.summary} {finding.rationale}"),
+                    _cell(finding.evidence_kind.value),
+                    _cell("; ".join(finding.missing_evidence)),
+                    "yes" if finding.review_required else "no",
+                    _cell(_citations(finding.citations)),
+                ]
+            )
+            + " |"
+        )
+    if analysis.limitations:
+        lines.extend(["", "Profile limitations:", *_bullets(analysis.limitations)])
+
+
 def _citations(citations: Iterable[EvidenceCitation]) -> str:
     return ", ".join(f"[{citation.source_id}@{citation.locator}]" for citation in citations) or "-"
 
@@ -375,6 +645,10 @@ def _number(value: float | None) -> str:
 
 def _percent(value: float | None) -> str:
     return "-" if value is None else f"{value:.4g}%"
+
+
+def _ratio_percent(value: float | None) -> float | None:
+    return None if value is None else value * 100
 
 
 def _score(value: float | None, *, suffix: bool = True) -> str:

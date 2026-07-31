@@ -178,6 +178,12 @@ async def run_offline_evaluation(
         metric_expectation["relative_delta_percent"],
         metric.relative_delta_percent,
     )
+    _add_float_check(
+        checks,
+        "claim_relation_coverage",
+        expectations["claim_relation_coverage"],
+        comparison.claim_relation_diagnostics.claim_relation_coverage,
+    )
 
     setting_statuses = {check.setting: check.status.value for check in comparison.deterministic_setting_checks}
     for setting, expected_status in expectations["setting_statuses"].items():

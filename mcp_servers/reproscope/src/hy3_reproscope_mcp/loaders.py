@@ -264,6 +264,54 @@ def normalize_group_filters(group_filters: dict[str, str]) -> dict[str, str]:
     return normalized
 
 
+def normalize_group_by(group_by: list[str]) -> list[str]:
+    """Normalize group dimensions to stable dataset/split/scenario/method names."""
+
+    normalized: list[str] = []
+    for raw_column in group_by:
+        key = _normalize_column_name(raw_column)
+        if key not in GROUP_COLUMN_ALIASES:
+            raise GroupFilterError(
+                f"Unsupported group-by column: {raw_column}",
+                hint="Use dataset, split, scenario, method, model, or an equivalent documented alias.",
+            )
+        canonical = canonical_group_dimension(key)
+        if canonical in normalized:
+            raise GroupFilterError(f"Duplicate group-by dimension: {raw_column}")
+        normalized.append(canonical)
+    return normalized
+
+
+def canonical_group_dimension(column: str) -> str:
+    """Return the stable dimension represented by a supported group-column alias."""
+
+    key = _normalize_column_name(column)
+    return GROUP_COLUMN_CANONICAL.get(key, key)
+
+
+def source_group_values(
+    source: LoadedSource,
+    group_by: list[str],
+) -> dict[str, tuple[str, ...]]:
+    """Resolve canonical group dimensions against one source's actual columns."""
+
+    resolved: dict[str, tuple[str, ...]] = {}
+    for dimension in group_by:
+        matches = [
+            (column, values)
+            for column, values in source.group_values.items()
+            if GROUP_COLUMN_CANONICAL.get(_normalize_column_name(column)) == dimension
+        ]
+        if len(matches) > 1:
+            raise GroupFilterError(
+                f"Group-by dimension matches multiple columns in {source.source_path}: {dimension}",
+                hint="Remove duplicate alias columns from the structured result file.",
+            )
+        if matches:
+            resolved[dimension] = matches[0][1]
+    return resolved
+
+
 def _source_type_for_path(path: Path) -> SourceType:
     suffix = path.suffix.lower()
     source_type = SOURCE_TYPE_BY_SUFFIX.get(suffix)
@@ -495,14 +543,21 @@ def _numeric_stats(
     stats: dict[str, dict[str, float | int]] = {}
     for column in columns:
         values: list[float] = []
+        missing_count = 0
+        non_numeric_count = 0
         ignored_non_finite = 0
         for row in rows:
             raw_value = row.get(column)
+            if raw_value is None or (isinstance(raw_value, str) and not raw_value.strip()):
+                missing_count += 1
+                continue
             if isinstance(raw_value, bool):
+                non_numeric_count += 1
                 continue
             try:
                 numeric_value = float(raw_value)
             except (TypeError, ValueError):
+                non_numeric_count += 1
                 continue
             if not math.isfinite(numeric_value):
                 ignored_non_finite += 1
@@ -510,12 +565,16 @@ def _numeric_stats(
             values.append(numeric_value)
         if values:
             stats[column] = {
+                "total_count": len(rows),
                 "count": len(values),
+                "missing_count": missing_count,
+                "non_numeric_count": non_numeric_count,
                 "min": min(values),
                 "max": max(values),
                 "mean": sum(values) / len(values),
                 "stddev": statistics.stdev(values) if len(values) > 1 else 0.0,
                 "ignored_non_finite": ignored_non_finite,
+                "valid_ratio": len(values) / len(rows),
             }
     return stats
 
@@ -528,7 +587,7 @@ def _group_values(
     for column in columns:
         if _normalize_column_name(column) not in GROUP_COLUMN_ALIASES:
             continue
-        values: set[str] = set()
+        values: dict[str, str] = {}
         missing = False
         omitted = False
         for row in rows:
@@ -539,21 +598,23 @@ def _group_values(
             if isinstance(raw_value, (dict, list)):
                 continue
             rendered_value = str(raw_value).strip()
-            if rendered_value in values:
+            normalized_value = rendered_value.casefold()
+            if normalized_value in values:
                 continue
             if len(values) < MAX_GROUP_VALUES:
-                values.add(rendered_value)
+                values[normalized_value] = rendered_value
             else:
                 omitted = True
         if values:
             if missing:
                 if len(values) < MAX_GROUP_VALUES:
-                    values.add(MISSING_GROUP_VALUE)
+                    values[MISSING_GROUP_VALUE.casefold()] = MISSING_GROUP_VALUE
                 else:
                     omitted = True
+            rendered_values = set(values.values())
             if omitted:
-                values.add(OMITTED_GROUP_VALUES)
-            groups[column] = tuple(sorted(values))
+                rendered_values.add(OMITTED_GROUP_VALUES)
+            groups[column] = tuple(sorted(rendered_values))
     return groups
 
 

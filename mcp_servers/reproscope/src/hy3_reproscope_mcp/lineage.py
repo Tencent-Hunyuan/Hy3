@@ -14,6 +14,7 @@ from .models import (
     SourceReference,
     ToolResultBase,
 )
+from .transfer_models import BuildTransferGraphResult, SolutionProfileResult, TransferAssessmentResult
 
 
 def validate_score_context(
@@ -122,6 +123,55 @@ def validate_graph_artifact_lineage(
             require_exact_parent(graph, artifact)
 
 
+def validate_transfer_context(
+    *,
+    solution_sources: list[SourceReference],
+    profile: SolutionProfileResult,
+) -> None:
+    """Ensure a solution profile describes the source solution bytes being assessed."""
+
+    _require_role_match("solution profile artifact", profile.sources, solution_sources, "solution")
+
+
+def validate_transfer_report_lineage(
+    profile: SolutionProfileResult,
+    assessment: TransferAssessmentResult,
+    *,
+    profile_artifact: ParentArtifactReference,
+) -> None:
+    """Reject transfer reports assembled from unrelated profile and assessment runs."""
+
+    _require_role_match("transfer assessment artifact", assessment.sources, profile.sources, "solution")
+    _require_role_present("transfer assessment artifact", assessment.sources, "target")
+    if assessment.solution_profile_run_id != profile.run_id:
+        raise ArtifactLineageError(
+            "The transfer assessment references a different solution-profile run.",
+            hint="Use the solution_profile.json artifact passed to reproscope_assess_transfer.",
+        )
+    require_exact_parent(assessment, profile_artifact)
+
+
+def validate_transfer_graph_artifact_lineage(
+    graph: BuildTransferGraphResult,
+    profile: SolutionProfileResult,
+    assessment: TransferAssessmentResult,
+    *,
+    profile_artifact: ParentArtifactReference,
+    assessment_artifact: ParentArtifactReference,
+) -> None:
+    """Ensure a transfer graph was built from the exact supplied upstream artifacts."""
+
+    if graph.source_run_ids != [profile.run_id, assessment.run_id]:
+        raise ArtifactLineageError(
+            "The transfer graph was not built from the supplied profile and assessment artifacts.",
+            hint="Rebuild the transfer graph from the current solution profile and transfer assessment.",
+        )
+    _require_role_match("transfer graph artifact", graph.sources, profile.sources, "solution")
+    _require_role_present("transfer graph artifact", graph.sources, "target")
+    require_exact_parent(graph, profile_artifact)
+    require_exact_parent(graph, assessment_artifact)
+
+
 def require_exact_parent(
     child: ToolResultBase,
     expected: ParentArtifactReference,
@@ -181,6 +231,18 @@ def _require_role_match(
         raise ArtifactLineageError(
             f"The {artifact_label} does not match the current {role} source content.",
             hint="Use artifacts generated from exactly the same input files, or re-run the upstream tools.",
+        )
+
+
+def _require_role_present(
+    artifact_label: str,
+    sources: list[SourceReference],
+    role: str,
+) -> None:
+    if not _role_hashes(sources, role):
+        raise ArtifactLineageError(
+            f"The {artifact_label} has no {role} source lineage.",
+            hint="Re-run the upstream tool with the required input files.",
         )
 
 
