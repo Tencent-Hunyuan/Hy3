@@ -1,0 +1,11 @@
+Date,Product,Category,Sales,Quantity
+2026-07-01,Servo Motor,Actuators,45.0,120
+2026-07-02,Stepper Motor,Actuators,35.5,85
+2026-07-03,Lidar Sensor,Sensors,150.0,30
+2026-07-03,Depth Camera,Sensors,120.0,45
+2026-07-04,Microcontroller,Controllers,25.0,200
+2026-07-05,Servo Motor,Actuators,45.0,90
+2026-07-06,IMU Module,Sensors,15.5,150
+2026-07-07,Motor Driver,Controllers,18.0,110
+2026-07-08,Lidar Sensor,Sensors,150.0,20
+2026-07-09,Stepper Motor,Actuators,35.5,60
