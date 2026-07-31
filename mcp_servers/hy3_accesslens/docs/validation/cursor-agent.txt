@@ -1,0 +1,20 @@
+Hy3 AccessLens native client validation
+Captured: 2026-07-31
+Client: Cursor Agent for Windows
+
+> agent --version
+2026.07.23-e383d2b
+
+> agent mcp list
+hy3-accesslens: ready
+
+> agent mcp list-tools hy3-accesslens
+Tools for hy3-accesslens (4):
+- accesslens_compare_files (before_path, after_path)
+- accesslens_plan_fixes (path, finding_ids)
+- accesslens_review_page (path, context)
+- accesslens_scan_file (path)
+
+Boundary: this transcript proves native client connection and tool discovery. The
+Cursor account was not authenticated in this environment, so it does not claim a
+model-mediated tool invocation.

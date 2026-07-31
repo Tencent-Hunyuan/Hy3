@@ -1,0 +1,14 @@
+Hy3 AccessLens native client validation
+Captured: 2026-07-31
+Client: CodeBuddy CLI for Windows
+
+> codebuddy --version
+2.131.0
+
+> codebuddy mcp list
+Checking MCP server health...
+hy3-accesslens: <python> -m hy3_accesslens - Connected
+
+Boundary: this transcript proves native client process health through an isolated
+user-scope configuration. The CodeBuddy account was not authenticated in this
+environment, so it does not claim a model-mediated tool invocation.
