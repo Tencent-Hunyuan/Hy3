@@ -23,6 +23,31 @@ for `examples/sample_isac_paper.md` with `domain_profile="auto"`. Show the activ
 simulation evidence level, and `affects_score=false`. Do not present the experimental profile as calibrated or as a
 separate score.
 
+## Paste-ready Client Prompt
+
+Paste the following into CodeBuddy or Visual Studio Code after connecting the final 0.15.0 wheel. Use the repository
+relative paths exactly as written and keep the returned artifact paths for the next call:
+
+```text
+请使用当前已连接的 hy3-reproscope MCP 服务，对仓库内 examples/ 的合成材料完成一次真实 Tool 验收。按顺序调用：
+1) reproscope_extract_claims(paper_paths=["examples/sample_paper.md"]);
+2) reproscope_compare_results(paper_paths=["examples/sample_paper.md"], result_paths=["examples/sample_results.csv", "examples/sample_train.log"], claims_artifact_path=<上一步 extract_claims.json>);
+3) reproscope_score_paper(claims_artifact_path=<extract_claims.json>, comparison_artifact_path=<compare_results.json>);
+4) reproscope_build_evidence_graph(claims_artifact_path=<extract_claims.json>, comparison_artifact_path=<compare_results.json>, score_artifact_path=<reliability_score.json>);
+5) reproscope_render_report(claims_artifact_path=<extract_claims.json>, comparison_artifact_path=<compare_results.json>, score_artifact_path=<reliability_score.json>, graph_artifact_path=<evidence_graph.json>);
+6) reproscope_extract_solution_profile(solution_paths=["examples/sample_solution.md"]);
+7) reproscope_assess_transfer(solution_paths=["examples/sample_solution.md"], target_context_paths=["examples/sample_target_context.md"], solution_profile_artifact_path=<solution_profile.json>);
+8) reproscope_build_transfer_graph(solution_profile_artifact_path=<solution_profile.json>, transfer_assessment_artifact_path=<transfer_assessment.json>);
+9) reproscope_render_transfer_report(solution_profile_artifact_path=<solution_profile.json>, transfer_assessment_artifact_path=<transfer_assessment.json>, transfer_graph_artifact_path=<transfer_graph.json>);
+10) reproscope_audit_repository(repository_path=".");
+请在结果中显示每次调用的 run_id、Schema 1.21、completed 状态、artifact 相对路径和 content/payload hash；确认论文 accuracy reproduced_value=0.876、sample_count=5、absolute_delta=-0.034，迁移 overall_score、feasibility_band 和 graph_validated=true。不要显示 API key、Authorization header、.env、用户名或私有路径。
+```
+
+For the ISAC follow-up, call `reproscope_extract_claims` on `examples/sample_isac_paper.md` with
+`domain_profile="isac_phy"`, then repeat with `domain_profile="auto"`; call `domain_profile="auto"` on
+`examples/sample_radar_note.md` as the negative case. Confirm explicit and positive-auto effective profile
+`isac_phy`, negative-auto effective profile `generic`, and `affects_score=false`.
+
 ## Recording Checklist
 
 - Crop out the API key and unrelated local files.
