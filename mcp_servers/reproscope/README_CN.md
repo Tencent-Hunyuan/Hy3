@@ -61,6 +61,20 @@ Hy3 负责语义提取、证据关联和差异解释；本地 Python 负责文�
 论文复现工作流调用前五个 Tool，方案评估工作流调用其后四个 Tool，仓库审计使用第十个 Tool。论文工作流的前三个
 Tool 和方案评估的前两个 Tool 使用 Hy3；两类报告、两类证据图和仓库审计由本地代码生成。
 
+### 只读 MCP Resources
+
+Server 还提供以下只读资源，供客户端检查运行和版本信息：
+
+| Resource | 用途 |
+| --- | --- |
+| `reproscope://metadata` | 包版本、Artifact Schema 和执行安全策略 |
+| `reproscope://isac/registry` | ISAC 注册表版本、哈希和集合计数 |
+| `reproscope://run/{run_id}/summary` | 已持久化运行的校验后恢复建议 |
+| `reproscope://run/{run_id}/manifest` | 单次运行的校验后生命周期 manifest |
+
+读取资源不会调用 Hy3、自动恢复运行或执行仓库代码。恢复摘要会区分可复用的已完成工件，以及需要人工检查或由
+调用方重新发起的失败/运行中记录。
+
 ## 快速开始
 
 准备以下环境：

@@ -64,6 +64,21 @@ The paper workflow uses the first five tools, the transfer workflow uses the nex
 the tenth tool. The first three paper tools and first two transfer tools use Hy3. Both report tools, both evidence
 graphs, and repository auditing run entirely in local code.
 
+### Read-only MCP Resources
+
+The server also exposes read-only resources for client-side inspection:
+
+| Resource | Purpose |
+| --- | --- |
+| `reproscope://metadata` | Package version, Artifact Schema, and execution-safety policy |
+| `reproscope://isac/registry` | ISAC registry versions, hashes, and collection counts |
+| `reproscope://run/{run_id}/summary` | Validated recovery guidance for a persisted run |
+| `reproscope://run/{run_id}/manifest` | The validated lifecycle manifest for one run |
+
+Reading a resource never invokes Hy3, resumes a run, or executes repository code. Recovery summaries distinguish
+completed artifacts that can be reused from failed or running records that require manual inspection or a fresh
+caller-controlled restart.
+
 ## Quick Start
 
 Prerequisites:

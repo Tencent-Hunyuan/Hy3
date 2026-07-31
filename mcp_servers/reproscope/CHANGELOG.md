@@ -20,6 +20,10 @@
 - Add an offline, explicitly labelled ISAC calibration helper with split-aware Evidence Cards, descriptive activation
   and risk-rule metrics, correct-abstention reporting, and inter-run stability checks. Synthetic fixtures remain
   regression data only and do not establish an expert or held-out benchmark.
+- Add read-only MCP resources for server metadata, ISAC registry summaries, validated run manifests, and recovery
+  guidance; resources never resume runs or execute repository code.
+- Add conservative metric-specific conversions for latency, throughput, and spectral-efficiency units, including
+  explicit unit suffixes in metric names. Unknown, one-sided, and dB conversions remain manual-review boundaries.
 
 ## 0.14.0 - 2026-07-30
 
