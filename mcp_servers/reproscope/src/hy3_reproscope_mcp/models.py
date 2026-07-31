@@ -658,3 +658,21 @@ class RunManifest(StrictModel):
     registry_hashes: dict[str, str] = Field(default_factory=dict)
     error_code: str | None = None
     error_message: str | None = None
+
+
+class RunRecoverySnapshot(StrictModel):
+    """Read-only recovery guidance derived from one persisted run manifest."""
+
+    run_id: str = Field(min_length=1)
+    tool_name: str = Field(min_length=1)
+    schema_version: str = SCHEMA_VERSION
+    status: RunStatus
+    created_at: datetime
+    updated_at: datetime
+    artifact_count: int = Field(ge=0)
+    parent_artifact_count: int = Field(ge=0)
+    reusable_artifacts: list[ArtifactReference] = Field(default_factory=list)
+    recovery_action: Literal["reuse_completed", "restart_from_recorded_inputs", "inspect_only"]
+    resume_from: Literal["completed_artifacts", "recorded_inputs", "manual_inspection"]
+    recovery_reason: str = Field(min_length=1)
+    error_code: str | None = None

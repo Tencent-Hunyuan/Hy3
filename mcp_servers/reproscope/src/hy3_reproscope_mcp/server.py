@@ -2,17 +2,22 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import AsyncIterator, Callable, Mapping, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
-from typing import Protocol, TypeVar
+from typing import Any, Protocol, TypeVar
 
 from mcp.server.fastmcp import FastMCP
 from pydantic import BaseModel
 
+from . import __version__
 from .config import Settings
 from .hy3_client import Hy3Client
+from .models import SCHEMA_VERSION
+from .profiles import registry as profile_registry
 from .tools import register_tools
+from .workspace import Workspace
 
 SERVER_NAME = "hy3-reproscope"
 SERVER_INSTRUCTIONS = (
@@ -86,7 +91,79 @@ def create_server(
         log_level=resolved_settings.reproscope_log_level,
     )
     register_tools(server)
+    register_resources(server, resolved_settings)
     return server
+
+
+def register_resources(server: FastMCP[Any], settings: Settings) -> None:
+    """Register read-only metadata, profile, and run-recovery resources."""
+
+    @server.resource(
+        "reproscope://metadata",
+        name="reproscope_metadata",
+        description="Read-only server version, Artifact Schema, and execution safety metadata.",
+        mime_type="application/json",
+    )
+    def get_metadata() -> str:
+        return json.dumps(
+            {
+                "server_name": SERVER_NAME,
+                "package_version": __version__,
+                "artifact_schema": SCHEMA_VERSION,
+                "execution_policy": "local_artifact_writes_and_read_only_repository_audit",
+                "artifact_writes": True,
+                "code_execution": False,
+            },
+            ensure_ascii=False,
+            sort_keys=True,
+        )
+
+    @server.resource(
+        "reproscope://isac/registry",
+        name="reproscope_isac_registry",
+        description="Read-only ISAC registry versions, hashes, and bounded collection counts.",
+        mime_type="application/json",
+    )
+    def get_isac_registry() -> str:
+        collection_names = {
+            "taxonomy": ("system_types", "sensing_topologies", "waveforms", "research_methods", "evidence_levels"),
+            "metrics": ("metrics",),
+            "assumptions": ("assumptions",),
+            "risk_rules": ("rules",),
+        }
+        counts: dict[str, int] = {}
+        for document_name, keys in collection_names.items():
+            payload = profile_registry.isac_document(document_name).payload
+            counts[document_name] = sum(len(payload[key]) for key in keys)
+        return json.dumps(
+            {
+                "versions": profile_registry.isac_versions(),
+                "hashes": profile_registry.isac_hashes(),
+                "collection_counts": counts,
+            },
+            ensure_ascii=False,
+            sort_keys=True,
+        )
+
+    @server.resource(
+        "reproscope://run/{run_id}/summary",
+        name="reproscope_run_summary",
+        description="Read-only recovery guidance for a persisted run manifest; never resumes execution.",
+        mime_type="application/json",
+    )
+    def get_run_summary(run_id: str) -> str:
+        snapshot = Workspace(settings).inspect_run(run_id)
+        return snapshot.model_dump_json(by_alias=True)
+
+    @server.resource(
+        "reproscope://run/{run_id}/manifest",
+        name="reproscope_run_manifest",
+        description="Read-only validated manifest for one persisted run; never resumes execution.",
+        mime_type="application/json",
+    )
+    def get_run_manifest(run_id: str) -> str:
+        manifest = Workspace(settings).read_run_manifest(run_id)
+        return manifest.model_dump_json(by_alias=True)
 
 
 mcp = create_server()
@@ -98,4 +175,4 @@ def main() -> None:
     mcp.run(transport="stdio")
 
 
-__all__ = ["AppContext", "create_server", "main", "mcp"]
+__all__ = ["AppContext", "create_server", "main", "mcp", "register_resources"]

@@ -74,6 +74,10 @@ async def test_successful_tool_run_persists_completed_manifest(tmp_path) -> None
     assert result.artifacts[-1].relative_path == f"{result.run_id}/run_manifest.json"
     assert manifest.error_code is None
     assert manifest.error_message is None
+    snapshot = Workspace(settings).inspect_run(result.run_id)
+    assert snapshot.recovery_action == "reuse_completed"
+    assert snapshot.resume_from == "completed_artifacts"
+    assert snapshot.reusable_artifacts == manifest.artifacts
 
 
 @pytest.mark.asyncio
@@ -97,6 +101,10 @@ async def test_domain_failure_persists_public_error_code_and_reraises(tmp_path) 
     assert manifest.error_code == "PATH_POLICY_ERROR"
     assert manifest.error_message is not None
     assert "missing.md" in manifest.error_message
+    snapshot = Workspace(settings).inspect_run(manifest.run_id)
+    assert snapshot.recovery_action == "restart_from_recorded_inputs"
+    assert snapshot.resume_from == "recorded_inputs"
+    assert snapshot.error_code == "PATH_POLICY_ERROR"
 
 
 @pytest.mark.asyncio

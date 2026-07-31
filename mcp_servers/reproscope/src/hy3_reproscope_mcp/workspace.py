@@ -9,6 +9,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from pydantic import ValidationError
+
 from .config import Settings
 from .errors import (
     ArtifactIntegrityError,
@@ -25,6 +27,7 @@ from .models import (
     ArtifactReference,
     ParentArtifactReference,
     RunManifest,
+    RunRecoverySnapshot,
     RunStatus,
     RunStatusEvent,
     ToolResultBase,
@@ -227,6 +230,55 @@ class Workspace:
                 hint=f"File size is {file_size} bytes; limit is {max_bytes} bytes.",
             )
         return resolved
+
+    def read_run_manifest(self, run_id: str) -> RunManifest:
+        """Read and validate one persisted run manifest without executing anything."""
+
+        if not run_id or not all(character.isalnum() or character in "_-" for character in run_id):
+            raise PathPolicyError("Run ID contains unsupported path characters.")
+        payload, _ = self.read_json_artifact_with_reference(
+            f"{run_id}/run_manifest.json",
+            expected_schema=SCHEMA_VERSION,
+        )
+        try:
+            manifest = RunManifest.model_validate(payload)
+        except ValidationError as exc:
+            raise ParseError(f"Run manifest is not valid: {run_id}") from exc
+        if manifest.run_id != run_id:
+            raise ArtifactIntegrityError(f"Run manifest ID does not match its requested path: {run_id}")
+        return manifest
+
+    def inspect_run(self, run_id: str) -> RunRecoverySnapshot:
+        """Return deterministic recovery guidance for a run; never resumes it automatically."""
+
+        manifest = self.read_run_manifest(run_id)
+        if manifest.status is RunStatus.COMPLETED:
+            recovery_action = "reuse_completed"
+            resume_from = "completed_artifacts"
+            recovery_reason = "The run is completed; reuse its immutable artifacts instead of rerunning it."
+        elif manifest.status is RunStatus.RUNNING:
+            recovery_action = "inspect_only"
+            resume_from = "manual_inspection"
+            recovery_reason = "The run is marked running; inspect its manifest before deciding whether to restart."
+        else:
+            recovery_action = "restart_from_recorded_inputs"
+            resume_from = "recorded_inputs"
+            recovery_reason = "The run is incomplete; a caller may restart it using its recorded inputs and parents."
+        return RunRecoverySnapshot(
+            run_id=manifest.run_id,
+            tool_name=manifest.tool_name,
+            schema_version=manifest.schema_version,
+            status=manifest.status,
+            created_at=manifest.created_at,
+            updated_at=manifest.updated_at,
+            artifact_count=len(manifest.artifacts),
+            parent_artifact_count=len(manifest.parent_artifacts),
+            reusable_artifacts=list(manifest.artifacts),
+            recovery_action=recovery_action,
+            resume_from=resume_from,
+            recovery_reason=recovery_reason,
+            error_code=manifest.error_code,
+        )
 
     def write_text_artifact(
         self,
