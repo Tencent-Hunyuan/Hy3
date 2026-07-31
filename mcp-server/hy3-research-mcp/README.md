@@ -187,6 +187,21 @@ compatibility is proven by `python scripts/validate_clients.py`, which exercises
 the server with **two distinct MCP clients** end-to-end (details below). You only
 need a reachable `HY3_BASE_URL` + key — no local model required.
 
+### Real-client screen recordings (WorkBuddy + Trae)
+
+Beyond the headless GIF above, the server was driven live from **two real MCP
+clients**, each recorded end-to-end (≈2–3 min). The recordings and a written
+summary of every tool call are included in the repo:
+
+| Client | Recording | What it shows |
+|--------|-----------|---------------|
+| WorkBuddy | [`assets/demo_workbuddy.mp4`](./assets/demo_workbuddy.mp4) | all 4 tools driven by the demo prompt |
+| Trae | [`assets/demo_trae.mp4`](./assets/demo_trae.mp4) | all 4 tools driven by the demo prompt |
+
+Full per-tool results (inputs, outputs, citations) are written up in
+[`hy3_research_demo_summary.md`](./hy3_research_demo_summary.md), and the
+copy-paste demo prompt lives in [`examples/demo_prompt.md`](./examples/demo_prompt.md).
+
 ### Two-client end-to-end validation
 
 `scripts/validate_clients.py` launches the server over real stdio and talks to it
