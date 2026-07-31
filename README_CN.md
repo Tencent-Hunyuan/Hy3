@@ -37,6 +37,7 @@
 - [新闻](#新闻)
 - [模型链接](#模型链接)
 - [快速开始](#快速开始)
+- [API Quickstart 与示例](./docs/quickstart.md)
 - [推理和部署](#推理和部署)
   - [vLLM](#使用-vllm-推理)
   - [SGLang](#使用-sglang-推理)
@@ -107,6 +108,8 @@ Hy3 在软件开发、办公生产、金融建模、前端设计、游戏制作�
 | Hy3-FP8 | FP8 量化 Instruct 模型 | 🤗 [Model](https://huggingface.co/tencent/Hy3-FP8) | [Model](https://modelscope.cn/models/Tencent-Hunyuan/Hy3-FP8) | [Model](https://ai.gitcode.com/tencent_hunyuan/Hy3-FP8) | [Model](https://cnb.cool/ai-models/tencent/Hy3-FP8) |
 
 ## 快速开始
+
+面向开发者的 **5 分钟跑通第一次调用** 与完整示例集（curl / OpenAI Python SDK / 流式 / 工具调用 / 思考模式 / 重试），请参阅 **[API Quickstart](./docs/quickstart.md)** 与 **[`examples/api/`](./examples/api/)**。
 
 建议先通过 [vLLM](#使用-vllm-推理) 或 [SGLang](#使用-sglang-推理) 部署服务，然后通过 OpenAI 兼容 API 调用：
 
