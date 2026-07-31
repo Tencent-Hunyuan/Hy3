@@ -1,0 +1,75 @@
+{
+  "dataset_id": "isac-public-candidates-2026-07",
+  "profile_version": "1.0.0",
+  "annotation_status": "candidate_bibliographic_engineering_labels",
+  "source": "Crossref REST API",
+  "retrieved_on": "2026-07-31",
+  "disclaimer": "These are real publication records selected for later review. Labels are engineering candidates based on title and bibliographic metadata, not expert annotations, full-text verification, or benchmark ground truth.",
+  "cases": [
+    {
+      "case_id": "crossref_isac_positive_001",
+      "split": "development",
+      "expected_isac": true,
+      "annotation_source": "public_candidate",
+      "title": "Joint radar and communication design: applications, state-of-the-art, and the road ahead",
+      "doi": "10.1109/TCOMM.2020.2973976",
+      "year": 2020,
+      "venue": "IEEE Transactions on Communications",
+      "source_url": "https://doi.org/10.1109/TCOMM.2020.2973976",
+      "evidence_basis": "Title and Crossref bibliographic record explicitly join radar and communication.",
+      "requires_expert_review": true
+    },
+    {
+      "case_id": "crossref_isac_positive_002",
+      "split": "development",
+      "expected_isac": true,
+      "annotation_source": "public_candidate",
+      "title": "Holographic integrated sensing and communication",
+      "doi": "10.1109/JSAC.2022.3155548",
+      "year": 2022,
+      "venue": "IEEE Journal on Selected Areas in Communications",
+      "source_url": "https://doi.org/10.1109/JSAC.2022.3155548",
+      "evidence_basis": "Title and Crossref bibliographic record explicitly identify integrated sensing and communication.",
+      "requires_expert_review": true
+    },
+    {
+      "case_id": "crossref_isac_positive_003",
+      "split": "calibration",
+      "expected_isac": true,
+      "annotation_source": "public_candidate",
+      "title": "Dualfunction radar communication systems: a solution to the spectrum congestion problem",
+      "doi": "10.1109/MSP.2019.2900571",
+      "year": 2019,
+      "venue": "IEEE Signal Processing Magazine",
+      "source_url": "https://doi.org/10.1109/MSP.2019.2900571",
+      "evidence_basis": "Title and Crossref bibliographic record explicitly combine radar and communication.",
+      "requires_expert_review": true
+    },
+    {
+      "case_id": "crossref_isac_negative_001",
+      "split": "negative",
+      "expected_isac": false,
+      "annotation_source": "public_candidate",
+      "title": "Multi-target detection and adaptive waveform design for cognitive MIMO radar",
+      "doi": "10.1109/JSEN.2018.2873103",
+      "year": 2018,
+      "venue": "IEEE Sensors Journal",
+      "source_url": "https://doi.org/10.1109/JSEN.2018.2873103",
+      "evidence_basis": "Title and Crossref bibliographic record describe radar sensing without a communication objective.",
+      "requires_expert_review": true
+    },
+    {
+      "case_id": "crossref_isac_negative_002",
+      "split": "held_out",
+      "expected_isac": false,
+      "annotation_source": "public_candidate",
+      "title": "MIMO radar with colocated antennas",
+      "doi": "10.1109/MSP.2007.904812",
+      "year": 2007,
+      "venue": "IEEE Signal Processing Magazine",
+      "source_url": "https://doi.org/10.1109/MSP.2007.904812",
+      "evidence_basis": "Title and Crossref bibliographic record describe MIMO radar without a communication objective.",
+      "requires_expert_review": true
+    }
+  ]
+}
