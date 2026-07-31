@@ -1,0 +1,8 @@
+streamlit>=1.30.0
+openai>=1.0.0
+pyvis>=0.3.0
+pypdf>=4.0.0
+pymupdf>=1.23.0
+pandas>=2.0.0
+cryptography
+pycryptodome
