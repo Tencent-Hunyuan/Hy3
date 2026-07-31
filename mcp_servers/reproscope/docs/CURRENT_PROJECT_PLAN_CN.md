@@ -234,7 +234,7 @@ flowchart LR
   截图和 completed run manifest 已保存，详见 `docs/CLIENT_VALIDATION_CN.md`。
 - GitHub Actions workflow 已编写，但功能分支未确认推送，因此远端 CI 运行证据尚不可用。
 - PDF 空文本/OCR 提示有测试；真实复杂论文 PDF、跨栏 PDF 和公式表格抽取质量缺少评测。
-- 0.15.0 ISAC Profile 有合成正例和证据不足 fixture，但尚未完成真实 Hy3 激活、领域专家复核或 held-out 校准。
+- 0.15.0 ISAC Profile 有合成正例和证据不足 fixture，并新增显式 Evidence Card 驱动的合成描述性校准 harness；仍未完成真实 Hy3 激活、领域专家复核、真实 Calibration 或 held-out 校准。
 - 0.15.0 十工具尚未在 CodeBuddy 与 Visual Studio Code 中重新验证；现有 GUI 截图只证明 0.5.0 五工具版本。
 
 ## 10. 已经实现但仍不成熟的功能

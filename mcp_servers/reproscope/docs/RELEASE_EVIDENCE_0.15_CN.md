@@ -10,6 +10,7 @@
 | 静态仓库审计 | `repository_scanner.py` | `tests/test_repository_scanner.py` | 不需要 | 可选 | 本地通过；不证明依赖可安装 |
 | ISAC explicit | `profiles/isac_phy/`、`models.py` | `tests/test_isac_profile.py` | 需要真实当前论文调用 | 任一客户端 | 待真实验证 |
 | ISAC auto 正/负样本 | `profiles/isac_phy/detector.py` | `tests/test_isac_profile.py`、synthetic fixtures | 需要真实论文和负样本 | 任一客户端 | 仅合成回归 |
+| ISAC 校准 harness | `profiles/isac_phy/calibration.py`、`scripts/run_isac_calibration.py` | `tests/test_isac_calibration.py`、synthetic calibration fixture | 不需要 | 不需要 | 合成描述性指标通过；真实专家/held-out 校准待完成 |
 | 证据不足拒答 | `errors.py`、工具边界和归一化逻辑 | `tests/test_workflow_cases.py`、offline eval | 需要当前版本复核 | 任一客户端 | 本地通过，真实待验证 |
 | Artifact lineage 和 hash | `workspace.py`、`lineage.py` | `tests/test_artifact_integrity.py`、`test_run_manifest.py` | 可选 | 通过报告/manifest 证明 | 本地通过 |
 | Schema 兼容拒绝 | `Workspace.require_artifact_schema`、`tools._read_result_artifact` | old/missing/future/exact 测试 | 不需要 | 不需要 | 本地通过 |
@@ -19,7 +20,7 @@
 
 - 49 和 67 是固定工程回归案例中的检查项数量，不是独立论文数量。
 - CAR=1.0 当前只表示预期拒答案例的 `1/1` 正确，不外推为领域 benchmark。
-- ISAC finding 固定 `affects_score=false`，尚未完成专家标注、Calibration 或 Held-out 校准。
+- ISAC finding 固定 `affects_score=false`；当前仅有显式 Evidence Card 驱动的合成描述性校准 harness，尚未完成专家标注、真实 Calibration 或 Held-out 校准。
 - 仓库审计只读取和静态解析声明，不执行第三方代码、安装命令或数据下载命令。
 - 截图和录屏必须脱敏：不得出现 API Key、Authorization Header、`.env` 内容、用户名、私有论文路径或私有 endpoint。
 
