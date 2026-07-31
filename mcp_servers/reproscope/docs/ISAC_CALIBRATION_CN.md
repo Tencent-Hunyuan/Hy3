@@ -35,6 +35,8 @@
 
 `evals/synthetic_isac_calibration.json` 是公开、合成的回归 fixture，覆盖四类 split 和重复预测稳定性。它只证明计算路径和边界行为，不代表真实论文样本、专家标注或 0.16 校准结果。
 
+`load_calibration_cases` 默认要求 fixture 的 `profile_version` 等于当前安装的 ISAC Profile 版本；版本不匹配会在库 API 层拒绝，避免脚本入口之外的调用误把旧标注集当作当前校准结果。
+
 真实校准仍需外部补充：
 
 1. 由领域专家标注的 development/calibration/held-out/negative 案例；

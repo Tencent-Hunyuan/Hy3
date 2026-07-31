@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import tarfile
 import zipfile
 from pathlib import Path
@@ -21,6 +22,13 @@ REQUIRED_PACKAGE_DATA = {
     "profiles/isac_phy/data/metrics.json",
     "profiles/isac_phy/data/risk_rules.json",
     "profiles/isac_phy/data/taxonomy.json",
+}
+REQUIRED_SDIST_DOCS = {
+    "docs/CURRENT_PROJECT_PLAN_CN.md",
+    "docs/RELEASE_EVIDENCE_0.15_CN.md",
+}
+FORBIDDEN_SDIST_PATHS = {
+    "docs/TAKEOVER_AND_COMPLETION_PLAN_CN.md",
 }
 
 
@@ -43,6 +51,11 @@ def _relative_package_data(names: list[str]) -> set[str]:
     return result
 
 
+def _contains_archive_path(names: list[str], relative_path: str) -> bool:
+    normalized_target = relative_path.replace("\\", "/")
+    return any(name.replace("\\", "/").endswith(f"/{normalized_target}") for name in names)
+
+
 def check_archive(path: Path) -> None:
     names = _archive_names(path)
     forbidden = [name for name in names if any(part in FORBIDDEN_PARTS for part in Path(name).parts)]
@@ -54,6 +67,23 @@ def check_archive(path: Path) -> None:
         missing = sorted(REQUIRED_PACKAGE_DATA - _relative_package_data(names))
         if missing:
             raise ValueError(f"Missing wheel package data in {path.name}: {', '.join(missing)}")
+    elif path.name.endswith(".tar.gz"):
+        missing_docs = sorted(
+            relative for relative in REQUIRED_SDIST_DOCS if not _contains_archive_path(names, relative)
+        )
+        if missing_docs:
+            raise ValueError(f"Missing release evidence docs in {path.name}: {', '.join(missing_docs)}")
+        leaked = sorted(relative for relative in FORBIDDEN_SDIST_PATHS if _contains_archive_path(names, relative))
+        if leaked:
+            raise ValueError(f"Local-only docs found in {path.name}: {', '.join(leaked)}")
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest().upper()
 
 
 def main() -> None:
@@ -73,6 +103,7 @@ def main() -> None:
         raise SystemExit(f"No {args.version} wheel or sdist found in {args.dist}")
     for archive in archives:
         check_archive(archive)
+        print(f"{archive.name}\t{_sha256(archive)}")
     print(f"checked {len(archives)} distribution archives")
 
 

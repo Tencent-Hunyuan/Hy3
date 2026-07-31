@@ -63,6 +63,11 @@ include = [
   "/README_CN.md",
   "/pyproject.toml",
 ]
+# The takeover ledger is local project-management context, not public package documentation.
+# Keeping it out of the sdist also prevents local build hashes and private workflow notes from being archived.
+exclude = [
+  "/docs/TAKEOVER_AND_COMPLETION_PLAN_CN.md",
+]
 
 [tool.pytest.ini_options]
 addopts = "-q"

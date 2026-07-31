@@ -23,7 +23,12 @@
 - Add read-only MCP resources for server metadata, ISAC registry summaries, validated run manifests, and recovery
   guidance; resources never resume runs or execute repository code.
 - Add conservative metric-specific conversions for latency, throughput, and spectral-efficiency units, including
-  explicit unit suffixes in metric names. Unknown, one-sided, and dB conversions remain manual-review boundaries.
+  explicit unit suffixes in metric names. Unknown and one-sided units now produce `unresolved_metric_unit` instead of
+  a raw delta; dB conversions remain a manual-review boundary.
+- Require ISAC calibration fixtures to match the installed profile version when loaded through the library API, not
+  only through the command-line harness.
+- Keep the local takeover ledger out of source distributions while requiring the public release evidence documents;
+  distribution checks now emit archive SHA-256 values for handoff records.
 
 ## 0.14.0 - 2026-07-30
 

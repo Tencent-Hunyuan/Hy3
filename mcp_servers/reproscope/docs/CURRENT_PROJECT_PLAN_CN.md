@@ -130,7 +130,7 @@ flowchart LR
 | `loaders.py` | 文件解析、分段、统计摘要 | `load_sources`、Loaded 类型 | pypdf、标准库 | 核心可用，已过滤非有限数值 | loaders | 必需 |
 | `repository_models.py` | 静态仓库审计 Schema | `RepositoryAuditResult` 及明细模型 | Pydantic | 已验证 | repository scanner/tool | 可选增强 |
 | `repository_scanner.py` | 有界仓库发现、TOML/CFG/AST 解析和缺口生成 | `audit_repository` | tomllib、configparser、ast | 基础阶段已验证，不执行代码 | repository scanner/tool | 可选增强 |
-| `metrics.py` | 均值/标准差映射结果后的差异计算 | `compute_metric_differences` | loaders、models | 零分母和未匹配 severity 已归 unknown | metrics/tools | 必需 |
+| `metrics.py` | 均值/标准差映射结果后的差异计算 | `compute_metric_differences` | loaders、models | 零分母、未匹配 severity 和单侧/未知单位均保守处理 | metrics/tools | 必需 |
 | `setting_analysis.py` | 常见实验设置提取、归一化和差异校正 | `build_setting_checks`、`reconcile_setting_differences` | loaders、models | 七类设置已覆盖，复杂配置仍有限制 | setting_analysis/tools/workflow | 必需 |
 | `models.py` | 严格 Pydantic Schema | Source、Tool Result、Graph 模型 | Pydantic | 已验证，部分未来类型未落地 | models | 必需 |
 | `prompts.py` | 结构化 Prompt 和注入缓解指令 | `build_structured_messages` | JSON、Pydantic | 已实现，不能视为绝对防护 | 间接覆盖 | 必需 |
@@ -143,7 +143,7 @@ flowchart LR
 | `evaluation.py` | 无 Key 的五工具响应回放、多案例聚合和拒答评测 | `run_offline_evaluation`、`run_offline_evaluation_suite` | tools、workspace、Pydantic | 2/2 案例、49/49 检查通过 | offline evaluation | 必需 |
 | `transfer_evaluation.py` | 无 Key 的四工具迁移回放、证据图、条件状态和拒答评测 | `run_transfer_offline_evaluation`、suite | transfer tools、workspace | 2/2 案例、67/67 检查通过 | transfer evaluation | 必需 |
 | `errors.py` | 安全领域错误类型 | `ReproScopeError` 子类 | 标准库 | 类型齐全，部分未使用 | 间接覆盖 | 非阻塞 |
-| `tests/` | 单元、服务、stdio、双离线评测和打包前回归 | pytest cases | pytest、MCP ClientSession | 166 项通过 | 自身 | 必需 |
+| `tests/` | 单元、服务、stdio、双离线评测和打包前回归 | pytest cases | pytest、MCP ClientSession | 190 项通过 | 自身 | 必需 |
 
 ## 6. 当前 MCP Tools
 
@@ -221,8 +221,11 @@ flowchart LR
 - 报告列出上游 artifact 路径、文件哈希、payload 哈希和直接父级，独立 manifest 记录 Markdown 哈希。
 - 仓库审计可结构化提取 Python 约束、依赖、锁文件、入口、README 安装/测试命令和环境变量名称，并忽略 `.env`。
 - 仓库审计工件可选接入论文评分和迁移评估，并以精确父工件、来源清单、运行 ID 和维度证据缺口保留血缘。
+- MCP 只读 Resources 已提供 server metadata、ISAC registry、校验后的 run summary 和 run manifest；恢复接口只给出
+  `reuse_completed`、`restart_from_recorded_inputs` 或 `inspect_only` 建议，不自动恢复或执行。
 - 实验性 ISAC Profile 已实现 Generic 默认、显式启用、保守自动检测、版本化注册表、引用校验后的输出清理、
-  证据图和报告接入；所有专项发现均为建议性且不影响通用评分。
+  证据图和报告接入；描述性 calibration harness 已覆盖引用、unsupported assertion、UAR/CAR 和重复预测去重，
+  所有专项发现均为建议性且不影响通用评分。
 - 当前全量测试、离线评测和 0.15.0 构建结果在本节 21.2 的同版本验证表中统一记录。
 
 ## 9. 已经实现但尚未充分验证的功能
@@ -305,8 +308,7 @@ flowchart LR
 - Technology Transfer 领域校准集与专项 Profile
 - 领域指标注册表和校准集
 - Development / Calibration / Held-out / Demo Cases
-- Unsupported Assertion Rate
-- Correct Abstention Rate
+- 真实专家标注驱动的 Unsupported Assertion Rate、Correct Abstention Rate 和 held-out 校准
 - 可选的受控执行方案；只有建立独立安全模型后才考虑
 
 这些方向不属于 0.15.0 的已验证基础流程，需在后续版本独立设计和验证。0.15.0 只包含实验性 ISAC 可选层，
@@ -456,11 +458,11 @@ Python 会重建维度和权重，并按有分数维度的覆盖权重归一化�
 | `pip install -e ".[dev]"` | 通过 | 本地开发安装 |
 | `ruff check .` | 通过 | 静态检查 |
 | `ruff format --check .` | 通过 | 格式检查 |
-| `pytest -q` | 166 项通过 | 单元、两条 Tool 工作流、仓库审计、ISAC、逐组统计、Claim 判定覆盖、分层图覆盖、双离线评测与 MCP 回归 |
+| `pytest -q` | 190 项通过 | 单元、两条 Tool 工作流、仓库审计、ISAC、逐组统计、Claim 判定覆盖、分层图覆盖、双离线评测与 MCP 回归 |
 | `python scripts/run_offline_eval.py` | 2/2 cases、49/49 checks、CAR=1.0 | 无 Key 的五工具验收基线 |
 | `python scripts/run_transfer_offline_eval.py` | 2/2 cases、67/67 checks、CAR=1.0 | 无 Key 的四工具迁移基线 |
-| `python -m build` | 0.15.0 wheel/sdist 全新构建通过 | 打包；wheel SHA-256 `D06F85DF...46CF8E`，sdist SHA-256 `F2E485BB...6F779` |
-| 隔离 venv 安装 wheel | 通过；运行时 0.15.0、Schema 1.21、Profile package data 及 24/28/12 注册表集合均已核对 | 安装验证 |
+| `python -m build --no-isolation` | 0.15.0 wheel/sdist 全新构建通过；当前 wheel SHA-256 `2FBCECF123BEC5D8AE93F7715F1C81901C91C6BA863126170E4CA4855F1090C4` | `scripts/check_distribution.py` 在构建后输出两份归档哈希；本文件随 sdist 分发，因此不嵌入 sdist 自身哈希以避免自引用；普通隔离构建仍受本机临时环境安装网络/编码错误影响 |
+| 隔离 `.verify-venv` 安装当前 wheel | 通过；运行时 0.15.0、Schema 1.21、Profile package data 及 24/28/12 注册表集合均已核对 | 当前构建产物安装验证 |
 | wheel 环境 `pip check` | 通过，无损坏依赖 | 依赖一致性 |
 | wheel 环境 Tool discovery | 10 个 Tool；`domain_profile`、`group_by/group_filters`、仓库审计与可选仓库工件参数均已核对 | 从构建产物验证 MCP Schema |
 | stdio 模块入口与控制台入口 | 两个入口均完成真实 `initialize` 和 `tools/list`，各发现相同 10 个 Tool | MCP 协议回归 |
@@ -518,7 +520,7 @@ Python 会重建维度和权重，并按有分数维度的覆盖权重归一化�
 | P0 | 过滤非有限数值 | 防止崩溃和 NaN 污染 | loaders、tests | CSV/JSON/JSONL NaN/Inf | 低 | 已完成 |
 | P0 | 零分母 severity 归 unknown | 消除伪确定结论 | metrics、models、tests | paper=0 边界 | 低 | 已完成 |
 | P1 | 分组统计与实验键约束 | 混合聚合拒绝、单组筛选和有界逐组统计均已完成 | loaders、metrics、models、tools、renderer、graph | 三类结构化格式、别名、联合分组、组合上限 | 中 | 已完成 |
-| P1 | metric alias 和单位契约 | 基础 registry 与四类尺度契约已完成；领域单位仍待扩展 | metric_registry、metrics、models | percentage/fraction/linear/dB | 中 | 已完成基础阶段 |
+| P1 | metric alias 和单位契约 | 基础 registry 与四类尺度契约已完成；单侧或未知专业单位会保留人工复核状态 | metric_registry、metrics、models | percentage/fraction/linear/dB | 中 | 已完成基础阶段 |
 | P1 | 补齐四类 E2E 合成案例 | 证明拒答和 lineage | tests、docs | 证据不足、设置差异、跨 run 混用、零分母 | 中 | 已完成 |
 | P1 | 稳定 claim ID | comparison 复用 claims artifact、清理未知/冲突 ID 并记录 claims run | tools、models、lineage | 未知 ID、重复关系、stale artifact | 中 | 已完成 |
 | P1 | 父 artifact 精确 lineage | 防止同源不同 run 工件被错误组合 | tools、models、lineage、workspace | 篡改、缺失哈希、同源不同 run、旧 Schema | 中 | 已完成 |
@@ -531,8 +533,8 @@ Python 会重建维度和权重，并按有分数维度的覆盖权重归一化�
 | P1 | 通用 Transfer 工作流 | 可迁移性分析 | transfer models/rubric/tools/report | 合成 E2E 与后续校准 | 中 | 基础实现已完成 |
 | P3 | 受控代码执行 | 真正 Level 2 | sandbox/runtime | 安全评测 | 极高 | 不适合当前 PR |
 
-当前本地功能范围已经冻结，0.15.0 的全量测试、双离线评测、全新构建、隔离 wheel 安装、包内容检查和
-双入口十工具 Schema 验证已经完成。Ready PR 前剩余两个外部交付门禁：
+当前本地功能范围已经冻结，0.15.0 的全量测试、双离线评测、`build --no-isolation`、当前 wheel 安装、包内容检查和
+双入口十工具 Schema 验证已经完成；普通隔离构建仍需在网络/编码环境正常的机器或 CI 中复核。Ready PR 前剩余两个外部交付门禁：
 
 1. 完成 0.15.0 论文、迁移与 ISAC 的真实 Hy3 调用，并保存脱敏运行证据。
 2. 完成 CodeBuddy/Visual Studio Code 当前版本验证、短 GIF、远端 ReproScope CI 和 PR 描述同步。

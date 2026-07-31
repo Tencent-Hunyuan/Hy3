@@ -69,9 +69,18 @@ includes five-tool discovery, a real comparison call, deterministic output field
    an upstream artifact inventory, and direct-parent lineage.
 11. Run `reproscope_extract_claims` on `examples/sample_isac_paper.md` with `domain_profile="auto"`; confirm the active
     profile, version/registry hashes, citation-gated observations, 12 advisory findings, and `affects_score=false`.
-12. Confirm `report_manifest.json` exists, lists the Markdown artifact with its file hash, and does not list itself.
-13. Confirm each Tool run directory contains `run_manifest.json` with a completed status and ordered status history.
-14. Save credential-free screenshots or include this current-version run in the final demo GIF.
+12. Run `reproscope_extract_solution_profile` on `examples/sample_solution.md`; confirm the solution-profile artifact and
+    its source hash are persisted below `REPROSCOPE_WORKSPACE`.
+13. Run `reproscope_assess_transfer` on `examples/sample_solution.md` and `examples/sample_target_context.md` using
+    the generated solution-profile artifact; confirm the six fixed dimensions, conditional status, and no unsupported
+    target-performance point prediction.
+14. Run `reproscope_build_transfer_graph` and `reproscope_render_transfer_report` from the exact profile and assessment
+    artifacts; confirm graph lineage, report manifest lineage, and the conditional-transfer boundary.
+15. Run `reproscope_audit_repository` on the local `mcp_servers/reproscope` directory; confirm the static audit is
+    bounded, records its run manifest, and does not execute repository code.
+16. Confirm `report_manifest.json` exists, lists the Markdown artifact with its file hash, and does not list itself.
+17. Confirm each Tool run directory contains `run_manifest.json` with a completed status and ordered status history.
+18. Save credential-free screenshots or include this current-version run in the final demo GIF.
 
 ## Visual Studio Code Check
 
@@ -83,7 +92,9 @@ following against the final 0.15.0 wheel before marking the PR ready:
 3. Run `reproscope_compare_results` with the synthetic paper, CSV, and log inputs.
 4. Confirm `accuracy` has `sample_count=5`, `reproduced_value=0.876`, and `absolute_delta=-0.034`.
 5. Confirm the new comparison `run_manifest.json` is completed and records Schema 1.21.
-6. Preserve credential-free current-version screenshots under `docs/assets/`; do not overwrite the historical record
+6. Run `reproscope_audit_repository` on the opened project; confirm a bounded static audit result and completed
+   `run_manifest.json`, with no repository code execution.
+7. Preserve credential-free current-version screenshots under `docs/assets/`; do not overwrite the historical record
    without documenting the replacement.
 
 ## Cursor Check

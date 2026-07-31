@@ -325,7 +325,7 @@ Profile 区分纯理论、仿真、硬件在环、SDR、空口和真实数据集
 - 跨组稳定性摘要只描述已提供分组的观测波动，不控制分组构成、样本量可比性或实验条件，因此不能单独证明稳健性或泛化能力。
 - 数据质量诊断只统计结构化结果列中的值类型和有效比例；缺失机制、异常值成因及排除是否合理仍需结合实验设计人工判断。
 - 证据图的复现评估覆盖率不验证复现者身份、实验独立性或数据来源真实性，不能等同于独立复现率。
-- 已知比例指标可以在 percentage 与 fraction 之间确定性换算；常见线性指标只有在两侧都明确给出兼容单位时才会换算（例如 latency 的 s/ms、throughput 的 bps/kbps/mbps/gbps），dB 不会自动互转。
+- 已知比例指标可以在 percentage 与 fraction 之间确定性换算；常见线性指标只有在两侧都明确给出兼容单位时才会换算（例如 latency 的 s/ms、throughput 的 bps/kbps/mbps/gbps）。任一侧缺少单位或单位不在注册表时会返回 `unresolved_metric_unit` 并要求人工复核；dB 不会自动互转。
 - 本地代码可以核对 epochs、optimizer、learning rate、batch size、weight decay、scheduler 和显式 seed。多值冲突时会保留 unknown/ambiguous，而不是选择其中一个值。
 - 设置提取采用受限注册表和确定性规则，不是通用配置解析器；复杂嵌套配置、自定义字段和含糊自然语言仍需人工复核。
 - 指标匹配涉及语义判断，未知或专业单位、分组统计和自定义指标仍需人工复核。

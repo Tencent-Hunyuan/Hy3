@@ -27,3 +27,7 @@
 ## 真实验证记录要求
 
 每个当前版本案例至少保存：客户端版本、Python 版本、package 版本、Schema、run ID、关键 Artifact hash、脱敏截图和结果状态。关键案例至少重复两次，记录确定性字段是否稳定以及自然语言非关键差异。
+
+客户端最小调用矩阵也必须覆盖新增工作流：至少一端完成 `reproscope_extract_solution_profile`、
+`reproscope_assess_transfer`、`reproscope_build_transfer_graph` 和 `reproscope_render_transfer_report` 的完整迁移链，
+并至少一端真实调用 `reproscope_audit_repository`；仅论文 `compare_results` 一次调用不能替代这些门禁。
