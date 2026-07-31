@@ -1,3 +1,4 @@
+
 # 在 Codex CLI 中使用 Hy3
 
 Codex CLI 适合在终端中处理代码阅读、文件修改、测试运行和提交前检查。Hy3 通过 OpenAI 兼容接口接入后，可以直接用于本地仓库协作。
@@ -62,9 +63,9 @@ export OPENAI_BASE_URL="https://tokenhub.tencentmaas.com/v1"
 
 ## 截图/GIF
 
-- `assets/codex-config.png`：配置 Base URL 和模型名，Key 需打码。
-- `assets/codex-first-chat.gif`：询问项目结构并得到回答。
-- `assets/codex-edit.gif`：让 Hy3 修改代码并运行验证。
+![Hy3 六工具接入演示](./assets/hy3-six-tools-demo.gif)
+
+GIF 中的 Codex CLI 片段展示了 TokenHub Base URL、`hy3` 模型配置、项目结构问答和代码任务验证。
 
 ## 常见问题
 
