@@ -108,6 +108,16 @@ Linux / macOS:
 
 The current version must be installed from source.
 
+For the verified 0.15.0 development and CI environment, install the checked-in exact-version lockfile before
+installing the local project without resolving a second dependency graph:
+
+```bash
+python -m pip install -r requirements.lock
+python -m pip install -e . --no-deps
+```
+
+The lockfile pins package versions but does not yet include per-file download hashes.
+
 ### 2. Add the Server to an MCP Client
 
 The following example uses [Tencent Cloud TokenHub](https://cloud.tencent.com/document/product/1823/132252). Replace the paths and API key with local values:
@@ -367,16 +377,17 @@ The transfer rubric also requires at least 50% assessed weight. A high-risk item
 
 ## Development
 
-Install development dependencies and run the checks:
+Install the exact development/CI dependency set and run the checks:
 
 ```bash
-python -m pip install -e ".[dev]"
+python -m pip install -r requirements.lock
+python -m pip install -e . --no-deps
 ruff check .
 ruff format --check .
 pytest
 python scripts/run_offline_eval.py
 python scripts/run_transfer_offline_eval.py
-python -m build
+python -m build --no-isolation
 ```
 
 The paper-workflow offline suite replays checked-in Hy3 responses through all five tools. Its two cases validate the normal scoring
@@ -394,6 +405,8 @@ Additional documentation:
 - [Acceptance and client validation](docs/ACCEPTANCE.md)
 - [Two-client validation record](docs/CLIENT_VALIDATION_CN.md)
 - [Demo workflow](docs/DEMO_SCRIPT.md)
+- [0.15.0 live validation record](docs/LIVE_VALIDATION_0_15_CN.md)
+- [0.15.0 sanitized live-validation index](docs/LIVE_VALIDATION_0_15_INDEX.json)
 - [Takeover and completion plan](docs/TAKEOVER_AND_COMPLETION_PLAN_CN.md)
 - [0.5.0 live API validation record](docs/LIVE_VALIDATION_0_5_CN.md)
 - [0.4.0 historical live validation](docs/LIVE_VALIDATION_CN.md)

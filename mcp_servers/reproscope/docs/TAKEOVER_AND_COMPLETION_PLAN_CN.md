@@ -311,3 +311,50 @@ console stdio 各发现 10 个 Tool、`pip check`、`build --no-isolation` 以�
   `build --no-isolation` 和 distribution 内容门禁；普通隔离构建仍受本机临时环境网络/编码条件影响。
 
 仍未完成：真实 Hy3/专家 calibration/held-out、双客户端当前版本证据、Demo GIF、远端 CI 和 PR 正文；这些外部验收不在本轮本地代码修改范围内。
+
+### 2026-07-31 - 接管后的 0.15.0 实时证据固化
+
+本轮接管后继续处理用户指定的真实验证和科研校准边界，未把网络失败或截图发现证据写成完整验收：
+
+- 核对并记录 0.15.0 wheel 的真实论文五工具链：`claims_72d584371d93`、`compare_162fab0953f1`、
+  `score_006a58fdde8d`、`graph_e877d6d38a8b`、`report_c4755f313d94`；五个 manifest 均为 completed，
+  Schema 1.21，content/payload hash、父 artifact 和确定性指标已写入 `docs/LIVE_VALIDATION_0_15_CN.md`。
+- 新增 `scripts/run_live_transfer_validation.py` 和 `scripts/run_live_isac_validation.py`，二者都要求显式
+  `REPROSCOPE_RUN_LIVE=1`，并输出版本、run ID、artifact hash、manifest 状态和安全边界；迁移/ISAC 当前因端点连接失败未形成真实结果。
+- 将用户提供的 CodeBuddy/Visual Studio Code 十工具发现截图复制到 `docs/assets/`，更新客户端和发布证据矩阵；
+  另生成截图证据 montage GIF，并明确它不是完整交互录屏。
+- 通过 Crossref 公开元数据整理 `evals/isac_public_candidate_cases.json`，包含 3 个 ISAC/雷达通信正例候选和
+  2 个雷达单领域负例候选；它们明确标为 `public_candidate`，尚未作为专家标注、真实 Calibration 或 Held-out ground truth。
+- 更新验收、发布证据、校准边界和当前计划；新增 `requirements.lock` 并让静态审计识别该 lockfile，保留长期债务：下载哈希、复杂 YAML/日志/嵌套配置、分组组合上限、
+  prompt injection 非绝对防护、静态仓库审计不执行安装/第三方代码，以及远端 CI/PR 描述仍待收尾。
+- 用重建后的 0.15.0 wheel 对仓库再次做只读静态审计：72 files、58 dependencies、10 entrypoints、16 env names、
+  `has_lockfile=true`、0 gaps、0 warnings、未截断；依赖 metadata 的 pinned ratio 为 0.8448，lockfile 提供精确解析版本。
+- 当前重建 wheel SHA-256 为 `07FE0F3A9165C3FBD793CAC560DC29F32065185EBA4ABB4BCDA2D5E566D9FFD2`，sdist SHA-256 为
+  `CC238301C542695A9FF7CC1FE3AB638F3CC4619A074F54556A2E800A1184028F`；`requirements.lock` SHA-256 为
+  `2C4F4B31A223B8C794677ACACEDBB12DE04C41D55E6D47CB39FFB2CF70D63EAB`。
+
+本轮未提交、未 push、未修改 PR #187；下一步优先级是端点可达后执行迁移和 ISAC 脚本、在两端完成当前 wheel 的一次真实 Tool 调用，
+再按 staged 文件复核、分批 commit、同步 PR 描述并等待远端 CI。
+
+### 2026-07-31 - 0.15.0 迁移与 ISAC 真实链补齐
+
+本轮在受控外网权限下使用 `.verify-venv` 安装的 `hy3-reproscope-mcp 0.15.0` 完成了此前缺失的直接 Hy3 证据：
+
+- 技术迁移五步链全部 `completed`：`solution_a81e611a4b05`、`repository_9e4751e07605`、
+  `transfer_dbc4869a1d28`、`transfer_graph_c9de65645280`、`transfer_report_22d597819a81`。结果为
+  `overall_score=32.75`、`high_risk`、`graph_validated=true`，未提供目标性能点预测或法律结论；全部 artifact 的
+  content/payload hash 已写入 `docs/LIVE_VALIDATION_0_15_CN.md`。
+- ISAC 三案例全部 `completed`：显式 `claims_581f677108fc`、自动正例 `claims_d3da5239dbe2`、自动雷达负例
+  `claims_ca4ade340ba4`。显式与自动正例 effective profile 为 `isac_phy`，雷达负例保持 `generic`；三份
+  artifact 与 run manifest hash、confidence、finding 数和风险数已写入同一证据文档。
+- 第一次 ISAC 尝试出现默认输出预算下的自动正例 JSON 截断，第二次以 `HY3_MAX_TOKENS=32000`、
+  `HY3_REASONING_EFFORT=low` 完成调用；随后修复 `run_live_isac_validation.py` 对不存在的 `activation.reason` 字段
+  的读取，并加入回归测试。该修复只影响证据摘要，不改变 0.15.0 核心 Tool Schema。
+- 在上述文档更新后重新构建并通过 distribution check：最终 wheel SHA-256 为
+  `B97948E8A0E81985BC35A2F17708721A75EA480FB57E0C0E7153498DFC19473E`，最终 sdist SHA-256 为
+  `62F9C12C109872ADBA2862A974D94CFDE09D30997DCE5B467A4C57A4E6EE9A32`；sdist 自哈希不写入公开文档，避免自引用。
+- 保持边界：上述输入仍是仓库合成示例，真实 Hy3 调用不等于领域质量 benchmark；ISAC finding 继续固定
+  `affects_score=false`。专家标注、真实 Calibration/Held-out、引用准确率与风险阈值选择仍未完成。
+
+本轮仍未完成：CodeBuddy/Visual Studio Code 各一次当前 wheel 的真实 Tool 调用、远端 ReproScope CI、PR #187
+正文同步和 push；本机没有 GitHub 写权限，不能伪造这些外部状态。长期技术债务继续保留：下载哈希锁定、复杂 YAML/日志/嵌套配置、分组组合上限、prompt injection 非绝对防护，以及不执行第三方代码的静态仓库审计边界。

@@ -4,25 +4,30 @@
 
 | 项目声明 | 代码证据 | 自动化测试 | 真实 Hy3 | MCP Client | 当前状态 |
 | --- | --- | --- | --- | --- | --- |
-| 10 个 Tool 可发现 | `src/hy3_reproscope_mcp/server.py`、`scripts/stdio_smoke.py` | `tests/test_server.py`、`tests/test_stdio.py` | 不适用 | 需要 CodeBuddy + VS Code | 本地通过，客户端待验证 |
-| 论文五工具链 | `src/hy3_reproscope_mcp/tools.py` | `tests/test_tools.py`、`tests/test_workflow_cases.py` | 需要 0.15.0 当前调用 | 至少一端完整链 | 待真实验证 |
-| 技术迁移四工具链 | `transfer_*.py`、`repository_*.py` | `tests/test_transfer_*.py` | 需要 0.15.0 当前调用 | 至少一端完整链 | 待真实验证 |
+| 10 个 Tool 可发现 | `src/hy3_reproscope_mcp/server.py`、`scripts/stdio_smoke.py` | `tests/test_server.py`、`tests/test_stdio.py` | 不适用 | CodeBuddy + VS Code 当前截图 | 本地协议与两端发现通过；GUI 调用待验证 |
+| 论文五工具链 | `src/hy3_reproscope_mcp/tools.py`、`scripts/run_live_validation.py` | `tests/test_tools.py`、`tests/test_workflow_cases.py` | 0.15.0 真实链已通过一次 | 真实 run/artifact 见 `LIVE_VALIDATION_0_15_CN.md` | 通过一次，待重复运行 |
+| 技术迁移四工具链 | `transfer_*.py`、`repository_*.py`、`scripts/run_live_transfer_validation.py` | `tests/test_transfer_*.py` | 0.15.0 真实链已通过一次 | 直接 run/artifact 见 `LIVE_VALIDATION_0_15_CN.md`；GUI 调用仍待验证 | 通过一次，待客户端复核 |
 | 静态仓库审计 | `repository_scanner.py` | `tests/test_repository_scanner.py` | 不需要 | 可选 | 本地通过；不证明依赖可安装 |
-| ISAC explicit | `profiles/isac_phy/`、`models.py` | `tests/test_isac_profile.py` | 需要真实当前论文调用 | 任一客户端 | 待真实验证 |
-| ISAC auto 正/负样本 | `profiles/isac_phy/detector.py` | `tests/test_isac_profile.py`、synthetic fixtures | 需要真实论文和负样本 | 任一客户端 | 仅合成回归 |
+| ISAC explicit | `profiles/isac_phy/`、`models.py`、`scripts/run_live_isac_validation.py` | `tests/test_isac_profile.py` | 0.15.0 explicit 真实调用已通过一次 | 直接 run/artifact 见 `LIVE_VALIDATION_0_15_CN.md`；GUI 调用仍待验证 | 通过一次，待客户端复核 |
+| ISAC auto 正/负样本 | `profiles/isac_phy/detector.py` | `tests/test_isac_profile.py`、synthetic fixtures | 0.15.0 auto 正例激活、雷达负例保持 generic 均已通过一次 | 直接 run/artifact 见 `LIVE_VALIDATION_0_15_CN.md`；GUI 调用仍待验证 | 通过一次，待客户端复核 |
 | ISAC 校准 harness | `profiles/isac_phy/calibration.py`、`scripts/run_isac_calibration.py` | `tests/test_isac_calibration.py`、synthetic calibration fixture | 不需要 | 不需要 | 合成描述性指标通过；真实专家/held-out 校准待完成 |
 | 证据不足拒答 | `errors.py`、工具边界和归一化逻辑 | `tests/test_workflow_cases.py`、offline eval | 需要当前版本复核 | 任一客户端 | 本地通过，真实待验证 |
 | Artifact lineage 和 hash | `workspace.py`、`lineage.py` | `tests/test_artifact_integrity.py`、`test_run_manifest.py` | 可选 | 通过报告/manifest 证明 | 本地通过 |
 | Schema 兼容拒绝 | `Workspace.require_artifact_schema`、`tools._read_result_artifact` | old/missing/future/exact 测试 | 不需要 | 不需要 | 本地通过 |
 | 离线评测结果 | `scripts/run_offline_eval.py`、`run_transfer_offline_eval.py` | evaluation tests | 不需要 | 不需要 | 2 paper cases/49 checks；2 transfer cases/67 checks |
+| 依赖 lockfile | `requirements.lock`、`repository_scanner.py` | `test_requirements_lock_is_parsed_as_exact_pip_lockfile`、`pip install --dry-run --no-deps -r requirements.lock` | 不需要 | 不需要 | 版本已固定；文件 SHA-256 `2C4F4B31A223B8C794677ACACEDBB12DE04C41D55E6D47CB39FFB2CF70D63EAB`；下载哈希仍未固定 |
 
 ## 解释边界
 
 - 49 和 67 是固定工程回归案例中的检查项数量，不是独立论文数量。
 - CAR=1.0 当前只表示预期拒答案例的 `1/1` 正确，不外推为领域 benchmark。
-- ISAC finding 固定 `affects_score=false`；当前仅有显式 Evidence Card 驱动的合成描述性校准 harness，尚未完成专家标注、真实 Calibration 或 Held-out 校准。
+- ISAC finding 固定 `affects_score=false`；当前仅有显式 Evidence Card 驱动的合成描述性校准 harness。公开论文候选清单仍需领域专家复核，尚未完成专家标注、真实 Calibration 或 Held-out 校准。
 - 仓库审计只读取和静态解析声明，不执行第三方代码、安装命令或数据下载命令。
 - 截图和录屏必须脱敏：不得出现 API Key、Authorization Header、`.env` 内容、用户名、私有论文路径或私有 endpoint。
+
+当前 0.15.0 论文、迁移和 ISAC 链的 run ID、artifact content/payload hash、确定性指标和失败边界见
+[LIVE_VALIDATION_0_15_CN.md](LIVE_VALIDATION_0_15_CN.md)。两张当前客户端十工具发现截图位于
+`docs/assets/`；截图 montage 不是完整交互录屏。
 
 ## 真实验证记录要求
 

@@ -1,14 +1,30 @@
 # Hy3 ReproScope MCP 客户端验证记录
 
-> 更新日期：2026-07-28
-> Server 版本：`hy3-reproscope-mcp 0.5.0`
+> 更新日期：2026-07-31
 > 传输方式：本地 stdio
-> 文档性质：0.5.0 历史客户端证据，不代表 0.15.0/Schema 1.21 已完成最终客户端验收。
+> 文档性质：同时保留 0.15.0 当前工具发现证据和 0.5.0 历史调用证据；不同版本不混写。
+
+## 0. 0.15.0 当前工具发现
+
+用户提供的两张当前版本截图显示 CodeBuddy 和 Visual Studio Code 均发现 10 个 Tool。截图已脱敏并持久化到仓库：
+
+| 客户端 | 当前证据 | 可证明的范围 |
+| --- | --- | --- |
+| CodeBuddy | [十工具发现截图](assets/codebuddy-0.15.0-tool-discovery.png) | 0.15.0 工具发现 |
+| Visual Studio Code | [十工具发现截图](assets/vscode-0.15.0-tool-discovery.png) | 0.15.0 工具发现 |
+
+两张截图没有 API key、Authorization header、`.env` 内容、用户名或私有 endpoint。它们尚未证明当前 wheel 在 GUI 中完成真实论文、迁移或 ISAC 调用；真实论文链的 run ID、artifact hash 和结果见 [LIVE_VALIDATION_0_15_CN.md](LIVE_VALIDATION_0_15_CN.md)。最小截图 montage 位于 [demo-0.15.0-client-discovery-montage.gif](assets/demo-0.15.0-client-discovery-montage.gif)，它不是完整交互录屏。
+
+## 0.5.0 历史客户端证据
+
+以下内容保持为不可替代旧版记录，不能用来宣称 0.15.0 GUI 真实调用已通过。
 
 ## 0. 0.15.0 候选版状态
 
-0.15.0 已扩展为十个 Tool，并加入技术迁移、静态仓库审计和实验性 ISAC Profile。当前尚未在 CodeBuddy 与
-Visual Studio Code 中使用最终 0.15.0 wheel 重新完成工具发现和真实调用，因此两客户端最终验收仍为待完成。
+0.15.0 已扩展为十个 Tool，并加入技术迁移、静态仓库审计和实验性 ISAC Profile。两客户端当前截图已经证明
+最终版本十工具发现；但尚未在 CodeBuddy 与 Visual Studio Code 中各完成一次当前 0.15.0 wheel 的真实 Tool 调用，
+因此两客户端最终验收仍为待完成。直接 Hy3 迁移/ISAC 调用的脱敏 run 与 artifact 见
+[LIVE_VALIDATION_0_15_CN.md](LIVE_VALIDATION_0_15_CN.md)。
 最终步骤和脱敏要求见 [ACCEPTANCE.md](ACCEPTANCE.md)。本文件下方内容保持为 0.5.0 历史证据，避免把旧截图改写成
 新版本结果。
 

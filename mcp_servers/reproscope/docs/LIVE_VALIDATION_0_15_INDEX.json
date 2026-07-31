@@ -1,0 +1,196 @@
+{
+  "record_type": "sanitized_live_validation_index",
+  "record_date": "2026-07-31",
+  "package_version": "0.15.0",
+  "distribution_version": "0.15.0",
+  "schema_version": "1.21",
+  "provider": "tokenhub",
+  "model": "hy3",
+  "live_run_wheel_sha256": "07FE0F3A9165C3FBD793CAC560DC29F32065185EBA4ABB4BCDA2D5E566D9FFD2",
+  "final_rebuilt_wheel_sha256": "B97948E8A0E81985BC35A2F17708721A75EA480FB57E0C0E7153498DFC19473E",
+  "input_boundary": "All live calls used repository-owned synthetic examples; this index is not a scientific benchmark.",
+  "privacy_boundary": "No API key, authorization header, endpoint secret, user identity, or private source text is stored.",
+  "artifact_retention": "Full JSON and Markdown artifacts remain in the local ignored .hy3-reproscope workspace; this index preserves verification metadata.",
+  "paper": {
+    "workspace": ".hy3-reproscope/live_paper_0_15_20260731",
+    "runs": [
+      {
+        "tool": "reproscope_extract_claims",
+        "run_id": "claims_72d584371d93",
+        "status": "completed",
+        "artifact": "claims_72d584371d93/extract_claims.json",
+        "content_hash": "e56964df7eb5082bd03492379607baa2dd71d765a4a59b5dd2802fc421a211d0",
+        "payload_hash": "dad21c3f62a9163cbf317d4a5cde0dc45fdc03a00e4db99d1b629849208ebf9d"
+      },
+      {
+        "tool": "reproscope_compare_results",
+        "run_id": "compare_162fab0953f1",
+        "status": "completed",
+        "artifact": "compare_162fab0953f1/compare_results.json",
+        "content_hash": "87ca56b30909f274b47170caf022fbbb2ca0081d17dee39ec5921693eb516852",
+        "payload_hash": "94937cd8e55a6ca0c176b0c7edf636133679ab517a59ecc503e9e8bbda9af8b2"
+      },
+      {
+        "tool": "reproscope_score_paper",
+        "run_id": "score_006a58fdde8d",
+        "status": "completed",
+        "artifact": "score_006a58fdde8d/reliability_score.json",
+        "content_hash": "ae71ef90dcc640067744c9e0c436dfd1e2fa524abdd0a5b819bcd862ec9409cd",
+        "payload_hash": "a308f00cb5a4af8a19c856d6c90c76144a1e6c549d940b801e937b5129de8ecb"
+      },
+      {
+        "tool": "reproscope_build_evidence_graph",
+        "run_id": "graph_e877d6d38a8b",
+        "status": "completed",
+        "artifact": "graph_e877d6d38a8b/evidence_graph.json",
+        "content_hash": "f2cbdc74c50c5efa2ef5ae4af2620f603f04e1bfad6deb28ed4d3889c19004f0",
+        "payload_hash": "54725826f394437ebd8b76e61113d95498775b43977d20794a3a45184e5a8a3c"
+      },
+      {
+        "tool": "reproscope_render_report",
+        "run_id": "report_c4755f313d94",
+        "status": "completed",
+        "artifact": "report_c4755f313d94/reproscope_report.md",
+        "content_hash": "f4b0c648715b5402ba2d6079f388f533a62cf7fc64897b400708fdf486832c87",
+        "payload_hash": null
+      }
+    ],
+    "deterministic_metrics": {
+      "paper_accuracy": 0.91,
+      "reproduced_accuracy": 0.876,
+      "absolute_delta": -0.034,
+      "relative_delta_percent": -3.7363,
+      "score": 50.28,
+      "score_band": "weak"
+    }
+  },
+  "transfer": {
+    "workspace": ".hy3-reproscope/live_transfer_0_15_20260731_retry2",
+    "runs": [
+      {
+        "tool": "extract_solution_profile",
+        "run_id": "solution_a81e611a4b05",
+        "status": "completed",
+        "artifact": "solution_a81e611a4b05/solution_profile.json",
+        "content_hash": "26a4054f13c6e05b24d9684fa262a7a3d8f2f6b04a7b23b09860793544d58df2",
+        "payload_hash": "7cdce395b04d0642704e82654878bc3102924e4dcd2b03e652f518d588ad903e"
+      },
+      {
+        "tool": "audit_repository",
+        "run_id": "repository_9e4751e07605",
+        "status": "completed",
+        "artifact": "repository_9e4751e07605/repository_audit.json",
+        "content_hash": "f73c25b4a0c825da0285f4172f37493c72fe82418a4a065a0b650dddff28e704",
+        "payload_hash": "6dc48c9a24b60b33f476f3c5207d2edc6f813b8de094c594f043714c0968dbdf"
+      },
+      {
+        "tool": "assess_transfer",
+        "run_id": "transfer_dbc4869a1d28",
+        "status": "completed",
+        "artifact": "transfer_dbc4869a1d28/transfer_assessment.json",
+        "content_hash": "61560ec0d306a76702c9a2559f083e86c4041adc4126e1dfc76d8a3c52a308d0",
+        "payload_hash": "7fe320505252110397fda135adea1380c9cd3b71f81b7091fd3c14aa67be92b7"
+      },
+      {
+        "tool": "build_transfer_graph",
+        "run_id": "transfer_graph_c9de65645280",
+        "status": "completed",
+        "artifact": "transfer_graph_c9de65645280/transfer_graph.json",
+        "content_hash": "3f8ecaaf2f41602ca319689e37f6fb133d8849d4afc7bc78faa87f07c5dc407d",
+        "payload_hash": "3254c438392fad1b03b8e45bfd9dd4b8fb9097e64cd4f7e210936895cf23f79d"
+      },
+      {
+        "tool": "render_transfer_report",
+        "run_id": "transfer_report_22d597819a81",
+        "status": "completed",
+        "artifact": "transfer_report_22d597819a81/transfer_report.md",
+        "content_hash": "7c657c9793ec42ecdb0b585a3a8bf335923d974be56661548a8472798ac994db",
+        "payload_hash": null
+      },
+      {
+        "tool": "transfer_report_manifest",
+        "run_id": "transfer_report_22d597819a81",
+        "status": "completed",
+        "artifact": "transfer_report_22d597819a81/transfer_report_manifest.json",
+        "content_hash": "864603d9e78713e2b409879058cf71b1bb1d4986b2223a4b271c31fc1e0ae2bd",
+        "payload_hash": "3484426f5cab90092da2eb324556e0af593bd0e0bd6d0903b3f9af5e3d443ba0"
+      }
+    ],
+    "deterministic_metrics": {
+      "overall_score": 32.75,
+      "feasibility_band": "high_risk",
+      "evidence_coverage": 1.0,
+      "rubric_coverage": 1.0,
+      "performance_prediction_provided": false,
+      "legal_conclusion_provided": false,
+      "graph_validated": true
+    }
+  },
+  "isac": {
+    "workspace": ".hy3-reproscope/live_isac_0_15_20260731_retry2",
+    "request_overrides": {
+      "HY3_MAX_TOKENS": "32000",
+      "HY3_REASONING_EFFORT": "low"
+    },
+    "cases": [
+      {
+        "case": "explicit_isac",
+        "run_id": "claims_581f677108fc",
+        "status": "completed",
+        "requested_profile": "isac_phy",
+        "effective_profile": "isac_phy",
+        "activation_source": "explicit_parameter",
+        "confidence": 0.98,
+        "metric_count": 2,
+        "assumption_count": 4,
+        "finding_count": 12,
+        "risk_finding_count": 0,
+        "artifact": "claims_581f677108fc/extract_claims.json",
+        "content_hash": "a9e56787bce31fbfd75a3a75723a71e2b8a2b79c872eb2a0f203cb4020a34657",
+        "payload_hash": "cf277171aed70a30bb4dbccb36abe2f015fcf1bed188126e2aedaef6d8b5542f",
+        "manifest_content_hash": "81F4C90042463924DAEED876AB8CE4CB8790A55D17A4565F2D99246DAC3E0B4F"
+      },
+      {
+        "case": "auto_isac_positive",
+        "run_id": "claims_d3da5239dbe2",
+        "status": "completed",
+        "requested_profile": "auto",
+        "effective_profile": "isac_phy",
+        "activation_source": "auto_detection",
+        "confidence": 0.98,
+        "metric_count": 2,
+        "assumption_count": 4,
+        "finding_count": 12,
+        "risk_finding_count": 3,
+        "artifact": "claims_d3da5239dbe2/extract_claims.json",
+        "content_hash": "d03cf004bf4a91935969623d7643c81ae4b40d287662e848157d235aefb1f74f",
+        "payload_hash": "9e6ba6b0f8bf94f839fdc913815ec9f5c1000c44b1096e575606ff1bdcfdb42a",
+        "manifest_content_hash": "6BC8EF600B0D733AE81317E3FC3ACED544809F82459AB8F0838C2D1245010608"
+      },
+      {
+        "case": "auto_radar_negative",
+        "run_id": "claims_ca4ade340ba4",
+        "status": "completed",
+        "requested_profile": "auto",
+        "effective_profile": "generic",
+        "activation_source": "default_generic",
+        "confidence": 0.2,
+        "metric_count": 1,
+        "assumption_count": 1,
+        "finding_count": 1,
+        "risk_finding_count": 0,
+        "artifact": "claims_ca4ade340ba4/extract_claims.json",
+        "content_hash": "b9f9a5f984c82d45024d06d9fe63a32543e11ac2187ff5200f5417a0c29c2258",
+        "payload_hash": "6fd4cadfab26a8e6454687a2818fcf4830844aaa129da6de80322e313113d159",
+        "manifest_content_hash": "EA4B0DD2607A97693F2CC355CEFC053626A19C75C108C8166743C61365D209CC"
+      }
+    ],
+    "assertions": {
+      "all_manifests_completed": true,
+      "explicit_effective_profile": "isac_phy",
+      "auto_positive_effective_profile": "isac_phy",
+      "auto_negative_effective_profile": "generic",
+      "findings_affect_generic_score": false
+    }
+  }
+}

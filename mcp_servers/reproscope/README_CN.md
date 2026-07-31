@@ -104,6 +104,15 @@ Linux / macOS：
 
 当前版本需要从源码安装。
 
+要复现已验证的 0.15.0 开发/CI 环境，先安装仓库内的精确版本锁文件，再以不重新解析依赖的方式安装本地项目：
+
+```bash
+python -m pip install -r requirements.lock
+python -m pip install -e . --no-deps
+```
+
+当前锁文件固定了包版本，但还没有加入每个下载文件的哈希；供应链哈希锁定仍是后续技术债务。
+
 ### 2. 添加到 MCP 客户端
 
 下面以[腾讯云 TokenHub](https://cloud.tencent.com/document/product/1823/132252) 为例。请将路径和 API Key 替换为本机配置：
@@ -341,16 +350,17 @@ Profile 区分纯理论、仿真、硬件在环、SDR、空口和真实数据集
 
 ## 开发
 
-安装开发依赖并运行检查：
+安装精确版本的开发/CI 依赖并运行检查：
 
 ```bash
-python -m pip install -e ".[dev]"
+python -m pip install -r requirements.lock
+python -m pip install -e . --no-deps
 ruff check .
 ruff format --check .
 pytest
 python scripts/run_offline_eval.py
 python scripts/run_transfer_offline_eval.py
-python -m build
+python -m build --no-isolation
 ```
 
 论文复现离线评测套件会用仓库内置的 Hy3 响应依次运行五个 Tool。两个案例分别核验正常评分和证据不足时的正确拒答，
@@ -366,6 +376,8 @@ python -m build
 - [验收与客户端验证](docs/ACCEPTANCE.md)
 - [双客户端验证记录](docs/CLIENT_VALIDATION_CN.md)
 - [演示流程](docs/DEMO_SCRIPT.md)
+- [0.15.0 实时验证记录](docs/LIVE_VALIDATION_0_15_CN.md)
+- [0.15.0 脱敏实时验证索引](docs/LIVE_VALIDATION_0_15_INDEX.json)
 - [接管与完善计划](docs/TAKEOVER_AND_COMPLETION_PLAN_CN.md)
 - [0.5.0 真实 API 验证记录](docs/LIVE_VALIDATION_0_5_CN.md)
 - [0.4.0 历史在线验证记录](docs/LIVE_VALIDATION_CN.md)

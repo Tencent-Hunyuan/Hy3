@@ -7,10 +7,10 @@ tested. Never capture an API key in screenshots or recordings.
 
 | Client or path | Tool discovery | Live Hy3 call | Artifact written | Status |
 | --- | --- | --- | --- | --- |
-| Local 0.15.0 wheel | Ten tools discovered from both module and console-script stdio entrypoints; current input schemas checked | Current-version live calls pending | Paper and transfer fixtures, package-owned profile data, hashes, lineage, and run manifests verified | Deterministic packaging gates passed; external validation pending |
+| Local 0.15.0 wheel | Ten tools discovered from both module and console-script stdio entrypoints; current input schemas checked | 0.15.0 paper, transfer, and ISAC explicit/auto chains passed once | Paper, transfer, and ISAC artifacts, package-owned profile data, hashes, lineage, and run manifests verified | Local wheel plus direct Hy3 gates passed; GUI calls and remote CI pending |
 | Historical TokenHub 0.5.0 | Five tools | Complete paper workflow passed, including two repairs | Five primary artifacts and completed manifests verified | Historical evidence only |
-| CodeBuddy | Historical paper workflow user-reported | Historical user-reported call | Historical user-reported artifacts | Fresh 0.15.0 evidence required |
-| Visual Studio Code 1.129.1 | Historical five-tool capture | Historical real `reproscope_compare_results` call | `compare_e91ecd751b02` and completed run manifest verified | Fresh 0.15.0 evidence required |
+| CodeBuddy | Current 0.15.0 ten-tool screenshot | Current live call pending | Screenshot persisted under `docs/assets/` | Discovery passed; current real call pending |
+| Visual Studio Code 1.129.1 | Current 0.15.0 ten-tool screenshot | Historical 0.5.0 call; current live call pending | Current screenshot plus historical `compare_e91ecd751b02` | Discovery passed; current real call pending |
 | Cursor or Cline | Not required | Not run | Not run | Optional additional client |
 
 Automated tests additionally initialize the server through both an in-memory MCP session and a real stdio subprocess.
@@ -41,12 +41,13 @@ The latest sanitized historical TokenHub record is in [LIVE_VALIDATION_0_5_CN.md
 validation from user-reported CodeBuddy validation and do not treat a GUI-client configuration file as proof of a
 client run. Neither record proves current 0.15.0 behavior.
 
-The two-client evidence record is in [CLIENT_VALIDATION_CN.md](CLIENT_VALIDATION_CN.md). Visual Studio Code evidence
-includes five-tool discovery, a real comparison call, deterministic output fields, and a completed local run manifest.
+The two-client evidence record is in [CLIENT_VALIDATION_CN.md](CLIENT_VALIDATION_CN.md). The current screenshots prove
+0.15.0 ten-tool discovery in both clients. The older Visual Studio Code comparison call remains explicitly labelled
+0.5.0 history; it is not a substitute for a current-version GUI call.
 
 ## Shared Preparation
 
-1. For development, install into `.venv` with `python -m pip install -e ".[dev]"`; final acceptance must use the newly built 0.15.0 wheel.
+1. For development and CI, install `requirements.lock` first and then use `python -m pip install -e . --no-deps`; final acceptance must use the newly built 0.15.0 wheel.
 2. Configure TokenHub using `.mcp.json`; keep the API key in private client settings only.
 3. On Windows, replace `command` with the absolute `.venv/Scripts/python.exe` path.
 4. Set `REPROSCOPE_ALLOWED_ROOTS` to the absolute `mcp_servers/reproscope` directory.
@@ -121,6 +122,7 @@ Use Cline as the alternative if Cursor is unavailable:
 ## Final Evidence
 
 Before marking the PR ready, record the CodeBuddy and Visual Studio Code client versions, operating system, Python
-version, 0.15.0 server version, Schema 1.21, ten-tool discovery, live call, and artifact path. Preserve fresh
-credential-free evidence for both clients and add the final demo GIF under `docs/assets/`. Historical 0.5.0 evidence
-remains useful context but cannot satisfy this final-version gate.
+version, 0.15.0 server version, Schema 1.21, ten-tool discovery, live call, and artifact path. Current discovery
+screenshots and the evidence montage are stored under `docs/assets/`; the montage is not a full interaction recording.
+Preserve credential-free evidence for both clients and add a real short recording if the official review requires it.
+Historical 0.5.0 evidence remains useful context but cannot satisfy this final-version gate.

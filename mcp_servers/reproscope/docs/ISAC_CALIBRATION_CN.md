@@ -35,6 +35,12 @@
 
 `evals/synthetic_isac_calibration.json` 是公开、合成的回归 fixture，覆盖四类 split 和重复预测稳定性。它只证明计算路径和边界行为，不代表真实论文样本、专家标注或 0.16 校准结果。
 
+## 公开论文候选集
+
+`evals/isac_public_candidate_cases.json` 保存了通过 Crossref 公开元数据选出的 3 个 ISAC/雷达通信正例候选和 2 个雷达单领域负例候选。每条记录包含 DOI、题名、年份、来源 URL 和当前工程候选标签。该文件有意不直接作为 `ISACCalibrationCase` fixture：标签只基于题名与书目信息，尚未读取全文，也没有领域专家复核，因此不能用于宣称引用准确率、风险规则准确率、UAR/CAR 或 held-out 泛化能力。
+
+要把候选集升级为真实校准集，必须为每个案例补充脱敏全文片段和页/行定位符，由至少两名 ISAC 领域标注者独立填写 Evidence Card，再由第三人处理分歧并冻结 development/calibration/held-out/negative 划分。只有完成这一步后，`run_isac_calibration.py` 的输出才可以作为真实校准结果；在此之前，脚本结果仍固定标记为 `descriptive_calibration`。
+
 `load_calibration_cases` 默认要求 fixture 的 `profile_version` 等于当前安装的 ISAC Profile 版本；版本不匹配会在库 API 层拒绝，避免脚本入口之外的调用误把旧标注集当作当前校准结果。
 
 真实校准仍需外部补充：

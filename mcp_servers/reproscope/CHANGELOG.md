@@ -29,6 +29,12 @@
   only through the command-line harness.
 - Keep the local takeover ledger out of source distributions while requiring the public release evidence documents;
   distribution checks now emit archive SHA-256 values for handoff records.
+- Add a checked-in `requirements.lock` for the verified development/CI dependency graph and recognize it in bounded
+  repository audits; the lockfile pins versions but intentionally does not claim download-hash reproducibility yet.
+- Add opt-in 0.15.0 live validators for the transfer and ISAC workflows, with sanitized run/artifact hash summaries and
+  explicit failure boundaries; the ISAC validator records activation source from the typed profile model.
+- Record the direct 0.15.0 Hy3 paper, transfer, and ISAC validation evidence in a machine-readable sanitized index;
+  repository-owned examples remain clearly labelled synthetic inputs.
 
 ## 0.14.0 - 2026-07-30
 
