@@ -358,3 +358,6 @@ console stdio 各发现 10 个 Tool、`pip check`、`build --no-isolation` 以�
 
 本轮仍未完成：CodeBuddy/Visual Studio Code 各一次当前 wheel 的真实 Tool 调用、远端 ReproScope CI、PR #187
 正文同步和 push；本机没有 GitHub 写权限，不能伪造这些外部状态。长期技术债务继续保留：下载哈希锁定、复杂 YAML/日志/嵌套配置、分组组合上限、prompt injection 非绝对防护，以及不执行第三方代码的静态仓库审计边界。
+
+本轮已分批创建本地提交：`620387d`（live validators）、`1aef518`（实时证据与文档）、`332ab86`（lockfile/CI 门禁）、
+`c410ea0`（客户端验收提示）。当前分支相对 `origin/feat/hy3-reproscope-mcp` ahead 4；在 PR 正文可同步且凭据可用前保持未 push。
