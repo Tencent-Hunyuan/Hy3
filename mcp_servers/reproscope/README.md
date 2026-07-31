@@ -298,6 +298,10 @@ evidence, but this classification remains model-assisted and reviewable. All dom
 `affects_score=false`; the profile does not predict target performance, establish deployment readiness, or provide a
 held-out calibration claim.
 
+An offline calibration helper is available for explicitly labelled Evidence Cards (`scripts/run_isac_calibration.py`).
+It reports descriptive activation/risk-rule metrics and inter-run stability only. The checked-in fixture is synthetic;
+no expert-labelled or held-out ISAC benchmark is claimed.
+
 ## Reliability Rubric
 
 | Dimension | Weight |

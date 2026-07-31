@@ -17,6 +17,9 @@
 - Add checked-in positive and insufficient-evidence ISAC fixtures covering conservative activation, explicit
   activation, unsupported-output cleanup, registry bounds, graph integration, and report rendering.
 - Bump the structured artifact schema to 1.21 while keeping MCP discovery at ten tools.
+- Add an offline, explicitly labelled ISAC calibration helper with split-aware Evidence Cards, descriptive activation
+  and risk-rule metrics, correct-abstention reporting, and inter-run stability checks. Synthetic fixtures remain
+  regression data only and do not establish an expert or held-out benchmark.
 
 ## 0.14.0 - 2026-07-30
 

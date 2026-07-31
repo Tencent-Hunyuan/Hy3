@@ -276,6 +276,8 @@ ISAC Profile 是 `reproscope_extract_claims` 的可选层，不是独立 Server�
 Profile 区分纯理论、仿真、硬件在环、SDR、空口和真实数据集证据，但分类仍由模型辅助并需要人工复核。所有领域发现
 均设置 `affects_score=false`；它不会预测目标性能、证明部署就绪，也不声称已经完成 held-out 领域校准。
 
+仓库还提供基于显式 Evidence Card 标注的离线校准脚本 `scripts/run_isac_calibration.py`，仅输出激活/风险规则的描述性指标和多次运行稳定性。当前 fixture 完全由合成材料组成，不宣称专家标注或 held-out ISAC benchmark。
+
 ## 可靠性量表
 
 | 维度 | 权重 |
