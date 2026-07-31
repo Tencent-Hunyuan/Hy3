@@ -50,6 +50,7 @@ LOCKFILE_NAMES = {
     "pipfile.lock",
     "poetry.lock",
     "pdm.lock",
+    "requirements.lock",
     "uv.lock",
 }
 ROOT_FILE_KINDS = {
@@ -340,6 +341,8 @@ def _parse_candidate(
     name = path.name.lower()
     if kind is RepositoryFileKind.LOCKFILE:
         state.package_managers.add(_manager_for_lockfile(name))
+        if name == "requirements.lock":
+            _parse_requirements(text, relative_path=relative_path, state=state)
     elif name == "pyproject.toml":
         _parse_pyproject(text, relative_path=relative_path, state=state, reference=reference)
     elif name == "setup.cfg":

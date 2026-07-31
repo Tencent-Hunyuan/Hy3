@@ -46,10 +46,14 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
-          cache-dependency-path: mcp_servers/reproscope/pyproject.toml
+          cache-dependency-path: |
+            mcp_servers/reproscope/pyproject.toml
+            mcp_servers/reproscope/requirements.lock
 
       - name: Install package and development dependencies
-        run: python -m pip install -e ".[dev]"
+        run: |
+          python -m pip install -r requirements.lock
+          python -m pip install -e . --no-deps
 
       - name: Check installed dependency consistency
         run: python -m pip check
@@ -72,11 +76,16 @@ jobs:
       - name: Run ISAC calibration fixture
         run: python scripts/run_isac_calibration.py
 
+      - name: Check live validator entrypoints without network access
+        run: |
+          python scripts/run_live_transfer_validation.py --help
+          python scripts/run_live_isac_validation.py --help
+
       - name: Smoke-test module stdio entrypoint
         run: python scripts/stdio_smoke.py
 
       - name: Build wheel and source distribution
-        run: python -m build
+        run: python -m build --no-isolation
 
       - name: Check distribution contents
         run: python scripts/check_distribution.py dist --version 0.15.0

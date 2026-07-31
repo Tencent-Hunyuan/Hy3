@@ -148,6 +148,34 @@ def test_repository_scan_reports_bounded_and_malformed_inputs(tmp_path) -> None:
     assert pyproject.parsed is False
 
 
+def test_requirements_lock_is_parsed_as_exact_pip_lockfile(tmp_path) -> None:
+    repository = tmp_path / "locked"
+    repository.mkdir()
+    (repository / "pyproject.toml").write_text(
+        '[project]\nname = "locked"\nrequires-python = ">=3.11"\ndependencies = ["pydantic>=2"]\n',
+        encoding="utf-8",
+    )
+    (repository / "requirements.lock").write_text(
+        'pydantic==2.13.4\npywin32==312; sys_platform == "win32"\n',
+        encoding="utf-8",
+    )
+
+    result = scan_repository(
+        run_id="repository_requirements_lock",
+        repository_path=str(repository),
+        settings=_settings(tmp_path),
+    )
+
+    assert result.metrics.has_lockfile is True
+    assert result.package_managers == ["pip"]
+    locked = [dependency for dependency in result.dependencies if dependency.source_path == "requirements.lock"]
+    assert [(dependency.name, dependency.constraint, dependency.pinned) for dependency in locked] == [
+        ("pydantic", "==2.13.4", True),
+        ("pywin32", '==312; sys_platform == "win32"', True),
+    ]
+    assert not any(gap.code in {"LOCKFILE_NOT_FOUND", "DEPENDENCIES_NOT_FULLY_PINNED"} for gap in result.gaps)
+
+
 def test_repository_with_only_readme_does_not_count_as_project_metadata(tmp_path) -> None:
     repository = tmp_path / "readme-only"
     repository.mkdir()

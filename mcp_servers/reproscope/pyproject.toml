@@ -61,6 +61,7 @@ include = [
   "/LICENSE",
   "/README.md",
   "/README_CN.md",
+  "/requirements.lock",
   "/pyproject.toml",
 ]
 # The takeover ledger is local project-management context, not public package documentation.

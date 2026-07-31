@@ -27,6 +27,9 @@ REQUIRED_SDIST_DOCS = {
     "docs/CURRENT_PROJECT_PLAN_CN.md",
     "docs/RELEASE_EVIDENCE_0.15_CN.md",
 }
+REQUIRED_SDIST_FILES = {
+    "requirements.lock",
+}
 FORBIDDEN_SDIST_PATHS = {
     "docs/TAKEOVER_AND_COMPLETION_PLAN_CN.md",
 }
@@ -68,6 +71,11 @@ def check_archive(path: Path) -> None:
         if missing:
             raise ValueError(f"Missing wheel package data in {path.name}: {', '.join(missing)}")
     elif path.name.endswith(".tar.gz"):
+        missing_files = sorted(
+            relative for relative in REQUIRED_SDIST_FILES if not _contains_archive_path(names, relative)
+        )
+        if missing_files:
+            raise ValueError(f"Missing required sdist files in {path.name}: {', '.join(missing_files)}")
         missing_docs = sorted(
             relative for relative in REQUIRED_SDIST_DOCS if not _contains_archive_path(names, relative)
         )
