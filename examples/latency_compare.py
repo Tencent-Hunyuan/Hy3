@@ -57,7 +57,8 @@ def streaming() -> tuple[float, float]:
                 ttft = time.perf_counter() - t0   # first token latency
             total += delta.content
     elapsed = time.perf_counter() - t0
-    print(f"[streaming] first_token={ttft:.3f}s, total={elapsed:.3f}s, "
+    ttft_str = f"{ttft:.3f}s" if ttft is not None else "N/A (no content chunk)"
+    print(f"[streaming] first_token={ttft_str}, total={elapsed:.3f}s, "
           f"chars={len(total)}")
     return ttft, elapsed
 
@@ -67,9 +68,12 @@ if __name__ == "__main__":
     ttft, t_s = streaming()
     print("\n=== Summary ===")
     print(f"Non-streaming total : {t_ns:.3f}s")
-    print(f"Streaming TTFT     : {ttft:.3f}s  (perceived latency)")
+    if ttft is not None:
+        print(f"Streaming TTFT     : {ttft:.3f}s  (perceived latency)")
+        print(f"TTFT improvement   : {t_ns - ttft:.3f}s faster to first token")
+    else:
+        print("Streaming TTFT     : N/A (stream returned no content chunk)")
     print(f"Streaming total    : {t_s:.3f}s")
-    print(f"TTFT improvement   : {t_ns - ttft:.3f}s faster to first token")
 
 
 """

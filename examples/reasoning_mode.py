@@ -6,7 +6,9 @@ Thinking is controlled by `reasoning_effort`, passed via `chat_template_kwargs`
   - "no_think" : fast thinking, direct answer
   - "low"      : light thinking
   - "high"     : deep chain-of-thought (slow thinking)
-The model defaults to slow thinking (high). When thinking is enabled, the
+The effective default depends on the chat template used at deployment (the
+README Quickstart example uses `no_think`); always set `reasoning_effort`
+explicitly for deterministic behavior. When thinking is enabled, the
 chain-of-thought is returned in `reasoning_content` (separate from `content`).
 """
 

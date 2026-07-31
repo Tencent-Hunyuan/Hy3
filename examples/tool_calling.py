@@ -82,8 +82,23 @@ def run_agent(user_question: str) -> str:
         if not msg.tool_calls:
             return msg.content
 
-        # echo the assistant message (must keep tool_calls) then run each tool
-        messages.append(msg)  # OpenAI SDK message object is JSON-serializable
+        # echo the assistant message as a plain dict (must keep tool_calls) so
+        # the next request stays JSON-serializable and valid
+        messages.append({
+            "role": "assistant",
+            "content": msg.content,
+            "tool_calls": [
+                {
+                    "id": tc.id,
+                    "type": "function",
+                    "function": {
+                        "name": tc.function.name,
+                        "arguments": tc.function.arguments,
+                    },
+                }
+                for tc in msg.tool_calls
+            ],
+        })
         for call in msg.tool_calls:
             name = call.function.name
             args = json.loads(call.function.arguments)

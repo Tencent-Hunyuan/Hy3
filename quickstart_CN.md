@@ -64,9 +64,9 @@ Hy3 未提供专有 SDK，直接复用官方 `openai` 客户端（或任意 Open
 | `max_tokens` | int | 未设置（上限受 256K 上下文约束） | 单次回复最大生成 token 数 |
 | `stop` | string / array | 未设置 | 生成停止序列 |
 | `tools` | array | — | 工具调用；部署时需开启 `--enable-auto-tool-choice` 并指定解析器（`hy_v3` / `hunyuan`） |
-| `reasoning_effort` | string | `high` | 思考模式开关：`no_think`（快思考）、`low`、`high`（深度思维链） |
+| `reasoning_effort` | string | 取决于部署（建议显式设置） | 思考模式开关：`no_think`（快思考）、`low`、`high`（深度思维链） |
 
-思考模式：`reasoning_effort` 可选 `no_think`、`low`、`high`。模型默认以慢思考（`high`）输出；如需直接回复，请显式设为 `no_think`。该参数通过 `chat_template_kwargs` 透传（Python SDK 使用 `extra_body`）。开启后思维链内容以 `reasoning_content` 字段返回。
+思考模式：`reasoning_effort` 可选 `no_think`、`low`、`high`。其默认值取决于部署时使用的 chat template——README 的 Quickstart 示例使用 `no_think`（直接回复），而部分部署默认采用慢思考（`high`）。为保证行为可预期，建议始终显式设置 `reasoning_effort`。该参数通过 `chat_template_kwargs` 透传（Python SDK 使用 `extra_body`）。开启后思维链内容以 `reasoning_content` 字段返回。
 
 ## 四、常见报错排查
 

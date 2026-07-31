@@ -22,6 +22,33 @@ from openai import (
     APIConnectionError,
 )
 
+def _parse_retry_after(value: str):
+    """Parse an HTTP Retry-After header.
+
+    The value may be a decimal delay in seconds (e.g. "0.5") or an HTTP-date
+    (e.g. "Wed, 31 Dec 2025 23:59:59 GMT"). Returns the delay in seconds as a
+    float, or None when it cannot be parsed.
+    """
+    value = (value or "").strip()
+    try:
+        return float(value)  # handles "0.5", "2", "30", ...
+    except ValueError:
+        pass
+    try:
+        from datetime import datetime, timezone
+        from email.utils import parsedate_to_datetime
+
+        dt = parsedate_to_datetime(value)
+        if dt is not None:
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            delta = (dt - datetime.now(timezone.utc)).total_seconds()
+            return delta if delta > 0 else None
+    except (TypeError, ValueError):
+        pass
+    return None
+
+
 BASE_URL = os.getenv("HY3_BASE_URL", "http://127.0.0.1:8000/v1")
 API_KEY = os.getenv("HY3_API_KEY", "EMPTY")
 MODEL = "hy3"
@@ -47,9 +74,9 @@ def chat_with_retry(messages, max_attempts=5, base_delay=1.0, max_delay=30.0):
             resp = getattr(e, "response", None)
             if resp is not None:
                 ra = resp.headers.get("Retry-After")
-                if ra and ra.isdigit():
-                    retry_after = float(ra)
-            delay = retry_after or min(max_delay, base_delay * (2 ** (attempt - 1)))
+                if ra:
+                    retry_after = _parse_retry_after(ra)
+            delay = retry_after if retry_after is not None else min(max_delay, base_delay * (2 ** (attempt - 1)))
             if attempt >= max_attempts:
                 raise
             print(f"[429] attempt {attempt} backed off {delay:.1f}s")

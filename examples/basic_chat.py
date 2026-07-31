@@ -39,12 +39,15 @@ def single_turn() -> None:
     choice = response.choices[0]
     answer = choice.message.content
     finish_reason = choice.finish_reason
-    usage = response.usage  # prompt_tokens / completion_tokens / total_tokens
+    usage = response.usage  # may be None on servers that omit usage
 
     print("=== Single-turn ===")
     print(answer)
-    print(f"[finish_reason={finish_reason}] "
-          f"[usage: prompt={usage.prompt_tokens}, completion={usage.completion_tokens}]")
+    if usage is not None:
+        print(f"[finish_reason={finish_reason}] "
+              f"[usage: prompt={usage.prompt_tokens}, completion={usage.completion_tokens}]")
+    else:
+        print(f"[finish_reason={finish_reason}] [usage: not reported by server]")
 
 
 def multi_turn() -> None:

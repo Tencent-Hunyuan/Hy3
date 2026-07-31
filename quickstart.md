@@ -64,9 +64,9 @@ Hy3 does not ship a dedicated SDK; use the official `openai` client (or any Open
 | `max_tokens` | int | unset (bounded by 256K context) | Maximum tokens to generate per response |
 | `stop` | string / array | unset | Stop sequences |
 | `tools` | array | — | Tool calling; requires `--enable-auto-tool-choice` and a parser (`hy_v3` / `hunyuan`) at deployment |
-| `reasoning_effort` | string | `high` | Thinking-mode switch: `no_think` (fast), `low`, `high` (deep chain-of-thought) |
+| `reasoning_effort` | string | deployment-dependent (set explicitly) | Thinking-mode switch: `no_think` (fast), `low`, `high` (deep chain-of-thought) |
 
-Thinking mode: `reasoning_effort` accepts `no_think`, `low`, or `high`. The model defaults to slow thinking (`high`); set it to `no_think` explicitly for direct responses. The parameter is passed via `chat_template_kwargs` (use `extra_body` with the Python SDK). When enabled, the chain-of-thought is returned in the `reasoning_content` field.
+Thinking mode: `reasoning_effort` accepts `no_think`, `low`, or `high`. The effective default depends on the chat template used at deployment — the README Quickstart example sets `no_think` (direct response), while some deployments default to slow thinking (`high`). For deterministic behavior, always set `reasoning_effort` explicitly. The parameter is passed via `chat_template_kwargs` (use `extra_body` with the Python SDK). When thinking is enabled, the chain-of-thought is returned in the `reasoning_content` field.
 
 ## 4. Common Error Troubleshooting
 
