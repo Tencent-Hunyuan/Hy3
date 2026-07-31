@@ -63,6 +63,9 @@ jobs:
       - name: Run offline workflow evaluation
         run: python scripts/run_offline_eval.py
 
+      - name: Run transfer workflow evaluation
+        run: python scripts/run_transfer_offline_eval.py
+
       - name: Build wheel and source distribution
         run: python -m build
 

@@ -1,7 +1,7 @@
 # Hy3 ReproScope 当前方案完整备份
 
-> 备份日期：2026-07-26
-> 审计版本：`hy3-reproscope-mcp 0.5.0`
+> 备份日期：2026-07-31
+> 审计版本：`hy3-reproscope-mcp 0.15.0` 候选版
 > 本地分支：`feat/hy3-reproscope-mcp`
 > 目标分支：`Tencent-Hunyuan/Hy3:rhinobird2026`
 > 文档性质：当前实现、验证证据、能力边界和长期决策的恢复基线，不代表最终 PR 已完成。
@@ -19,8 +19,9 @@ OpenAI-compatible API 调用 Hy3。
         -> 差异与证据分析 -> 可靠性量表 -> 证据图 -> 审计报告
 ```
 
-当前参赛版本首先完成“实验复现证据分析”的基础闭环。代码仓库静态审计、受控执行、领域 Profile 和迁移可行性分析属于
-后续阶段，不能包装成当前已有能力。
+当前参赛版本已完成“实验复现证据分析”和“通用技术方案迁移评估”两条基础闭环，以及有界、只读的 Python
+仓库静态审计。仓库审计工件可作为两条主链的可选证据。0.15.0 候选版还实现了实验性 ISAC 物理层 Profile；它是
+通用审查上的建议性可选层，不参与通用评分。受控代码执行仍不在当前范围。
 
 ## 2. Git 与开源提交目标
 
@@ -34,7 +35,7 @@ OpenAI-compatible API 调用 Hy3。
 | 官方目标分支 | `rhinobird2026` |
 | 最终 PR | `Cetaceos/Hy3:feat/hy3-reproscope-mcp` -> `Tencent-Hunyuan/Hy3:rhinobird2026` |
 
-### 2.2 2026-07-22 本地状态
+### 2.2 2026-07-22 历史状态
 
 - `git rev-parse --show-toplevel` 已确认当前操作位于预期克隆仓库根目录；可提交文档不固化本机盘符路径。
 - `origin` 指向 `Cetaceos/Hy3`，`upstream` 指向 `Tencent-Hunyuan/Hy3`。
@@ -53,10 +54,18 @@ ade75bd ci(reproscope): add package quality workflow
 2ad09d8 feat(reproscope): add deterministic evidence graph
 ```
 
-### 2.3 提交原则
+### 2.3 2026-07-31 当前状态
 
-- 不改写这 4 个已有提交，除非后续明确决定进行历史整理。
-- 当前新增文档应作为独立文档提交处理，但本轮不执行 commit、push 或 PR。
+- 官方 PR 为 [#187](https://github.com/Tencent-Hunyuan/Hy3/pull/187)，base 是 `rhinobird2026`，当前 Open、非 Draft。
+- 本地与 Fork 分支 HEAD 均为 `d6f1936`；相对官方目标分支 ahead 11、behind 0。
+- PR 公开内容仍是 0.5.0 五工具版本；0.6.0 至 0.15.0 候选改动尚在本地工作树。
+- 官方 PR 当前只有开源扫描成功记录，没有 ReproScope CI 远端运行证据或评审评论。
+- 详细差距、验收顺序和接管日志见 `docs/TAKEOVER_AND_COMPLETION_PLAN_CN.md`。
+
+### 2.4 提交原则
+
+- 不改写现有 11 个提交，除非后续明确决定进行历史整理。
+- 后续改动按可运行的依赖关系形成新提交；未经用户明确授权不执行 commit、push 或远端 PR 修改。
 - 最终 PR 的 base 必须是 `Tencent-Hunyuan/Hy3:rhinobird2026`，不能误选 `main`。
 - `.env`、密钥、虚拟环境、缓存、构建目录、私有论文、私有日志、临时 artifact、客户端私人配置和 IDE 私有配置
   不得进入提交。
@@ -65,11 +74,11 @@ ade75bd ci(reproscope): add package quality workflow
 
 当前最准确的一句话定位是：
 
-> Hy3 ReproScope 是一个基于 MCP 和 Hy3 的论文复现实验证据审计 Server。Hy3 负责语义理解，Python 负责确定性
-> 文件校验、统计计算、证据血缘、评分聚合和报告生成。
+> Hy3 ReproScope 是一个基于 MCP 和 Hy3 的科研证据审计 Server，提供论文复现审查与技术方案迁移评估。Hy3
+> 负责语义理解，Python 负责确定性文件校验、统计计算、证据血缘、评分聚合和报告生成。
 
-当前版本主要支持论文实验复现分析，尚不执行或自动复现第三方代码。它评估的是“当前材料对复现可靠性和实验严谨度
-结论的支持程度”，不是论文真伪、创新性、录用价值或学术不端判定。
+当前版本不执行或自动复现第三方代码。论文工作流评估“当前材料对复现可靠性和实验严谨度结论的支持程度”；迁移
+工作流评估“源方案在给定目标背景下的条件化可行性”。两者都不是论文真伪、创新性、录用价值、学术不端或法律判定。
 
 ## 4. 当前核心方法论
 
@@ -83,7 +92,7 @@ Reproduce -> Audit -> Transfer
 
 1. `Reproduce`：读取论文与本地结果，重算可确定计算的指标，并确认实验设置和证据是否足够。
 2. `Audit`：把主张、结果、来源、缺失信息和推断关系组织成可追溯的审计链。
-3. `Transfer`：在目标背景明确、证据充足时，分析方法迁移条件和风险；当前尚未实现。
+3. `Transfer`：在目标背景明确、证据充足时，分析方法迁移条件、复用方式、风险和验证计划；通用基础流程已实现。
 
 核心工程原则：
 
@@ -119,6 +128,8 @@ flowchart LR
 | `config.py` | 环境变量和 provider 配置 | `Settings` | pydantic-settings | 已验证 | config | 必需 |
 | `hy3_client.py` | AsyncOpenAI 调用、JSON 修复 | `Hy3Client` | openai、Pydantic | Mock 合约和真实 TokenHub 0.5 E2E 已验证，在线触发两次 repair | hy3_client、在线记录 | 必需 |
 | `loaders.py` | 文件解析、分段、统计摘要 | `load_sources`、Loaded 类型 | pypdf、标准库 | 核心可用，已过滤非有限数值 | loaders | 必需 |
+| `repository_models.py` | 静态仓库审计 Schema | `RepositoryAuditResult` 及明细模型 | Pydantic | 已验证 | repository scanner/tool | 可选增强 |
+| `repository_scanner.py` | 有界仓库发现、TOML/CFG/AST 解析和缺口生成 | `audit_repository` | tomllib、configparser、ast | 基础阶段已验证，不执行代码 | repository scanner/tool | 可选增强 |
 | `metrics.py` | 均值/标准差映射结果后的差异计算 | `compute_metric_differences` | loaders、models | 零分母和未匹配 severity 已归 unknown | metrics/tools | 必需 |
 | `setting_analysis.py` | 常见实验设置提取、归一化和差异校正 | `build_setting_checks`、`reconcile_setting_differences` | loaders、models | 七类设置已覆盖，复杂配置仍有限制 | setting_analysis/tools/workflow | 必需 |
 | `models.py` | 严格 Pydantic Schema | Source、Tool Result、Graph 模型 | Pydantic | 已验证，部分未来类型未落地 | models | 必需 |
@@ -128,22 +139,29 @@ flowchart LR
 | `evidence_graph.py` | 确定性证据图构建和图校验 | `build_graph`、`validate_evidence_graph` | models、errors | 已验证但仍属早期版本 | evidence_graph | 可选增强 |
 | `renderer.py` | 确定性 Markdown 布局 | `render_markdown_report` | models | 已验证，语义内容仍来自 Hy3 | report | 必需 |
 | `workspace.py` | 允许目录、大小限制、artifact I/O 和运行生命周期 | `Workspace`、`RunManifestWriter`、SHA-256 helpers | pathlib、hashlib | 已验证 | loaders/report/tools | 必需 |
-| `tools.py` | 5 个 MCP Tool 和业务编排 | `register_tools` 及业务函数 | 全部核心模块 | 基础闭环已实现 | tools/server/stdio | 必需 |
-| `evaluation.py` | 无 Key 的五工具响应回放、多案例聚合和拒答评测 | `run_offline_evaluation`、`run_offline_evaluation_suite` | tools、workspace、Pydantic | 2/2 案例、45/45 检查通过 | offline evaluation | 必需 |
+| `tools.py` | 10 个 MCP Tool 和业务编排 | `register_tools` 及业务函数 | 全部核心模块 | 两条基础闭环和静态仓库审计已实现 | tools/server/stdio | 必需 |
+| `evaluation.py` | 无 Key 的五工具响应回放、多案例聚合和拒答评测 | `run_offline_evaluation`、`run_offline_evaluation_suite` | tools、workspace、Pydantic | 2/2 案例、49/49 检查通过 | offline evaluation | 必需 |
+| `transfer_evaluation.py` | 无 Key 的四工具迁移回放、证据图、条件状态和拒答评测 | `run_transfer_offline_evaluation`、suite | transfer tools、workspace | 2/2 案例、67/67 检查通过 | transfer evaluation | 必需 |
 | `errors.py` | 安全领域错误类型 | `ReproScopeError` 子类 | 标准库 | 类型齐全，部分未使用 | 间接覆盖 | 非阻塞 |
-| `tests/` | 单元、服务、stdio、离线评测和打包前回归 | pytest cases | pytest、MCP ClientSession | 130 项通过 | 自身 | 必需 |
+| `tests/` | 单元、服务、stdio、双离线评测和打包前回归 | pytest cases | pytest、MCP ClientSession | 166 项通过 | 自身 | 必需 |
 
 ## 6. 当前 MCP Tools
 
 | Tool | 输入 | 核心输出 | Hy3 调用 | 当前状态 |
 | --- | --- | --- | --- | --- |
 | `reproscope_extract_claims` | 论文/说明文件、focus | Claim、设置、缺失项、引用 | 是 | 真实 TokenHub 0.4 E2E 已通过 |
-| `reproscope_compare_results` | 论文、复现结果、metric hints | 指标映射、差异、设置差异 | 是 | 真实 E2E 已通过；分组约束仍待加强 |
-| `reproscope_score_paper` | 论文、可选复现材料和上游 artifact | 六维评分、风险、建议 | 是 | 真实 E2E 已通过；评分语义需谨慎 |
+| `reproscope_compare_results` | 论文、复现结果、metric hints | 指标映射、差异、设置差异 | 是 | 真实 E2E 已通过；分组筛选和逐组统计已回归验证 |
+| `reproscope_score_paper` | 论文、可选复现材料、上游 artifact 和仓库审计 artifact | 六维评分、风险、建议 | 是 | 真实 E2E 已通过；评分语义需谨慎 |
 | `reproscope_build_evidence_graph` | claims/comparison/score artifacts | 图节点、边和覆盖指标 | 否 | 真实工作流和单元测试均通过 |
 | `reproscope_render_report` | 三个分析 artifact、可选 graph | Markdown 报告和 JSON manifest | 否 | 真实工作流和测试均通过 |
+| `reproscope_extract_solution_profile` | 方案材料、分析重点 | 目标、组件、依赖、假设、资源和证据缺口 | 是 | 合成端到端评测通过 |
+| `reproscope_assess_transfer` | 方案画像、目标背景和可选仓库审计 artifact | 六维迁移评分、组件决策、风险和验证计划 | 是 | 合成端到端评测通过 |
+| `reproscope_build_transfer_graph` | 方案画像、迁移评估 artifacts | 源条件、目标背景、失效条件、改造、风险和验证关系 | 否 | 确定性构建与合成端到端评测通过 |
+| `reproscope_render_transfer_report` | 方案画像、迁移评估、可选 transfer graph | Markdown 报告和 JSON manifest | 否 | 合成端到端评测通过 |
+| `reproscope_audit_repository` | Python 仓库目录、Python 文件上限 | 依赖、入口、命令、环境变量名称、准备度指标和缺口 | 否 | 合成仓库和项目自审计通过 |
 
-前三个 Tool 依赖 Hy3；后两个 Tool 使用已经存在的结构化 artifact，不再调用 Hy3。
+论文工作流的前三个 Tool 和迁移工作流的前两个 Tool 依赖 Hy3；两个证据图 Tool 与两个报告 Tool
+使用已经存在的结构化 artifact，不再调用 Hy3。仓库审计完全由本地标准库静态解析。
 
 ## 7. 当前输入与输出
 
@@ -159,7 +177,7 @@ flowchart LR
 | JSONL | 逐行 JSON 解析 | 是，字典记录 | 渲染摘要行号 | 非字典记录不进入统计 |
 | YAML | 仅 UTF-8 文本 | 否 | 行号 | 未使用 PyYAML，不是结构化 YAML 解析 |
 | LOG | 仅 UTF-8 文本 | 否 | 行号 | 没有专用日志 parser |
-| Python/TOML/lockfile | 未支持 | 否 | 无 | 不能据此声称仓库级代码复现审计 |
+| Python/TOML/lockfile | 仅仓库审计 Tool 支持受限静态解析 | 否 | 仓库相对路径 | 不安装依赖、不执行入口；锁文件主要核对存在性 |
 
 ### 7.2 大文件和截断
 
@@ -168,6 +186,7 @@ flowchart LR
 - 截断会写入 `[TRUNCATED]` 并产生 `SOURCE_TRUNCATED` warning，不是静默截断。
 - SHA-256 对完整原始字节计算；引用定位只覆盖送入 Prompt 的片段。
 - CSV、JSON 等仍可能先完整读入内存再生成摘要，字符限制不是流式内存限制。
+- 仓库扫描器另设 2 MB 单文件、12 MB 总扫描字节和默认 200 个 Python 文件上限；截断会产生 warning 和缺口。
 
 ### 7.3 输出
 
@@ -177,15 +196,16 @@ flowchart LR
 - `evidence_graph.json`
 - `reproscope_report.md`
 - `report_manifest.json`
+- `repository_audit.json`
 - Tool 返回中的 `run_id`、`sources`、`warnings`、`artifacts` 和内容哈希
 
 ## 8. 已经实现并验证的功能
 
 本节只列有代码和本地测试或运行证据的能力。
 
-- FastMCP Server 可在无 API Key 时初始化并发现 5 个 Tool。
+- FastMCP Server 可在无 API Key 时初始化并发现 10 个 Tool。
 - `python -m hy3_reproscope_mcp` 可通过真实 stdio 子进程完成 initialize 和 tools/list。
-- wheel 安装后仍能发现相同 5 个 Tool。
+- 0.15.0 隔离 wheel 环境中的模块入口和已安装控制台入口均已通过真实 stdio 冒烟测试，并发现相同 10 个 Tool。
 - 配置只从环境变量读取，SecretStr 不在普通模型输出中泄漏。
 - 输入路径必须位于允许根目录，artifact 必须位于 workspace。
 - 文件大小、总 Prompt 字符数和单来源字符数有限制。
@@ -199,7 +219,11 @@ flowchart LR
 - 确定性证据图校验重复 ID、悬空端点、非法端点、来源闭合和指标篡改。
 - Markdown 报告由固定 Python renderer 组织，而不是让 Hy3自由生成整个文档。
 - 报告列出上游 artifact 路径、文件哈希、payload 哈希和直接父级，独立 manifest 记录 Markdown 哈希。
-- Python 3.13.5 本地环境中 130 项测试通过，五工具离线评测 2/2 案例、45/45 检查通过，Ruff、build、wheel 安装和 `pip check` 通过。
+- 仓库审计可结构化提取 Python 约束、依赖、锁文件、入口、README 安装/测试命令和环境变量名称，并忽略 `.env`。
+- 仓库审计工件可选接入论文评分和迁移评估，并以精确父工件、来源清单、运行 ID 和维度证据缺口保留血缘。
+- 实验性 ISAC Profile 已实现 Generic 默认、显式启用、保守自动检测、版本化注册表、引用校验后的输出清理、
+  证据图和报告接入；所有专项发现均为建议性且不影响通用评分。
+- 当前全量测试、离线评测和 0.15.0 构建结果在本节 21.2 的同版本验证表中统一记录。
 
 ## 9. 已经实现但尚未充分验证的功能
 
@@ -210,31 +234,35 @@ flowchart LR
   截图和 completed run manifest 已保存，详见 `docs/CLIENT_VALIDATION_CN.md`。
 - GitHub Actions workflow 已编写，但功能分支未确认推送，因此远端 CI 运行证据尚不可用。
 - PDF 空文本/OCR 提示有测试；真实复杂论文 PDF、跨栏 PDF 和公式表格抽取质量缺少评测。
-- console script 文件在 wheel 环境中存在；本轮 wheel stdio 验证使用了模块入口测试，未单独保留 console script 会话录像。
+- 0.15.0 ISAC Profile 有合成正例和证据不足 fixture，但尚未完成真实 Hy3 激活、领域专家复核或 held-out 校准。
+- 0.15.0 十工具尚未在 CodeBuddy 与 Visual Studio Code 中重新验证；现有 GUI 截图只证明 0.5.0 五工具版本。
 
 ## 10. 已经实现但仍不成熟的功能
 
 - 指标列由 Hy3 进行语义映射，Python 使用 alias registry 检查已知指标冲突，并验证分组与尺度。
-- 混合 dataset/split/scenario/method 已拒绝全表聚合，并支持通过 `group_filters` 显式选择单一实验组；尚未支持一次调用自动输出所有分组统计。
+- 混合 dataset/split/scenario/method 会拒绝全表聚合；`group_filters` 可选择单组，`group_by` 可在 100 个候选组合上输出逐组统计；同一映射至少两个有效分组时会生成描述性的跨组稳定性摘要。
 - epochs、optimizer、learning rate、batch size、weight decay、scheduler 和显式 seed 已由本地注册表提取并核对；复杂嵌套配置、自定义别名和含糊语句仍可能无法识别。
 - percentage 与 fraction 支持安全换算；linear 与 dB 不自动换算，复杂领域单位仍需人工复核。
-- 空值和非数值会被跳过；非有限值会被过滤并记录 `ignored_non_finite`，普通缺失率仍未形成独立 warning。
+- 全局和逐组指标会记录总行数、有效数值、缺失值、非数值、非有限值和有效比例；存在排除值时会生成独立 warning，但不会自动改变评分。
 - paper value 为零时相对差保持 `None`，severity 重置为 `unknown`，并产生
   `RELATIVE_DELTA_UNDEFINED` warning。
 - `higher_is_better` 被保留但未参与结论或严重度的本地计算。
-- 证据图中 assumption、project_context、transfer 和 partially_supports 等类型已定义，但构建器未实际生成完整链路。
-- comparison Tool 不接收 claims artifact，`supported_claim_ids` 和 `contradicted_claim_ids` 可能与独立 claims run 的 ID 不一致。
-- 图的 claim evidence coverage 表示“有来源或关系”，不等于“有独立复现实验证据”。
+- 论文证据图已使用互斥的 `supports`、`partially_supports` 和 `contradicts` 三态 Claim 关系；迁移证据图已生成
+- comparison 会在本地清洗三态关系后计算 Claim 判定覆盖率，并按原始顺序保留未判定 Claim ID；该诊断不改变评分
+  assumption、project context、组件迁移、失效条件、改造、风险和验证关系。两类图都不是因果图。
+- 论文图已分别计算综合 Claim 覆盖、直接来源覆盖和复现评估覆盖；复现评估覆盖仍不验证复现者身份或实验独立性。
 - Prompt 中有注入缓解指令，但这不是形式化隔离，README 不应承诺绝对阻止 Prompt Injection。
 - Renderer 布局确定，但其中的摘要、解释和建议仍来自 Hy3，因此应称为混合报告。
+- 仓库审计只覆盖根目录常见 Python 元数据和有界 AST 扫描；复杂构建系统、动态依赖、容器和硬件条件仍需人工复核。
 
 ## 11. 部分实现的功能
 
 - EvidenceKind：图节点和边区分 observed、deterministically_derived、inferred、unknown；上游每个 Claim、设置、评分字段
   尚未形成完整 EvidenceKind 链。`computed` 和 `speculative` 目前几乎未进入实际构建流程。
-- Artifact lineage：当前 Schema 1.10 JSON 工件包含规范化 payload 哈希，并记录直接父工件的角色、run ID、路径和文件哈希。
+- Artifact lineage：当前 Schema 1.21 JSON 工件包含规范化 payload 哈希，并记录直接父工件的角色、run ID、路径和文件哈希；启用 Profile 的工件还记录 Profile 版本和注册表哈希。
 - Run lineage：comparison、score、graph 和 report 保存直接父工件关系；每个 Tool 运行还记录带状态历史、来源、父工件、输出和脱敏错误的统一 manifest。
-- 代码材料读取：可把 `.md`、`.txt`、`.yaml`、`.log` 当文本，但不支持 `.py`、`.toml`、lockfile 和仓库扫描。
+- 代码材料读取：普通论文 Tool 仍只把说明文件当文本；独立仓库审计 Tool 可静态解析 `.py`、`pyproject.toml`、
+  `setup.cfg`、requirements、Conda 环境和常见 lockfile，但不执行代码。
 - 报告来源索引：包含 source ID、上游 artifact 路径、文件与 payload SHA-256、Schema、直接父级和 run ID。
 - Prompt Injection 防护：有系统指令、结构化 JSON 包装、Pydantic 校验和本地重算，但没有可信内容隔离证明。
 
@@ -259,29 +287,30 @@ flowchart LR
 
 ## 13. 首次提交后建议实现的功能
 
-- P1：已完成混合分组拒绝和 `group_filters` 显式单组筛选；自动逐组统计仍待实现。
+- P1：已完成混合分组拒绝、`group_filters` 显式单组筛选、有界 `group_by` 自动逐组统计和描述性跨组稳定性摘要。
 - P1：已完成 metric alias registry 和基础尺度契约，覆盖 percentage、fraction、linear、dB。
 - P1：已完成 comparison 可选接收 claims artifact，并由本地代码稳定支持/冲突关系的 claim ID。
 - P1：已补充证据不足、设置不一致、artifact 混用拒绝和零分母端到端合成案例。
 - P1：已完成 JSON artifact payload 哈希和精确父 artifact lineage。
 - P1：已完成七类常见实验设置的确定性提取、归一化、match/mismatch/ambiguous 状态和模型输出校正。
+- P1：已完成通用 Technology Transfer 工作流，包括方案画像、目标背景迁移评估、固定量表和本地报告。
 - P1：修订正式 README 的 Prompt Injection 绝对化表述。
-- P2：只读的代码复现条件审计，不执行代码。
+- P2：已完成基础只读代码复现条件审计，不执行代码。
 - P2：更明确的 evidence coverage 定义和报告来源索引。
 
 ## 14. 长期可扩展功能
 
-- Research Reproduction Profile
-- Technology Transfer Profile
-- Wireless PHY Domain Profile
-- Context-Aware Transfer Feasibility Analysis
+- Research Reproduction Profile 的进一步领域校准
+- ISAC/Wireless PHY Profile 的真实领域案例集与 held-out 校准
+- Technology Transfer 领域校准集与专项 Profile
 - 领域指标注册表和校准集
 - Development / Calibration / Held-out / Demo Cases
 - Unsupported Assertion Rate
 - Correct Abstention Rate
 - 可选的受控执行方案；只有建立独立安全模型后才考虑
 
-这些方向不应进入当前首次 PR 的必需范围。
+这些方向不属于 0.15.0 的已验证基础流程，需在后续版本独立设计和验证。0.15.0 只包含实验性 ISAC 可选层，
+不应把它描述为已经完成真实领域校准。
 
 ## 15. 实验复现能力边界
 
@@ -304,18 +333,20 @@ flowchart LR
 
 ### 16.1 等级结论
 
-当前属于“Level 0 部分能力”，不达到完整 Level 0，也不达到 Level 1：
+当前达到基础“Level 0 静态复现条件审计”，但不达到 Level 1 执行验证：
 
-- 可读取 README/说明类 Markdown、requirements.txt、普通 YAML 和日志文本。
-- 不支持 `.py`、`.toml` 和 lockfile 输入。
-- 没有代码仓库目录输入接口。
-- 不结构化解析 Python 版本、依赖、安装命令、运行命令、checkpoint、硬件和环境变量。
-- 不执行任何第三方代码，不创建执行沙箱，也不记录第三方代码运行环境。
+- `reproscope_audit_repository` 接收受 `REPROSCOPE_ALLOWED_ROOTS` 约束的仓库目录。
+- 可结构化解析根目录 `pyproject.toml`、`setup.cfg`、requirements、Conda 环境文件和常见 lockfile 信号。
+- 可从 README shell 代码块提取受限安装/测试命令，并使用 AST 提取 Python main guard 和环境变量名称。
+- `.env` 内容不进入扫描；只读取 `.env.example` 中的变量名，不输出其中的值。
+- 扫描受符号链接、文件数量、单文件大小和总字节限制，截断会显式报告。
+- 不安装依赖，不运行入口、测试、训练或评估命令，不验证 checkpoint、硬件可用性和环境实际可重建性。
+- 不创建第三方执行沙箱，也不记录第三方代码的真实运行环境。
 
-因此当前不能称为“自动代码复现”，也不宜声称已完成“代码复现条件审计”。准确表述是：
+因此当前仍不能称为“自动代码复现”。准确表述是：
 
-> 当前版本主要支持论文实验复现分析，尚不执行或自动复现第三方代码。部分代码相关说明文件可作为普通文本证据读取，
-> 但尚未形成仓库级静态复现条件审计。
+> 当前版本支持有界、只读、确定性的 Python 仓库复现条件审计，并输出可追溯的声明信息和缺口；它不执行或验证
+> 第三方代码，不能证明依赖可安装、命令可运行或实验可复现。
 
 ## 17. Hy3 与 Python 的职责分工
 
@@ -327,6 +358,7 @@ flowchart LR
 | 给出 Rubric 维度的证据化初始评分 | 重建固定维度、权重、总分和 band |
 | 生成风险、建议和不确定性叙述 | 校验 citation、source hash 和 lineage |
 | 判断文本中的支持、冲突和缺失语义 | 构建和校验证据图、渲染 Markdown |
+| 无 | 静态解析仓库元数据、Python AST、README 命令和环境变量名称 |
 
 Python 的确定性只覆盖明确编码的操作，不能为 Hy3 的语义映射和解释背书。
 
@@ -364,7 +396,7 @@ Python 的确定性只覆盖明确编码的操作，不能为 Hy3 的语义映�
 
 ### 已实现与剩余边界
 
-- `run_manifest.json` 已贯穿五个 Tool 的 created、running、completed 和 failed 状态；进程被强制终止时可能停留在 running。
+- `run_manifest.json` 已贯穿十个 Tool 的 created、running、completed 和 failed 状态；进程被强制终止时可能停留在 running。
 - 报告级 `report_manifest.json` 已记录输入审计索引和 Markdown 文件哈希；它不自引用，因此自身文件哈希仍由 Tool 返回值提供。
 - 当前哈希用于完整性和 lineage 校验，不提供数字签名、作者身份认证或对主动重算哈希攻击的防护。
 
@@ -404,6 +436,11 @@ Python 会重建维度和权重，并按有分数维度的覆盖权重归一化�
 - `examples/sample_train.log`：合成训练日志文本。
 - `evals/synthetic_reproduction.json`：完整五工具工作流的 Hy3 响应回放、输入和预期不变量。
 - `evals/synthetic_insufficient_evidence.json`：证据覆盖不足时必须拒绝总分的五工具回放案例。
+- `evals/synthetic_transfer.json`：通用方案迁移四工具工作流、证据图和条件化决策不变量。
+- `evals/synthetic_transfer_insufficient_evidence.json`：目标背景不足时必须拒绝迁移总分的案例。
+- `evals/synthetic_isac_profile.json`：ISAC 自动激活、注册表边界、无引用观测清理和建议性规则归一化案例。
+- `evals/synthetic_isac_insufficient_evidence.json`：雷达单领域材料显式启用 ISAC 时的提示、分类降级和全规则 unknown 案例。
+- `examples/sample_isac_paper.md` 与 `examples/sample_radar_note.md`：公开、合成的 ISAC 正例和雷达单领域负例。
 - `evals/offline_evaluation.schema.json`：单案例机器可读评测结果的 JSON Schema。
 - `evals/offline_evaluation_suite.schema.json`：多案例汇总结果与 Correct Abstention Rate 的 JSON Schema。
 
@@ -411,23 +448,26 @@ Python 会重建维度和权重，并按有分数维度的覆盖权重归一化�
 
 ### 21.2 自动测试
 
-2026-07-26 在 Python 3.13.5 上：
+2026-07-31 的 0.15.0 候选版本地发布门禁结果。真实 Hy3、GUI 客户端、Demo 和远端 CI 属于后续外部验收，
+不包含在本表的“通过”结论中：
 
 | 验证 | 结果 | 性质 |
 | --- | --- | --- |
 | `pip install -e ".[dev]"` | 通过 | 本地开发安装 |
 | `ruff check .` | 通过 | 静态检查 |
 | `ruff format --check .` | 通过 | 格式检查 |
-| `pytest -q` | 130 passed | 单元、Tool 工作流、离线评测与 MCP 回归 |
-| `python scripts/run_offline_eval.py` | 2/2 cases、45/45 checks、CAR=1.0 | 无 Key 的五工具验收基线 |
-| `python -m build` | wheel/sdist 构建成功 | 打包 |
-| 干净 venv 安装 wheel | 通过 | 安装验证 |
-| wheel 环境 `pip check` | 通过 | 依赖一致性 |
-| wheel 环境 server/stdio 测试 | 3 passed | Tool Schema 和真实 stdio |
-| wheel 环境 Tool 列表 | 5 个 Tool | 安装后发现 |
+| `pytest -q` | 166 项通过 | 单元、两条 Tool 工作流、仓库审计、ISAC、逐组统计、Claim 判定覆盖、分层图覆盖、双离线评测与 MCP 回归 |
+| `python scripts/run_offline_eval.py` | 2/2 cases、49/49 checks、CAR=1.0 | 无 Key 的五工具验收基线 |
+| `python scripts/run_transfer_offline_eval.py` | 2/2 cases、67/67 checks、CAR=1.0 | 无 Key 的四工具迁移基线 |
+| `python -m build` | 0.15.0 wheel/sdist 全新构建通过 | 打包；wheel SHA-256 `D06F85DF...46CF8E`，sdist SHA-256 `F2E485BB...6F779` |
+| 隔离 venv 安装 wheel | 通过；运行时 0.15.0、Schema 1.21、Profile package data 及 24/28/12 注册表集合均已核对 | 安装验证 |
+| wheel 环境 `pip check` | 通过，无损坏依赖 | 依赖一致性 |
+| wheel 环境 Tool discovery | 10 个 Tool；`domain_profile`、`group_by/group_filters`、仓库审计与可选仓库工件参数均已核对 | 从构建产物验证 MCP Schema |
+| stdio 模块入口与控制台入口 | 两个入口均完成真实 `initialize` 和 `tools/list`，各发现相同 10 个 Tool | MCP 协议回归 |
+| ReproScope 自仓库静态审计 | 65 files、9 dependencies、6 entrypoints、16 env names、2 gaps、0 warnings | 未执行仓库代码，扫描未截断；缺口为无 lockfile 和依赖未完全锁定 |
 
-一个内联 stdio smoke 命令因 PowerShell 引号解析失败，属于审计命令编写问题；随后使用 wheel 环境运行现有
-`test_server.py` 和 `test_stdio.py` 完成等价且更稳定的验证，不是代码失败。
+早期一个内联 stdio 命令曾因 PowerShell 引号解析失败；该命令编写问题现已由独立 `scripts/stdio_smoke.py`
+取代，并已从隔离 wheel 环境对模块入口和 console script 分别验证成功。
 
 ### 21.3 已覆盖的边界案例
 
@@ -436,16 +476,21 @@ Python 会重建维度和权重，并按有分数维度的覆盖权重归一化�
 - 已识别的实验设置差异能够贯穿 comparison、score 和最终报告。
 - score 与同源但不同 comparison run 组合时由精确父 artifact lineage 拒绝。
 - paper value 为零时，相对差异和严重度在最终报告中保持 unknown。
+- 仓库路径越界、损坏 TOML、Python 文件数截断和 `.env` 排除均有回归测试。
+- Generic 默认、雷达单领域不自动激活 ISAC、显式 ISAC 证据不足提示、未知注册项剔除、无引用分类/观测降级、
+  12 条风险规则补齐、Profile 哈希、证据图和报告接入均有回归测试。
 
 以上端到端案例使用确定性 Hy3 fixture，验证本地编排、重算、降级、lineage 和报告行为，不代表真实模型质量评测。
 离线评测结果可通过 `--output` 保存，并由仓库内 JSON Schema 约束；CI 会在 Python 3.11、3.12、3.13 上执行该评测。
 
 ### 21.4 当前缺少的案例
 
-- 自动逐组统计和多组并列报告。
+- 更大规模、更多真实数据格式组合下的逐组统计和跨组稳定性校准。
 - 更复杂的单位换算和领域指标口径。
 - 更复杂的嵌套配置、自定义设置别名和单位化设置值。
-- CodeBuddy 持久化截图或录屏证据，以及最终 Demo GIF
+- 0.15.0 真实 Hy3 的论文、迁移和显式/自动 ISAC 激活案例。
+- 0.15.0 CodeBuddy 与 Visual Studio Code 十工具持久化证据，以及最终 Demo GIF。
+- ISAC 真实领域校准、专家复核和 held-out 案例；不阻塞实验性 Profile 发布，但限制对外声明。
 
 ## 22. 已知问题和技术债务
 
@@ -453,17 +498,18 @@ Python 会重建维度和权重，并按有分数维度的覆盖权重归一化�
 | --- | --- | --- | --- |
 | T-001 | NaN/Inf 未过滤 | 已修复：过滤并记录忽略数量 | Closed |
 | T-002 | paper value 为零时 severity 可能保留 Hy3 值 | 已修复：相对差为空且 severity=unknown | Closed |
-| T-003 | 尚无自动逐组统计 | 已阻止混合分组全表聚合并支持显式单组筛选；批量逐组分析仍待实现 | P1 Partial |
+| T-003 | 逐组统计有组合上限 | 已支持 CSV/JSON/JSONL 和常见别名；超过 100 个候选组合需先筛选 | P1 Boundary |
 | T-004 | 基础单位/尺度契约 | 已支持 percentage/fraction 安全换算并拒绝 linear/dB 自动转换；复杂单位仍待扩展 | P1 Partial |
 | T-005 | Claim ID 跨 extract/compare 关联 | 可选 claims artifact、来源校验和本地 ID 清理已完成 | Closed |
 | T-006 | artifact 自身哈希和父 run lineage 不完整 | 已加入 payload 完整性校验和精确父 artifact 引用 | Closed |
 | T-007 | EvidenceKind 未贯穿全部字段 | 证据语义不完整 | P2 |
 | T-008 | YAML/日志仅按文本读取 | README 必须明确层级 | P1 文档 |
 | T-009 | Prompt Injection 只有缓解措施 | 不应使用绝对安全表述 | P1 文档 |
-| T-010 | 部分 error 和 RunManifest 未使用 | RunManifest 已接入五个 Tool；少数预留 error 仍未使用 | Closed |
+| T-010 | 部分 error 和 RunManifest 未使用 | RunManifest 已接入十个 Tool；少数预留 error 仍未使用 | Closed |
 | T-011 | 报告不列全部 artifact 路径与哈希 | 已加入报告审计索引和独立 manifest | Closed |
 | T-012 | CI workflow 尚无远端运行证据 | 不能声称 CI 已通过 | PR 前验证 |
 | T-013 | 确定性设置注册表覆盖有限 | 自定义配置键和复杂自然语言仍依赖 Hy3 或人工复核 | P1 Partial |
+| T-014 | 仓库审计不执行安装或运行验证 | 只能证明声明条件与静态信号，不能证明环境可重建或命令可运行 | P2 Boundary |
 
 ## 23. P0-P3 路线图
 
@@ -471,27 +517,27 @@ Python 会重建维度和权重，并按有分数维度的覆盖权重归一化�
 | --- | --- | --- | --- | --- | --- | --- |
 | P0 | 过滤非有限数值 | 防止崩溃和 NaN 污染 | loaders、tests | CSV/JSON/JSONL NaN/Inf | 低 | 已完成 |
 | P0 | 零分母 severity 归 unknown | 消除伪确定结论 | metrics、models、tests | paper=0 边界 | 低 | 已完成 |
-| P1 | 分组统计与实验键约束 | 混合分组拒绝和显式单组筛选已完成；自动逐组统计仍待实现 | loaders、metrics、models、tools | 三类结构化格式、别名、空结果、口径错配 | 中 | 已完成当前阶段 |
+| P1 | 分组统计与实验键约束 | 混合聚合拒绝、单组筛选和有界逐组统计均已完成 | loaders、metrics、models、tools、renderer、graph | 三类结构化格式、别名、联合分组、组合上限 | 中 | 已完成 |
 | P1 | metric alias 和单位契约 | 基础 registry 与四类尺度契约已完成；领域单位仍待扩展 | metric_registry、metrics、models | percentage/fraction/linear/dB | 中 | 已完成基础阶段 |
 | P1 | 补齐四类 E2E 合成案例 | 证明拒答和 lineage | tests、docs | 证据不足、设置差异、跨 run 混用、零分母 | 中 | 已完成 |
 | P1 | 稳定 claim ID | comparison 复用 claims artifact、清理未知/冲突 ID 并记录 claims run | tools、models、lineage | 未知 ID、重复关系、stale artifact | 中 | 已完成 |
 | P1 | 父 artifact 精确 lineage | 防止同源不同 run 工件被错误组合 | tools、models、lineage、workspace | 篡改、缺失哈希、同源不同 run、旧 Schema | 中 | 已完成 |
 | P1 | 确定性实验设置核对 | 减少常见设置差异完全依赖模型判断 | setting_analysis、tools、models、renderer | 等价归一化、冲突覆盖、误报删除、多值 abstain、结构化配置 | 中 | 已完成基础阶段 |
 | P1 | 统一运行生命周期 manifest | 成功和失败调用均可审计 | workspace、tools、models | 状态顺序、公开错误、未知异常脱敏 | 低 | 已完成 |
-| P1 | 五工具离线评测基线 | 固化完整工作流不变量并在无 Key 环境回归 | evaluation、evals、scripts、CI | 正常评分、正确拒答、45 项断言、结果 Schema 漂移 | 低 | 已完成两个基础案例 |
-| P2 | 静态代码复现条件审计 | 扩展到代码材料 | 新 loader/schema/tool | 仓库 fixture | 中 | 首次 PR 后 |
+| P1 | 五工具离线评测基线 | 固化完整工作流不变量并在无 Key 环境回归 | evaluation、evals、scripts、CI | 正常评分、正确拒答、49 项断言、结果 Schema 漂移 | 低 | 已完成两个基础案例 |
+| P2 | 静态代码复现条件审计 | 扩展到代码材料 | repository scanner/models/tool | 仓库 fixture、自审计、路径与截断边界 | 中 | 已完成基础阶段 |
 | P2 | 完整报告来源索引 | 增强人工审计 | renderer、models | manifest 完整性和结构断言 | 低 | 已完成 |
-| P3 | Wireless PHY Profile | 领域差异化 | profiles/evals | 领域案例集 | 高 | 不适合当前 PR |
-| P3 | Transfer Profile | 可迁移性分析 | profiles/evals | held-out 校准 | 高 | 不适合当前 PR |
+| P1 | 实验性 ISAC PHY Profile | 领域差异化 | profiles/evals/tools/renderer/graph | 合成激活、降级、注册表与报告案例 | 中 | 代码完成，真实 Hy3 与客户端证据待补 |
+| P1 | 通用 Transfer 工作流 | 可迁移性分析 | transfer models/rubric/tools/report | 合成 E2E 与后续校准 | 中 | 基础实现已完成 |
 | P3 | 受控代码执行 | 真正 Level 2 | sandbox/runtime | 安全评测 | 极高 | 不适合当前 PR |
 
-首次 push 前的数值 P0 和真实 Hy3 E2E 已完成。接下来最值得完成的三个优化：
+当前本地功能范围已经冻结，0.15.0 的全量测试、双离线评测、全新构建、隔离 wheel 安装、包内容检查和
+双入口十工具 Schema 验证已经完成。Ready PR 前剩余两个外部交付门禁：
 
-1. 已在 Visual Studio Code 完成第二客户端的 5 Tool 发现和确定性比较调用。
-2. 已增加 dataset/split/scenario/method 分组约束，在无法安全聚合时明确拒绝。
-3. 已增加证据不足、设置不一致、artifact 混用和零分母的端到端合成案例。
+1. 完成 0.15.0 论文、迁移与 ISAC 的真实 Hy3 调用，并保存脱敏运行证据。
+2. 完成 CodeBuddy/Visual Studio Code 当前版本验证、短 GIF、远端 ReproScope CI 和 PR 描述同步。
 
-## 24. 两个未来细分方向
+## 24. 已实现的两条主工作流
 
 两个方向共享 Evidence Audit Core，不拆成两个 Server。
 
@@ -506,7 +552,8 @@ Python 会重建维度和权重，并按有分数维度的覆盖权重归一化�
 - 不声称自动检测造假。
 - ground truth 落在局部事实、数值、证据关系和应否拒答。
 
-优先级：P3；不阻塞当前 PR。
+状态：论文主张、结果比较、固定量表、证据图和报告五工具链已实现；0.5.0 有历史真实 API 和客户端证据，
+0.15.0 最终候选仍需重新验收。
 
 ### 24.2 Technology Transfer Assessment
 
@@ -517,24 +564,34 @@ Python 会重建维度和权重，并按有分数维度的覆盖权重归一化�
 - 没有目标上下文和实测数据时，只能输出条件性可行性和风险，不能精确预测性能。
 - 专利法律状态和侵权判断不属于当前模型的可靠结论范围。
 
-优先级：P3；不阻塞当前 PR。
+状态：0.6.0 起已实现通用方案画像、条件化迁移评估、迁移证据图和本地报告链；0.15.0 真实 API 与客户端验收待完成。
 
-## 25. Wireless PHY Domain Profile
+## 25. 实验性 ISAC Physical-Layer Profile
 
-未来通信物理层 Profile 可关注：
+0.15.0 候选版已经实现：
 
-- SNR/Eb/N0、BER/BLER、吞吐率、频谱效率和时延的单位及方向。
-- dB 与 linear 的显式变换。
-- 信道模型、调制编码、带宽、天线数、用户数、移动速度和 CSI 假设。
-- Monte Carlo trial、随机信道 realization、seed 和置信区间。
-- 仿真与原型实测的证据等级区别。
-- baseline 的复杂度、反馈开销、训练预算和可获得 CSI 是否公平。
+- `generic` 默认、`isac_phy` 显式启用和 `auto` 保守检测三种模式；雷达单领域信号不会自动激活。
+- 系统类型、感知拓扑、波形、研究方法和证据等级分类。
+- 24 个规范指标、28 个实验/部署假设和 12 条风险规则的版本化 JSON 注册表。
+- Profile 版本、注册表版本和原始内容哈希写入分析工件与运行 manifest。
+- Hy3 返回未知指标、假设或规则时由本地删除；分类、指标和假设没有当前论文有效引用时被删除或降级。
+- `pass`/`risk` 强发现没有有效引用时降为 `unknown`；缺失规则以 unknown 补齐，所有发现固定
+  `affects_score=false`。
+- ISAC Profile 与 finding 进入现有证据图和 Markdown 报告，不建立第二套 Server 或独立总分。
+- 两个仓库 fixture 覆盖自动激活正例、雷达单领域证据不足、显式启用、注册表边界和输出降级。
 
-该 Profile 必须建立独立的术语表、指标注册表和案例校准集后再进入实现。优先级 P3，不适合当前 PR。
+当前尚未完成：
+
+- 0.15.0 真实 Hy3 Profile 激活和结构化输出验证。
+- CodeBuddy/Visual Studio Code 的当前版本调用证据。
+- 真实论文的领域专家复核、calibration/held-out 案例和错误率估计。
+- ISAC 专用单位变换、跨论文统一 benchmark 口径和面向目标环境的专项迁移规则。
+
+因此该 Profile 只能称为“实验性、建议性、引用受控”，不能称为已完成领域校准，也不能用于预测部署性能。
 
 ## 26. Context-Aware Transfer Feasibility Analysis
 
-未来流程：
+当前基础流程：
 
 ```text
 源论文/开源方案 + 原始实验条件 + 目标项目背景
@@ -546,25 +603,31 @@ Python 会重建维度和权重，并按有分数维度的覆盖权重归一化�
 ```
 
 应输出条件性结论，例如“在相同带宽和 CSI 假设下可尝试”，而不是无数据的性能点预测。必须保留源条件、目标条件、
-失效假设和所需实验。优先级 P3，不适合当前 PR。
+失效假设和所需实验。0.6.0 已实现通用流程、固定六维量表、来源哈希校验、精确父工件血缘和确定性迁移证据图；
+ISAC Profile 当前只接入论文主张提取和通用证据链，面向目标环境的 ISAC 专项迁移规则仍待后续补充。
 
-## 27. Claim-Evidence-Result Graph
+## 27. Evidence Graphs
 
 当前已实现：
 
-- Claim、Experiment、Metric、Reported Result、Reproduction Result、Reproduction Run、Artifact、Evidence Gap、
-  Assessment 节点。
-- reported_by、measured_by、supports、contradicts、derived_from、depends_on 等实际关系。
+- 论文图包含 Claim、Experiment、Metric、Reported Result、Reproduction Result、Reproduction Run、Artifact、
+  Evidence Gap 和 Assessment 节点。
+- 迁移图包含 Objective、Component、Dependency、Assumption、Resource、Project Context、Adaptation、Risk、
+  Validation Step、Artifact、Evidence Gap 和 Assessment 节点。
+- 两类图使用 reported_by、measured_by、supports、partially_supports、contradicts、derived_from、depends_on、invalidated_by、
+  compatible_with、transferred_to、adapted_for 和 validated_by 等实际关系。
 - 节点/边 ID、端点类型、来源闭合、确定性节点来源和聚合指标校验。
-- claim evidence coverage、contradiction ratio、orphan count、source closure、setting coverage、reproduction support。
+- 论文图分别计算综合 Claim evidence coverage、直接 Claim source coverage、reproduction assessment coverage、
+  contradiction ratio、orphan count、source closure、setting coverage、full support 和 partial support。
+- 迁移图计算画像实体证据覆盖、假设/组件/依赖/资源评估覆盖、失效条件、迁移组件、高风险项、验证步骤和
+  source closure。
 
 当前未实现或不成熟：
 
-- assumption 和 project context 的实际抽取与连接。
-- transfer relation 和 invalidated assumption 的完整生成。
-- `partially_supports` 的业务映射。
-- 独立复现实验证据覆盖率和普通来源引用覆盖率的分离。
-- claim ID 跨 Tool 稳定性。
+- 迁移图关系来自经过校验的 Hy3 结构化 artifact，关系可审计，但其语义仍可能包含模型推断。
+- 三态 Claim 关系来自经过 ID 校正的 Hy3 语义判断，关系可审计，但不属于本地事实分类。
+- 复现评估覆盖不验证复现者身份和实验独立性，因此不能直接称为独立复现率。
+- 领域专用迁移约束、实测性能证据和 held-out 校准集。
 
 证据图是审计结构，不是因果图，也不是论文真假判定器。
 
@@ -617,40 +680,46 @@ ground truth 应落在局部事实、数值、证据关系和预期行为，不�
 
 ## 31. README 和 PR 叙事
 
-README 首页应先说明当前可验证的 5 Tool 闭环、Hy3/Python 分工和安全边界，再说明未来路线。推荐叙事：
+README 首页应先说明当前两条 Hy3 工作流、静态仓库审计、10 个 Tool、Hy3/Python 分工和安全边界，再说明未来路线。推荐叙事：
 
 > Hy3 ReproScope 使用 Hy3 提取论文主张、实验设置和指标语义，再由 Python 对本地实验结果执行确定性统计、差异计算、
 > 证据验证、固定量表聚合和 Markdown 报告生成。它不自动判断论文真假，也不执行第三方代码。
 
 PR 应展示：
 
-- 5 个 Tool 及参数 Schema。
-- 0.5.0 真实 Hy3 五工具调用、repair 和运行生命周期证据。
+- 10 个 Tool 及参数 Schema。
+- 0.5.0 历史真实 Hy3 五工具调用、repair 和运行生命周期证据，以及 0.15.0 当前候选的重新验证结果。
 - 一个完整合成案例和确定性数值。
-- 两个 MCP Client 的工具发现与调用。
+- 两个 MCP Client 对 0.15.0 十工具的发现与调用。
+- 实验性 ISAC Profile 的激活、注册表、引用降级和不参与通用评分边界。
 - 安全边界、限制和验收表。
 
-不得声称已发布 PyPI、已完成 GIF、已合并官方仓库或已支持未来 Profile，除非已有对应证据。双客户端实际调用
-已经完成，但最终 PR 仍建议重新保存 CodeBuddy 持久化截图。
+不得声称已发布 PyPI、已完成 GIF、已合并官方仓库、已完成 0.15.0 双客户端验证或已完成 ISAC 领域校准，
+除非已有对应证据。0.5.0 双客户端历史调用已经完成，但最终 PR 必须重新保存当前版本证据。
 
 ## 32. 下一阶段任务
 
-当前版本继续完善 Evidence Audit Core，不扩展新的业务 Profile：
+当前版本冻结为十工具 Evidence Audit Core 和一个实验性 ISAC 可选层，不再扩展新的业务 Profile：
 
 1. 已完成混合 dataset/split/scenario/method 的不安全聚合检测与拒绝。
-2. 已完成 CSV/JSON/JSONL 的 `group_filters` 显式单组筛选，并约束 compare/score 使用相同口径。
+2. 已完成 CSV/JSON/JSONL 的 `group_filters` 显式单组筛选、有界 `group_by` 逐组统计、跨组稳定性摘要和全局/逐组数据质量诊断，并约束 compare/score 使用相同筛选口径。
 3. 已完成 metric alias 和 percentage/fraction/linear/dB 基础尺度契约。
 4. 已完成 comparison 复用 claims artifact 和 Claim ID 本地校验。
-5. 已完成 Schema 1.10 artifact payload 哈希、跨平台稳定文件哈希和精确父 artifact lineage。
+5. 已完成 Schema 1.21 artifact payload 哈希、跨平台稳定文件哈希、精确父 artifact lineage、Profile 版本和注册表哈希。
 6. 已补齐证据不足、设置不一致、artifact 混用和零分母的端到端合成案例。
 7. 已完成七类常见实验设置的确定性提取、核对和 Hy3 差异校正。
 8. 已补全最终报告的 artifact 路径、哈希、父级审计索引和独立 JSON manifest。
-9. 已让统一 `RunManifest` 贯穿五个 Tool 的创建、运行、完成和失败生命周期。
-10. 已建立两个离线工作流评测案例，45 项确定性检查通过，Correct Abstention Rate 为 1.0，并纳入 CI。
+9. 已让统一 `RunManifest` 贯穿十个 Tool 的创建、运行、完成和失败生命周期。
+10. 已建立论文与迁移两组离线工作流评测，各含两个案例；论文 49 项、迁移 67 项确定性检查通过，
+    Correct Abstention Rate 均为 1.0，并纳入 CI。
 11. 已完成 0.5.0 真实 Hy3 五工具工作流、两次 JSON repair 和五份运行清单验证。
 12. 已完成 Visual Studio Code 第二客户端的五工具发现、真实比较调用和本地工件复核。
-13. 下一项验收工作是补充 CodeBuddy 持久化截图并完成短 GIF。
-14. 正式发布前同步最终验收状态。
+13. 已完成迁移证据图的确定性构建、端点与指标校验、精确父工件 lineage 和报告集成。
+14. 已完成有界静态仓库复现条件审计，包括目录安全、TOML/CFG/AST 解析、`.env` 排除、缺口与生命周期工件。
+15. 已完成 comparison 层的三态 Claim 判定覆盖诊断，显式保留未判定 Claim，且不自动修改评分。
+16. 已完成实验性 ISAC 的本地激活、版本化注册表、无证据降级、证据图/报告和合成 fixture；真实 Hy3 与客户端证据待补。
+17. 下一项外部验收工作是运行 0.15.0 真实 Hy3、补充 CodeBuddy/Visual Studio Code 当前证据并完成短 GIF。
+18. 正式发布前同步最终验收状态、PR 描述和远端 CI 结果。
 
 ## 33. 关键决策记录
 
@@ -704,9 +773,10 @@ PR 应展示：
 
 ### D-009
 
-决策：Research、Transfer 和 Wireless PHY 作为后续 Profile，共享核心 Schema。
+决策：Research 与通用 Transfer 共享核心 Schema；ISAC PHY 作为同一 Server 上的实验性、可选 Profile，
+不建立独立评分，并且所有领域 finding 都不得影响通用评分。
 状态：Accepted
-原因：保留差异化方向，同时不阻塞当前 PR。
+原因：保留领域差异化，同时复用来源、lineage、图和报告约束；在真实校准不足时用建议性输出和 unknown 降级控制风险。
 
 ### D-010
 
@@ -762,6 +832,27 @@ PR 应展示：
 状态：Accepted
 原因：成功与失败路径都需要可审计，同时运行记录不应成为堆栈、凭据或私有服务信息的泄漏通道。
 
+### D-019
+
+决策：迁移证据图由本地代码从已校验的方案画像和迁移评估 artifact 确定性构建，不再调用 Hy3。
+状态：Accepted
+原因：端点约束、来源闭合、父工件 lineage 和覆盖指标需要可重复校验；图中的 inferred 关系仍保持推断语义，
+不能被解释为目标环境中的实测性能证据。
+
+### D-020
+
+决策：仓库复现条件审计保持只读和确定性，只解析受支持的元数据、README 命令与 Python AST，不执行任何发现到的内容。
+状态：Accepted
+原因：静态声明适合生成可追溯的准备度缺口，但在没有独立执行安全模型时，安装依赖或运行第三方入口会显著扩大攻击面；
+锁文件存在、命令被记录或入口可发现也不能升级为“已成功复现”。
+
+### D-021
+
+决策：ISAC Profile 的注册表定义检查范围但不构成当前论文证据；分类、指标、假设和强 finding 必须经过当前来源引用校验，
+否则由本地代码删除或降为 unknown。
+状态：Accepted
+原因：包内术语和规则只能说明“应检查什么”，不能证明某篇论文满足条件，也不能让模型无引用地产生领域事实。
+
 ## 34. 术语表
 
 | 术语 | 含义 |
@@ -772,6 +863,8 @@ PR 应展示：
 | Reproduction | 在当前版本中主要指对已有实验结果的分析，不指自动执行代码 |
 | Audit | 对主张、结果、设置、来源和不确定性的可追溯审查 |
 | Transfer | 把方法迁移到新背景时的条件、风险和验证计划 |
+| Repository audit | 对仓库声明的依赖、入口、命令、环境变量名称和缺口进行有界静态检查，不执行代码 |
+| ISAC Profile | 实验性通感一体化物理层审查层；使用版本化注册表和引用降级，不改变通用评分 |
 | SourceReference | 来源路径、类型、SHA-256 和局部定位信息 |
 | Artifact | Tool 输出的结构化 JSON 或 Markdown 文件 |
 | Artifact lineage | artifact 与来源、上游 run 和父 artifact 的关系 |

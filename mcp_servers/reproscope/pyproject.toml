@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "hy3-reproscope-mcp"
-version = "0.5.0"
-description = "Evidence-grounded paper reproduction reliability auditing powered by Hy3 and MCP"
+version = "0.15.0"
+description = "Evidence-grounded research reproduction and technology-transfer auditing powered by Hy3 and MCP"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"

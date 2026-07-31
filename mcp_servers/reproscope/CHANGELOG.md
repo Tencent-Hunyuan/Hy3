@@ -1,5 +1,135 @@
 # Changelog
 
+## 0.15.0 - 2026-07-31
+
+- Add an experimental ISAC physical-layer profile to `reproscope_extract_claims` while preserving the generic profile
+  as the default.
+- Support explicit `isac_phy` activation and conservative `auto` detection based on joint communication-and-sensing
+  evidence, with activation reasons and source references recorded in artifacts.
+- Bundle versioned JSON registries for ISAC taxonomy, 24 metrics, 28 assumptions, and 12 risk rules, and persist their
+  content hashes and versions in artifacts and run manifests.
+- Protect cached registry payloads from caller mutation and validate registry versions, required collections, and
+  unique canonical identifiers when package data is loaded.
+- Remove unknown or unsupported ISAC classifications, metrics, assumptions, and rules locally after citation
+  validation; downgrade unsupported strong findings to `unknown` and keep all domain findings advisory.
+- Add ISAC profile and finding nodes to the existing evidence graph and a dedicated section to the deterministic
+  Markdown report without changing the generic reliability score.
+- Add checked-in positive and insufficient-evidence ISAC fixtures covering conservative activation, explicit
+  activation, unsupported-output cleanup, registry bounds, graph integration, and report rendering.
+- Bump the structured artifact schema to 1.21 while keeping MCP discovery at ten tools.
+
+## 0.14.0 - 2026-07-30
+
+- Add deterministic `claim_relation_diagnostics` to reproduction comparisons with validated counts for full support,
+  partial support, contradiction, and unassessed Claims.
+- Calculate Claim relation coverage locally from the supplied claim artifact after unknown and conflicting IDs are
+  removed.
+- Preserve unassessed Claim IDs in source order and emit an explicit incomplete-coverage warning without modifying
+  reliability scores.
+- Render the coverage partition and unassessed IDs in paper reproduction reports.
+- Extend the paper offline evaluation to 49 deterministic checks and bump the structured artifact schema to 1.20.
+
+## 0.13.0 - 2026-07-30
+
+- Add `partially_supported_claim_ids` to reproduction comparisons for claims whose direction, conditions, or
+  magnitude are only partly reproduced.
+- Constrain Hy3 to the Claim IDs in the supplied claim artifact and locally enforce mutual exclusivity across full
+  support, partial support, and contradiction categories.
+- Remove unknown or cross-category Claim IDs with explicit warnings instead of selecting one model-proposed label.
+- Emit validated `partially_supports` graph edges and a deterministic partial-support ratio alongside full-support
+  and contradiction ratios.
+- Bump the structured artifact schema to 1.19 while keeping MCP discovery at ten tools.
+
+## 0.12.0 - 2026-07-30
+
+- Separate direct Claim source coverage from coverage by relations tied to locally recalculated reproduction results.
+- Add deterministic `claim_source_coverage` and `reproduction_assessment_coverage` graph metrics while retaining
+  combined Claim evidence coverage and the support direction ratio.
+- Count a Claim as reproduction-assessed only when its relation originates from an assessment that directly depends
+  on a reproduction-result node; text-only Claim relations do not qualify.
+- Explain the four coverage semantics in Markdown reports and explicitly avoid treating supplied reproduction
+  material as proof of independent reproduction.
+- Bump the structured artifact schema to 1.18 while keeping MCP discovery at ten tools.
+
+## 0.11.0 - 2026-07-30
+
+- Add deterministic metric data-quality diagnostics for CSV, JSON, and JSONL result columns.
+- Distinguish valid numeric, missing, non-numeric, and non-finite values and record their exact partition and valid
+  ratio after group filtering.
+- Attach diagnostics to global and group-scoped metric comparisons, with explicit warnings whenever values are
+  excluded from statistics.
+- Validate data-quality count and ratio invariants when artifacts are loaded, and expose the diagnostics in Markdown
+  reports, score context, and evidence-graph result nodes.
+- Keep the diagnostics descriptive: missingness does not automatically change reliability scores.
+- Bump the structured artifact schema to 1.17 while keeping MCP discovery at ten tools.
+
+## 0.10.0 - 2026-07-30
+
+- Derive descriptive cross-group stability summaries when at least two `group_by` results exist for the same
+  metric, source, and column.
+- Report the mean and sample standard deviation of group means, observed range, endpoint groups, and the largest
+  absolute paper delta without labeling groups as best or worst.
+- Suppress range-to-reported percentages for decibel metrics and avoid changing reliability scores from these
+  descriptive summaries.
+- Include stability summaries in `compare_results.json`, score context, Markdown reports, and evidence graphs.
+- Bump the structured artifact schema to 1.16 while keeping MCP discovery at ten tools.
+
+## 0.9.0 - 2026-07-30
+
+- Add optional `group_by` dimensions to `reproscope_compare_results` for bounded, deterministic per-group analysis
+  across CSV, JSON, and JSONL reproduction sources.
+- Normalize dataset, split, scenario, method, and model aliases, preserve global mixed-group aggregation blocking,
+  and reject redundant, missing, truncated, or more than 100 candidate group combinations before calling Hy3.
+- Recalculate count, mean, sample standard deviation, metric scale, and paper-relative deltas for
+  each real group after Hy3 maps the metric and source column.
+- Persist group-scoped comparisons in `compare_results.json` and expose them in Markdown reports and evidence graphs.
+- Bump the structured artifact schema to 1.15 while keeping MCP discovery at ten tools.
+
+## 0.8.0 - 2026-07-30
+
+- Allow `reproscope_score_paper` and `reproscope_assess_transfer` to consume an optional, integrity-checked
+  `repository_audit.json` artifact.
+- Add the repository audit as an exact parent artifact, expose its run ID in downstream results, and merge its
+  source inventory into the evidence chain.
+- Provide bounded audit context to Hy3 and deterministically append static repository gaps to the relevant paper
+  reliability and transfer-feasibility dimensions without overriding scores.
+- Warn that repository-to-paper or repository-to-solution association is caller supplied and that discovered
+  declarations and commands were not executed.
+- Bump the structured artifact schema to 1.14 while keeping MCP discovery at ten tools.
+
+## 0.7.0 - 2026-07-30
+
+- Add `reproscope_audit_repository` for bounded, deterministic inspection of Python repository reproducibility
+  conditions without executing repository code or discovered commands.
+- Parse root `pyproject.toml`, `setup.cfg`, requirements files, Conda environment files, supported lockfiles,
+  shell code blocks in README files, and a bounded set of Python files using structured standard-library parsers.
+- Extract declared dependencies, direct-spec pinning, Python constraints, console and module entrypoints,
+  installation and test commands, and environment-variable names while ignoring `.env` contents.
+- Enforce allowed-root, symlink, per-file, total-byte, and Python-file-count boundaries and report incomplete scans.
+- Emit `repository_audit.json` with source hashes, inspected-file inventory, readiness metrics, explicit gaps,
+  lifecycle manifest, and `executed_repository_code=false`.
+- Bump the structured artifact schema to 1.13 and expand MCP discovery to ten tools.
+
+## 0.6.0 - 2026-07-29
+
+- Add a second end-to-end application for conditional assessment of papers, patents, design notes, and open-source
+  solutions against a supplied target project context.
+- Add `reproscope_extract_solution_profile` for evidence-linked objectives, components, dependencies, assumptions,
+  resources, implementation signals, license signals, provenance signals, and evidence gaps.
+- Add `reproscope_assess_transfer` with a fixed six-dimension local rubric for assumption compatibility, reusable
+  components, required adaptations, risks, and staged validation planning.
+- Add `reproscope_build_transfer_graph` for deterministic assumption invalidation, condition compatibility,
+  component transfer, adaptation, risk, validation, source-closure, and coverage relations.
+- Add `reproscope_render_transfer_report` for deterministic Markdown and manifest generation without another Hy3 call.
+- Reject stale solution profiles by source content hash and require exact profile-parent lineage in downstream
+  transfer artifacts.
+- Remove model-proposed relations to unknown assumption or component IDs before writing artifacts.
+- Treat insufficient transfer evidence as unassessed instead of zero, suppress point performance predictions without
+  target measurements, and label license or provenance output as non-legal screening evidence.
+- Add a no-key, two-case transfer evaluation suite with 67 deterministic checks and correct-abstention measurement,
+  and run it in CI alongside the paper-workflow evaluation.
+- Bump the structured artifact schema to 1.12 and add synthetic transfer examples and regression tests.
+
 ## 0.5.0 - 2026-07-26
 
 - Detect mixed dataset, split, scenario, and method groups in tabular reproduction results.

@@ -15,7 +15,7 @@
         "REPROSCOPE_ALLOWED_ROOTS": "C:/path/to/Hy3/mcp_servers/reproscope",
         "REPROSCOPE_WORKSPACE": "C:/path/to/Hy3/mcp_servers/reproscope/.hy3-reproscope"
       },
-      "description": "Hy3-powered paper reproduction reliability auditor"
+      "description": "Hy3-powered research reproduction and technology-transfer evidence auditor"
     }
   }
 }

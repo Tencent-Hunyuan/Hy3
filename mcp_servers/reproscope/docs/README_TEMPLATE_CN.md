@@ -1,5 +1,9 @@
 # Hy3 ReproScope
 
+> 历史文档：本文件是 0.5.0 阶段的 README 改写草稿，仅保留写作决策和历史验收语境。当前 0.15.0/Schema 1.21
+> 状态以仓库根 `README.md`、`README_CN.md`、`CURRENT_PROJECT_PLAN_CN.md` 和
+> `TAKEOVER_AND_COMPLETION_PLAN_CN.md` 为准，不应直接使用本模板替换当前 README。
+
 Hy3 ReproScope 是一个基于 MCP 和 Hy3 的论文复现实验证据审计 Server。
 
 它使用 Hy3 提取论文主张、复杂实验设置和指标语义，再由 Python 对本地实验结果执行确定性统计、常见设置核对、

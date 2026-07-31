@@ -3,10 +3,18 @@
 > 更新日期：2026-07-28
 > Server 版本：`hy3-reproscope-mcp 0.5.0`
 > 传输方式：本地 stdio
+> 文档性质：0.5.0 历史客户端证据，不代表 0.15.0/Schema 1.21 已完成最终客户端验收。
+
+## 0. 0.15.0 候选版状态
+
+0.15.0 已扩展为十个 Tool，并加入技术迁移、静态仓库审计和实验性 ISAC Profile。当前尚未在 CodeBuddy 与
+Visual Studio Code 中使用最终 0.15.0 wheel 重新完成工具发现和真实调用，因此两客户端最终验收仍为待完成。
+最终步骤和脱敏要求见 [ACCEPTANCE.md](ACCEPTANCE.md)。本文件下方内容保持为 0.5.0 历史证据，避免把旧截图改写成
+新版本结果。
 
 ## 1. 验证结论
 
-ReproScope 已在 CodeBuddy 和 Visual Studio Code 两个不同的 MCP 客户端中完成实际调用。
+ReproScope 0.5.0 曾在 CodeBuddy 和 Visual Studio Code 两个不同的 MCP 客户端中完成实际调用。
 
 | 客户端 | Tool 发现 | 真实 Hy3 调用 | 本地工件 | 当前证据 |
 | --- | --- | --- | --- | --- |
@@ -114,12 +122,12 @@ compare_e91ecd751b02
 
 ## 6. 当前证据边界
 
-现有证据可以证明：
+现有证据只能证明 0.5.0 历史版本：
 
 - 两个不同 MCP 客户端均可连接 ReproScope；
 - Visual Studio Code 能发现完整 Tool Schema；
 - Visual Studio Code 能通过 stdio 发起真实 Hy3 Tool 调用；
 - GUI 输出、本地确定性结果和运行生命周期工件一致。
 
-最终 Ready PR 前仍建议补充 CodeBuddy 的持久化截图或在 Demo GIF 中同时展示
-CodeBuddy 调用，以便官方评审不依赖本地对话记录。
+最终 Ready PR 前必须使用 0.15.0/Schema 1.21 重新验证 CodeBuddy 和 Visual Studio Code 的十工具发现与实际调用，
+保存 CodeBuddy 持久化证据，并完成 Demo GIF，使官方评审不依赖本地对话或旧版截图。
