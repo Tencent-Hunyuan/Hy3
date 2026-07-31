@@ -77,6 +77,10 @@ SAFE_COMMAND_PREFIXES = (
 )
 ENVIRONMENT_NAME_PATTERN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 REQUIREMENT_NAME_PATTERN = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)")
+DOWNLOAD_HASH_PATTERN = re.compile(
+    r"(?i)(?:--hash\s*(?:=|\s+)\s*sha256:|\bhash\s*=\s*[\"']?sha256:|[#&?]sha256=)([0-9a-f]{64})"
+)
+INVALID_DOWNLOAD_HASH_PATTERN = re.compile(r"(?i)(?:--hash\s*(?:=|\s+)\s*sha256:|[#&?]sha256=)([0-9a-f]+)")
 
 
 @dataclass
@@ -93,6 +97,8 @@ class _ScanState:
     python_requirement: str | None = None
     has_test_configuration: bool = False
     environment_example_present: bool = False
+    download_hashes_present: bool = False
+    download_hash_dependencies: set[str] = field(default_factory=set)
     scan_truncated: bool = False
     total_bytes: int = 0
 
@@ -156,12 +162,19 @@ def audit_repository(
     )
     python_file_count = sum(file.kind is RepositoryFileKind.PYTHON_SOURCE for file in state.inspected_files)
     pinned_count = sum(dependency.pinned for dependency in dependencies)
+    dependency_names = {_normalized_dependency_name(dependency.name) for dependency in dependencies}
+    hashed_dependency_names = dependency_names & state.download_hash_dependencies
+    download_hash_count = len(hashed_dependency_names)
     metrics = RepositoryReadinessMetrics(
         metadata_file_count=metadata_file_count,
         python_file_count=python_file_count,
         dependency_count=len(dependencies),
         pinned_dependency_ratio=_ratio(pinned_count, len(dependencies)),
         has_lockfile=any(file.kind is RepositoryFileKind.LOCKFILE for file in state.inspected_files),
+        has_download_hashes=state.download_hashes_present,
+        download_hash_count=download_hash_count,
+        download_hash_coverage=_ratio(download_hash_count, len(dependency_names)) if dependency_names else None,
+        download_hashes_complete=bool(dependency_names) and dependency_names <= state.download_hash_dependencies,
         has_python_requirement=state.python_requirement is not None,
         has_install_instructions=bool(state.install_commands),
         has_test_configuration=state.has_test_configuration,
@@ -341,9 +354,28 @@ def _parse_candidate(
     name = path.name.lower()
     if kind is RepositoryFileKind.LOCKFILE:
         state.package_managers.add(_manager_for_lockfile(name))
+        if _contains_download_hashes(text):
+            state.download_hashes_present = True
+        elif (
+            name in LOCKFILE_NAMES
+            and name != "requirements.lock"
+            and state.dependencies
+            and INVALID_DOWNLOAD_HASH_PATTERN.search(text)
+        ):
+            # The gap is emitted after all files are inspected; this warning is
+            # only for malformed hash declarations and never executes pip.
+            state.warnings.append(
+                ToolWarning(
+                    code="REPOSITORY_DOWNLOAD_HASH_INVALID",
+                    message=f"A dependency lockfile contains a malformed SHA-256 download hash: {relative_path}",
+                    source_references=[reference],
+                )
+            )
         if name == "requirements.lock":
             _parse_requirements(text, relative_path=relative_path, state=state)
     elif name == "pyproject.toml":
+        if _contains_download_hashes(text):
+            state.download_hashes_present = True
         _parse_pyproject(text, relative_path=relative_path, state=state, reference=reference)
     elif name == "setup.cfg":
         _parse_setup_cfg(text, relative_path=relative_path, state=state, reference=reference)
@@ -502,11 +534,28 @@ def _parse_setup_cfg(
 
 
 def _parse_requirements(text: str, *, relative_path: str, state: _ScanState) -> None:
+    current_dependency_name: str | None = None
     for line in text.splitlines():
+        line_has_download_hash = _contains_download_hashes(line)
+        if line_has_download_hash:
+            state.download_hashes_present = True
+            if current_dependency_name is not None:
+                state.download_hash_dependencies.add(current_dependency_name)
+        elif INVALID_DOWNLOAD_HASH_PATTERN.search(line):
+            state.warnings.append(
+                ToolWarning(
+                    code="REPOSITORY_DOWNLOAD_HASH_INVALID",
+                    message=f"A requirements file contains a malformed SHA-256 download hash: {relative_path}",
+                )
+            )
         normalized = line.split("#", 1)[0].strip()
         if not normalized or normalized.startswith(("-", "--", "git+", "http://", "https://")):
             continue
         _append_dependency(state, normalized, group="runtime", source_path=relative_path)
+        match = REQUIREMENT_NAME_PATTERN.match(normalized)
+        current_dependency_name = _normalized_dependency_name(match.group(1)) if match else None
+        if line_has_download_hash and current_dependency_name is not None:
+            state.download_hash_dependencies.add(current_dependency_name)
 
 
 def _parse_conda_environment(text: str, *, relative_path: str, state: _ScanState) -> None:
@@ -656,6 +705,10 @@ def _append_dependency(
     if match is None:
         return
     name = match.group(1)
+    normalized_name = _normalized_dependency_name(name)
+    if _contains_download_hashes(normalized):
+        state.download_hashes_present = True
+        state.download_hash_dependencies.add(normalized_name)
     constraint = normalized[match.end() :].strip() or None
     if constraint is not None and "://" in constraint:
         constraint = "<direct-reference>"
@@ -718,6 +771,17 @@ def _build_gaps(
             RepositoryGapSeverity.MEDIUM,
             "Dependencies are declared but no supported lockfile was found.",
             "Commit a lockfile or a fully resolved environment export for repeatable installation.",
+        )
+    elif metrics.dependency_count and not metrics.download_hashes_complete:
+        add(
+            "DOWNLOAD_HASHES_NOT_LOCKED",
+            RepositoryGapSeverity.LOW,
+            (
+                "A dependency lockfile was found, but per-download SHA-256 hashes do not cover every inspected "
+                f"dependency ({metrics.download_hash_count}/{metrics.dependency_count})."
+            ),
+            "Generate a platform-aware hash-checked lockfile (for example with pip-compile "
+            "--generate-hashes) and install with --require-hashes.",
         )
     if metrics.dependency_count and metrics.pinned_dependency_ratio < 1 and not metrics.has_lockfile:
         add(
@@ -852,3 +916,13 @@ def _sanitize_documented_command(command: str) -> str:
 
 def _ratio(numerator: int, denominator: int) -> float:
     return round(numerator / denominator, 4) if denominator else 0.0
+
+
+def _contains_download_hashes(text: str) -> bool:
+    """Detect explicit package download hashes without treating arbitrary file hashes as locks."""
+
+    return bool(DOWNLOAD_HASH_PATTERN.search(text))
+
+
+def _normalized_dependency_name(name: str) -> str:
+    return name.casefold().replace("_", "-").replace(".", "-")

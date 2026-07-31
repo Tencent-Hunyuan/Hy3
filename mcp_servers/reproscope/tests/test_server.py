@@ -113,6 +113,7 @@ async def test_mcp_exposes_read_only_metadata_registry_and_run_resources(tmp_pat
     assert metadata_payload["artifact_writes"] is True
     assert metadata_payload["code_execution"] is False
     assert metadata_payload["execution_policy"] == "local_artifact_writes_and_read_only_repository_audit"
+    assert metadata_payload["third_party_execution"] == "default_deny_preflight_only"
     registry_payload = json.loads(registry.contents[0].text)
     assert registry_payload["collection_counts"]["metrics"] == 24
     summary_payload = json.loads(summary.contents[0].text)

@@ -457,12 +457,12 @@ Python 会重建维度和权重，并按有分数维度的覆盖权重归一化�
 | 验证 | 结果 | 性质 |
 | --- | --- | --- |
 | `pip install -e ".[dev]"` | 通过 | 本地开发安装 |
-| `ruff check .` | 通过 | 静态检查 |
-| `ruff format --check .` | 通过 | 格式检查 |
-| `pytest -q` | 195 项通过 | 单元、两条 Tool 工作流、仓库审计、ISAC、逐组统计、Claim 判定覆盖、分层图覆盖、双离线评测与 MCP 回归 |
+| `ruff check src tests scripts` | 通过 | 静态检查 |
+| `ruff format --check src tests scripts` | 69 个 Python 文件已格式化 | 格式检查 |
+| `pytest -q` | 209 项通过 | 单元、两条 Tool 工作流、仓库审计、ISAC、逐组统计、Claim 判定覆盖、分层图覆盖、双离线评测与 MCP 回归 |
 | `python scripts/run_offline_eval.py` | 2/2 cases、49/49 checks、CAR=1.0 | 无 Key 的五工具验收基线 |
 | `python scripts/run_transfer_offline_eval.py` | 2/2 cases、67/67 checks、CAR=1.0 | 无 Key 的四工具迁移基线 |
-| `python -m build --no-isolation` | 0.15.0 wheel/sdist 全新构建通过；最终 wheel SHA-256 `B97948E8A0E81985BC35A2F17708721A75EA480FB57E0C0E7153498DFC19473E`，最终 sdist SHA-256 `BF81F826C98622951DA572B1921070F3E3C378F3FCF3D447313522A6EB6EF246` | `scripts/check_distribution.py` 在构建后输出两份归档哈希；本文件随 sdist 分发，因此不嵌入 sdist 自身哈希以避免自引用；普通隔离构建仍受本机临时环境安装网络/编码错误影响 |
+| `python -m build --no-isolation` | 当前代码侧 0.15.0 wheel/sdist 全新构建通过；wheel SHA-256 `0FB32C2EFEC02D9C583713409B96B37DC7934BC59FC4096ADE7E5C5A4F823627` | `scripts/check_distribution.py` 在构建后输出 wheel 和 sdist 哈希；当前候选尚未重新在线 Hy3/GUI 验证；本文件随 sdist 分发，不嵌入 sdist 自身哈希以避免自引用 |
 | 隔离 `.verify-venv` 安装当前 wheel | 通过；运行时 0.15.0、Schema 1.21、Profile package data 及 24/28/12 注册表集合均已核对 | 当前构建产物安装验证 |
 | wheel 环境 `pip check` | 通过，无损坏依赖 | 依赖一致性 |
 | wheel 环境 Tool discovery | 10 个 Tool；`domain_profile`、`group_by/group_filters`、仓库审计与可选仓库工件参数均已核对 | 从构建产物验证 MCP Schema |
@@ -509,13 +509,13 @@ Python 会重建维度和权重，并按有分数维度的覆盖权重归一化�
 | T-005 | Claim ID 跨 extract/compare 关联 | 可选 claims artifact、来源校验和本地 ID 清理已完成 | Closed |
 | T-006 | artifact 自身哈希和父 run lineage 不完整 | 已加入 payload 完整性校验和精确父 artifact 引用 | Closed |
 | T-007 | EvidenceKind 未贯穿全部字段 | 证据语义不完整 | P2 |
-| T-008 | YAML/日志仅按文本读取 | README 已明确层级边界；复杂嵌套仍需结构化解析 | P1 文档 |
-| T-009 | Prompt Injection 只有缓解措施 | 不应使用绝对安全表述 | P1 文档 |
+| T-008 | YAML/日志仅按文本读取 | 已增加 PyYAML 安全解析、拒绝 alias/custom tag、嵌套 scalar flatten 和有界 key-value 日志摘要；任意 YAML 语义仍需人工复核 | P1 Partial |
+| T-009 | Prompt Injection 只有缓解措施 | 已增加 best-effort 信号、quoted-data 边界和冲突降级；空信号不是 clearance，不能承诺绝对防护 | P1 Boundary |
 | T-010 | 部分 error 和 RunManifest 未使用 | RunManifest 已接入十个 Tool；少数预留 error 仍未使用 | Closed |
 | T-011 | 报告不列全部 artifact 路径与哈希 | 已加入报告审计索引和独立 manifest | Closed |
 | T-012 | CI workflow 尚无远端运行证据 | 不能声称 CI 已通过 | PR 前验证 |
 | T-013 | 确定性设置注册表覆盖有限 | 自定义配置键和复杂自然语言仍依赖 Hy3 或人工复核 | P1 Partial |
-| T-014 | 仓库审计不执行安装或运行验证 | 即使有 lockfile，审计仍只证明声明条件与静态信号，不能证明命令可运行 | P2 Boundary |
+| T-014 | 仓库审计不执行安装或运行验证 | 即使有 lockfile，审计仍只证明声明条件与静态信号，execution preflight 也只拒绝并记录摘要，不能证明命令可运行 | P2 Boundary |
 
 ## 23. P0-P3 路线图
 
@@ -535,7 +535,7 @@ Python 会重建维度和权重，并按有分数维度的覆盖权重归一化�
 | P2 | 完整报告来源索引 | 增强人工审计 | renderer、models | manifest 完整性和结构断言 | 低 | 已完成 |
 | P1 | 实验性 ISAC PHY Profile | 领域差异化 | profiles/evals/tools/renderer/graph | 合成激活、降级、注册表与报告案例；真实 Hy3 激活已验证一次 | 中 | 专家校准与客户端调用证据待补 |
 | P1 | 通用 Transfer 工作流 | 可迁移性分析 | transfer models/rubric/tools/report | 合成 E2E 与后续校准 | 中 | 基础实现已完成 |
-| P3 | 受控代码执行 | 真正 Level 2 | sandbox/runtime | 安全评测 | 极高 | 不适合当前 PR |
+| P3 | 受控代码执行 | 当前只提供 default-deny preflight；真正 Level 2 仍需独立 sandbox/runtime | execution.py、security boundary | 安全评测 | 极高 | 不适合当前 PR |
 
 当前本地功能范围已经冻结，0.15.0 的全量测试、双离线评测、`build --no-isolation`、当前 wheel 安装、包内容检查和
 双入口十工具 Schema 验证已经完成；普通隔离构建仍需在网络/编码环境正常的机器或 CI 中复核。Ready PR 前剩余两个外部交付门禁：

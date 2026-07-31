@@ -206,11 +206,20 @@ domain_profile 设置为 "auto"。列出 Profile 激活原因、证据等级、�
 | --- | --- |
 | PDF、Markdown、TXT | 论文、附录和实验说明 |
 | CSV、JSON、JSONL | 结构化实验结果 |
-| YAML、YML、LOG | 配置和训练日志 |
+| YAML、YML、LOG | 配置和训练日志；有界嵌套 YAML 与 key/value 日志摘要 |
 
 `reproscope_audit_repository` 使用独立的受限扫描器，额外支持仓库根目录的 `pyproject.toml`、`setup.cfg`、
 requirements 文件、Conda 环境文件、常见锁文件、README shell 代码块和有限数量的 `.py` 文件。它使用
 `tomllib`、`configparser` 和 `ast` 静态解析，不会把发现的命令、入口或 Python 文件作为代码执行。
+
+审计结果会记录 `execution_policy=static_read_only`，并提供默认拒绝的第三方执行预检。传入
+`execution_command` 只会记录命令 SHA-256 并返回 `status=denied`、`executed=false`；服务不会启动命令、联网或安装依赖。
+依赖下载哈希覆盖率通过 `download_hash_count`、`download_hash_coverage` 和 `download_hashes_complete` 暴露；当前
+lockfile 尚未提供完整 `--require-hashes` 集合时会报告 `DOWNLOAD_HASHES_NOT_LOCKED`。
+
+YAML 使用安全、拒绝 alias 和自定义 Python tag 的解析器，并限制嵌套深度和节点数；LOG 保留原文行定位，同时只生成
+有界的 key/value 结构摘要。输入文本始终是不可信证据；可通过 `REPROSCOPE_PROMPT_INJECTION_POLICY=reject`
+在疑似指令内容处 fail-closed，但检测器是 best-effort，空信号不代表绝对安全。
 
 ### 实验分组
 
@@ -299,7 +308,11 @@ ISAC Profile 是 `reproscope_extract_claims` 的可选层，不是独立 Server�
 Profile 区分纯理论、仿真、硬件在环、SDR、空口和真实数据集证据，但分类仍由模型辅助并需要人工复核。所有领域发现
 均设置 `affects_score=false`；它不会预测目标性能、证明部署就绪，也不声称已经完成 held-out 领域校准。
 
-仓库还提供基于显式 Evidence Card 标注的离线校准脚本 `scripts/run_isac_calibration.py`，仅输出激活/风险规则的描述性指标和多次运行稳定性。当前 fixture 完全由合成材料组成，不宣称专家标注或 held-out ISAC benchmark。
+仓库还提供基于显式 Evidence Card 标注的离线校准脚本 `scripts/run_isac_calibration.py`，输出激活与逐风险规则指标、
+引用 exact-set accuracy、UAR/CAR、阈值选择和多次运行稳定性。阈值只从 calibration split 选择，再冻结应用到 held-out；
+分组键和内容哈希用于阻止 split 泄漏。当前 fixture 完全由合成材料组成，不宣称专家标注或 held-out ISAC benchmark。
+真实标签必须通过 `load_expert_calibration_cases` 导入；严格 CLI 门禁要求至少两名独立标注者、仲裁完成、split 冻结、
+脱敏材料策略和每个案例的内容哈希。`evals/isac_expert_annotation_template.json` 是空模板，不是真实数据集。
 
 ## 可靠性量表
 

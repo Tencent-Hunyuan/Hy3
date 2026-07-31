@@ -6,6 +6,7 @@ import pytest
 
 from hy3_reproscope_mcp.config import Settings
 from hy3_reproscope_mcp.errors import PathPolicyError
+from hy3_reproscope_mcp.execution import preflight_third_party_execution
 from hy3_reproscope_mcp.repository_scanner import audit_repository as scan_repository
 from hy3_reproscope_mcp.server import AppContext
 from hy3_reproscope_mcp.tools import audit_repository
@@ -83,6 +84,9 @@ if __name__ == "__main__":
     result = audit_repository(app, repository_path=str(repository), max_python_files=50)
 
     assert result.executed_repository_code is False
+    assert result.execution_policy == "static_read_only"
+    assert result.execution_preflight.status == "not_requested"
+    assert result.execution_preflight.executed is False
     assert result.repository_root == "sample-repository"
     assert result.package_managers == ["pip", "uv"]
     assert result.python_requirement == ">=3.11"
@@ -174,6 +178,82 @@ def test_requirements_lock_is_parsed_as_exact_pip_lockfile(tmp_path) -> None:
         ("pywin32", '==312; sys_platform == "win32"', True),
     ]
     assert not any(gap.code in {"LOCKFILE_NOT_FOUND", "DEPENDENCIES_NOT_FULLY_PINNED"} for gap in result.gaps)
+    assert any(gap.code == "DOWNLOAD_HASHES_NOT_LOCKED" for gap in result.gaps)
+
+
+def test_requirements_lock_records_download_hash_presence(tmp_path) -> None:
+    repository = tmp_path / "hashed"
+    repository.mkdir()
+    (repository / "pyproject.toml").write_text(
+        '[project]\nname = "hashed"\nrequires-python = ">=3.11"\ndependencies = ["pydantic==2.13.4"]\n',
+        encoding="utf-8",
+    )
+    (repository / "requirements.lock").write_text(
+        "pydantic==2.13.4 \\\n  --hash=sha256:" + "a" * 64 + "\n",
+        encoding="utf-8",
+    )
+
+    result = scan_repository(
+        run_id="repository_hashed_lock",
+        repository_path=str(repository),
+        settings=_settings(tmp_path),
+    )
+
+    assert result.metrics.has_download_hashes is True
+    assert result.metrics.download_hash_count == 1
+    assert result.metrics.download_hash_coverage == 1
+    assert result.metrics.download_hashes_complete is True
+    assert not any(gap.code == "DOWNLOAD_HASHES_NOT_LOCKED" for gap in result.gaps)
+
+
+def test_pyproject_url_fragment_download_hash_is_detected(tmp_path) -> None:
+    repository = tmp_path / "fragment-hashed"
+    repository.mkdir()
+    digest = "b" * 64
+    (repository / "pyproject.toml").write_text(
+        "[project]\n"
+        'name = "fragment-hashed"\n'
+        'requires-python = ">=3.11"\n'
+        f'dependencies = ["demo @ https://example.invalid/demo.whl#sha256={digest}"]\n',
+        encoding="utf-8",
+    )
+    (repository / "requirements.lock").write_text("demo==1.0.0\n", encoding="utf-8")
+
+    result = scan_repository(
+        run_id="repository_fragment_hash",
+        repository_path=str(repository),
+        settings=_settings(tmp_path),
+    )
+
+    assert result.metrics.has_download_hashes is True
+    assert result.metrics.download_hashes_complete is True
+    assert not any(gap.code == "DOWNLOAD_HASHES_NOT_LOCKED" for gap in result.gaps)
+
+
+def test_partial_download_hash_coverage_remains_a_lock_gap(tmp_path) -> None:
+    repository = tmp_path / "partially-hashed"
+    repository.mkdir()
+    (repository / "pyproject.toml").write_text(
+        '[project]\nname = "partially-hashed"\nrequires-python = ">=3.11"\n'
+        'dependencies = ["pydantic==2.13.4", "numpy==2.0.0"]\n',
+        encoding="utf-8",
+    )
+    (repository / "requirements.lock").write_text(
+        "pydantic==2.13.4 \\\n  --hash=sha256:" + "a" * 64 + "\nnumpy==2.0.0\n",
+        encoding="utf-8",
+    )
+
+    result = scan_repository(
+        run_id="repository_partial_hash",
+        repository_path=str(repository),
+        settings=_settings(tmp_path),
+    )
+
+    assert result.metrics.has_download_hashes is True
+    assert result.metrics.download_hash_count == 1
+    assert result.metrics.download_hash_coverage == 0.5
+    assert result.metrics.download_hashes_complete is False
+    assert any(gap.code == "DOWNLOAD_HASHES_NOT_LOCKED" for gap in result.gaps)
 
 
 def test_repository_with_only_readme_does_not_count_as_project_metadata(tmp_path) -> None:
@@ -207,3 +287,36 @@ def test_repository_audit_rejects_directory_outside_allowed_roots(tmp_path) -> N
             repository_path=str(outside),
             settings=settings,
         )
+
+
+def test_third_party_execution_preflight_is_default_deny_and_non_executing() -> None:
+    preflight = preflight_third_party_execution("python train.py --epochs 2", allowed_root="repo")
+
+    assert preflight.status == "denied"
+    assert preflight.requested is True
+    assert preflight.command_hash is not None
+    assert preflight.allowed_root == "repo"
+    assert preflight.sandbox_required is True
+    assert preflight.network_access == "disabled"
+    assert preflight.credentials_available is False
+    assert preflight.executed is False
+
+
+def test_repository_tool_records_requested_execution_without_running_it(tmp_path) -> None:
+    repository = tmp_path / "execution-request"
+    repository.mkdir()
+    (repository / "pyproject.toml").write_text(
+        '[project]\nname = "execution-request"\nrequires-python = ">=3.11"\n',
+        encoding="utf-8",
+    )
+
+    result = audit_repository(
+        AppContext(settings=_settings(tmp_path)),
+        repository_path=str(repository),
+        execution_command="python train.py --epochs 2",
+    )
+
+    assert result.execution_preflight.status == "denied"
+    assert result.execution_preflight.requested is True
+    assert result.execution_preflight.executed is False
+    assert result.execution_preflight.allowed_root == "execution-request"

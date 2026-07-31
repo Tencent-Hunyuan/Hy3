@@ -259,4 +259,7 @@ class RenderTransferReportResult(ToolResultBase):
     manifest_path: str = Field(min_length=1)
     source_run_ids: list[str] = Field(min_length=2, max_length=2)
     transfer_graph_run_id: str | None = None
+    # Keep the graph validation marker on the report response as well as on the
+    # transfer_graph.json artifact so clients do not need to open a second file.
+    graph_validated: bool | None = None
     artifact_inventory: list[ArtifactAuditEntry] = Field(min_length=2, max_length=3)

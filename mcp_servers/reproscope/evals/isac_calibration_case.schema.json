@@ -30,6 +30,19 @@
       "properties": {
         "case_id": {"minLength": 1, "title": "Case Id", "type": "string"},
         "split": {"$ref": "#/$defs/ISACCaseSplit"},
+        "group_id": {
+          "anyOf": [{"minLength": 1, "type": "string"}, {"type": "null"}],
+          "default": null,
+          "title": "Group Id"
+        },
+        "content_hash": {
+          "anyOf": [
+            {"maxLength": 64, "minLength": 64, "pattern": "^[0-9a-f]{64}$", "type": "string"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "title": "Content Hash"
+        },
         "expected_isac": {"title": "Expected Isac", "type": "boolean"},
         "expected_risk_rule_ids": {"items": {"type": "string"}, "title": "Expected Risk Rule Ids", "type": "array"},
         "expected_citations": {"items": {"$ref": "#/$defs/ISACCitation"}, "title": "Expected Citations", "type": "array"},
@@ -61,6 +74,11 @@
       "properties": {
         "case_id": {"minLength": 1, "title": "Case Id", "type": "string"},
         "detected": {"title": "Detected", "type": "boolean"},
+        "confidence": {
+          "anyOf": [{"maximum": 1, "minimum": 0, "type": "number"}, {"type": "null"}],
+          "default": null,
+          "title": "Confidence"
+        },
         "risk_rule_ids": {"items": {"type": "string"}, "title": "Risk Rule Ids", "type": "array"},
         "citations": {"items": {"$ref": "#/$defs/ISACCitation"}, "title": "Citations", "type": "array"},
         "assertion_ids": {"items": {"type": "string"}, "title": "Assertion Ids", "type": "array"},

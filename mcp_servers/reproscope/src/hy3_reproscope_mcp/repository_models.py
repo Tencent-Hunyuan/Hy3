@@ -63,12 +63,33 @@ class RepositoryAuditGap(StrictModel):
     remediation: str = Field(min_length=1)
 
 
+class ThirdPartyExecutionPreflight(StrictModel):
+    """A non-executing record for a future third-party execution request."""
+
+    status: Literal["not_requested", "denied"] = "not_requested"
+    requested: bool = False
+    command_hash: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    allowed_root: str | None = None
+    sandbox_required: bool = True
+    network_access: Literal["disabled"] = "disabled"
+    credentials_available: Literal[False] = False
+    executed: Literal[False] = False
+    reason: str = (
+        "Third-party code execution is disabled in ReproScope 0.15.0; use an independently reviewed external "
+        "sandbox adapter before requesting execution."
+    )
+
+
 class RepositoryReadinessMetrics(StrictModel):
     metadata_file_count: int = Field(ge=0)
     python_file_count: int = Field(ge=0)
     dependency_count: int = Field(ge=0)
     pinned_dependency_ratio: float = Field(ge=0, le=1)
     has_lockfile: bool
+    has_download_hashes: bool = False
+    download_hash_count: int = Field(default=0, ge=0)
+    download_hash_coverage: float | None = Field(default=None, ge=0, le=1)
+    download_hashes_complete: bool = False
     has_python_requirement: bool
     has_install_instructions: bool
     has_test_configuration: bool
@@ -91,4 +112,6 @@ class RepositoryAuditResult(ToolResultBase):
     inspected_files: list[RepositoryInspectedFile] = Field(default_factory=list)
     gaps: list[RepositoryAuditGap] = Field(default_factory=list)
     metrics: RepositoryReadinessMetrics
+    execution_policy: Literal["static_read_only"] = "static_read_only"
+    execution_preflight: ThirdPartyExecutionPreflight = Field(default_factory=ThirdPartyExecutionPreflight)
     executed_repository_code: Literal[False] = False

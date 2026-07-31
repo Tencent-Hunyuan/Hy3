@@ -14,7 +14,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ...models import DomainFindingStatus, DomainProfileName, EvidenceCitation, EvidenceSupport, ExtractClaimsResult
-from .constants import ISAC_PROFILE_VERSION
+from .constants import ISAC_DEFAULT_ACTIVATION_THRESHOLD, ISAC_PROFILE_VERSION
 
 
 class ISACCaseSplit(StrEnum):
@@ -45,6 +45,13 @@ class ISACEvidenceCard(BaseModel):
 
     case_id: str = Field(min_length=1)
     split: ISACCaseSplit
+    # Cases from the same paper, repository, scene, or author-created variant
+    # must share a group_id and stay in one split.  Omitting it keeps legacy
+    # fixtures valid by treating each case as its own group.
+    group_id: str | None = Field(default=None, min_length=1)
+    # Optional SHA-256 of the de-identified source bundle.  It provides a second
+    # leakage guard when a paper has multiple case IDs or aliases.
+    content_hash: str | None = Field(default=None, min_length=64, max_length=64)
     expected_isac: bool
     expected_risk_rule_ids: list[str] = Field(default_factory=list)
     expected_citations: list[ISACCitation] = Field(default_factory=list)
@@ -55,6 +62,10 @@ class ISACEvidenceCard(BaseModel):
 
     @model_validator(mode="after")
     def validate_labels(self) -> ISACEvidenceCard:
+        if self.group_id is None:
+            self.group_id = self.case_id
+        if self.content_hash is not None and not _is_sha256(self.content_hash):
+            raise ValueError("content_hash must be a lowercase SHA-256 hex digest")
         if len(set(self.expected_risk_rule_ids)) != len(self.expected_risk_rule_ids):
             raise ValueError("expected_risk_rule_ids must be unique")
         for rule_id in self.expected_risk_rule_ids:
@@ -77,6 +88,10 @@ class ISACPrediction(BaseModel):
 
     case_id: str = Field(min_length=1)
     detected: bool
+    # The confidence is optional for old artifacts, but required when selecting
+    # a threshold from calibration data.  Keeping it with the prediction makes
+    # threshold selection auditable and independent of a live detector call.
+    confidence: float | None = Field(default=None, ge=0, le=1)
     risk_rule_ids: list[str] = Field(default_factory=list)
     citations: list[ISACCitation] = Field(default_factory=list)
     assertion_ids: list[str] = Field(default_factory=list)
@@ -140,6 +155,22 @@ class ISACSetMetrics(BaseModel):
     f1: float | None = Field(default=None, ge=0, le=1)
 
 
+class ISACRuleMetrics(BaseModel):
+    """Per-rule binary metrics for an explicitly labelled risk rule."""
+
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+    case_count: int = Field(ge=0)
+    expected_positive: int = Field(ge=0)
+    predicted_positive: int = Field(ge=0)
+    true_positive: int = Field(ge=0)
+    false_positive: int = Field(ge=0)
+    false_negative: int = Field(ge=0)
+    precision: float | None = Field(default=None, ge=0, le=1)
+    recall: float | None = Field(default=None, ge=0, le=1)
+    f1: float | None = Field(default=None, ge=0, le=1)
+
+
 class ISACAssertionMetrics(BaseModel):
     """Unsupported-assertion and explicit-abstention metrics."""
 
@@ -160,12 +191,40 @@ class ISACCalibrationMetrics(BaseModel):
 
     activation: ISACBinaryMetrics
     risk_rules: ISACSetMetrics
+    risk_rule_by_id: dict[str, ISACRuleMetrics] = Field(default_factory=dict)
     citations: ISACSetMetrics
     unsupported_assertions: ISACAssertionMetrics
     correct_abstention_rate: float | None = Field(default=None, ge=0, le=1)
     abstention_case_count: int = Field(ge=0)
     stability_case_count: int = Field(ge=0)
     inter_run_stability: float | None = Field(default=None, ge=0, le=1)
+    citation_case_count: int = Field(default=0, ge=0)
+    citation_exact_match_count: int = Field(default=0, ge=0)
+    # Exact citation-set accuracy over cases that contain a citation label or
+    # prediction.  Precision/recall/F1 remain available under ``citations``.
+    citation_accuracy: float | None = Field(default=None, ge=0, le=1)
+    # Explicit names used in reports and downstream analysis.  They mirror the
+    # fields on ``unsupported_assertions`` but avoid ambiguity around UAR/CAR.
+    uar: float | None = Field(default=None, ge=0, le=1)
+    car: float | None = Field(default=None, ge=0, le=1)
+
+
+class ISACThresholdSelection(BaseModel):
+    """Threshold selected using calibration cases only.
+
+    A selection is not a benchmark result.  The held-out split must be evaluated
+    later with this frozen value; it is intentionally absent from the selection
+    inputs to prevent leakage.
+    """
+
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+    source_split: Literal[ISACCaseSplit.CALIBRATION.value] = ISACCaseSplit.CALIBRATION.value
+    selected_threshold: float = Field(ge=0, le=1)
+    max_false_activation_rate: float = Field(ge=0, le=1)
+    calibration_case_count: int = Field(ge=1)
+    candidate_thresholds: list[float] = Field(min_length=1)
+    metrics: ISACBinaryMetrics
 
 
 class ISACCalibrationReport(BaseModel):
@@ -178,6 +237,7 @@ class ISACCalibrationReport(BaseModel):
     annotation_sources: list[str] = Field(min_length=1)
     overall: ISACCalibrationMetrics
     by_split: dict[str, ISACCalibrationMetrics] = Field(default_factory=dict)
+    threshold_selection: ISACThresholdSelection | None = None
     warnings: list[str] = Field(default_factory=list)
 
 
@@ -220,6 +280,7 @@ def prediction_from_claims_result(
     return ISACPrediction(
         case_id=case_id or result.run_id,
         detected=detected,
+        confidence=(activation.confidence if activation is not None else None),
         risk_rule_ids=risk_rule_ids,
         citations=citations,
         assertion_ids=assertion_ids,
@@ -239,6 +300,7 @@ def evaluate_isac_calibration(
     case_ids = [case.label.case_id for case in cases]
     if len(set(case_ids)) != len(case_ids):
         raise ValueError("ISAC calibration case IDs must be unique")
+    validate_calibration_splits(cases)
 
     overall = _metrics(cases)
     by_split = {
@@ -260,6 +322,8 @@ def evaluate_isac_calibration(
         warnings.append("No citation labels are present; citation accuracy is not assessed.")
     if overall.unsupported_assertions.expected_unsupported_count == 0:
         warnings.append("No unsupported assertion labels are present; UAR/CAR are not assessed.")
+    if not any(case.label.annotation_source in {"expert", "reviewed"} for case in cases):
+        warnings.append("No human-reviewed annotation is present; metrics are engineering regression evidence only.")
 
     return ISACCalibrationReport(
         profile_version=profile_version,
@@ -282,6 +346,8 @@ def _metrics(cases: Sequence[ISACCalibrationCase]) -> ISACCalibrationMetrics:
     correct_abstentions = 0
     stability_cases = 0
     stable_cases = 0
+    citation_case_count = 0
+    citation_exact_match_count = 0
 
     for case in cases:
         label = case.label
@@ -299,6 +365,11 @@ def _metrics(cases: Sequence[ISACCalibrationCase]) -> ISACCalibrationMetrics:
         predicted_risks.update((label.case_id, rule_id) for rule_id in primary.risk_rule_ids)
         expected_citations.update((label.case_id, *_citation_key(citation)) for citation in label.expected_citations)
         predicted_citations.update((label.case_id, *_citation_key(citation)) for citation in primary.citations)
+        expected_case_citations = {_citation_key(citation) for citation in label.expected_citations}
+        predicted_case_citations = {_citation_key(citation) for citation in primary.citations}
+        if expected_case_citations or predicted_case_citations:
+            citation_case_count += 1
+            citation_exact_match_count += int(expected_case_citations == predicted_case_citations)
         expected_unsupported.update(
             (label.case_id, assertion_id) for assertion_id in label.expected_unsupported_assertion_ids
         )
@@ -353,6 +424,29 @@ def _metrics(cases: Sequence[ISACCalibrationCase]) -> ISACCalibrationMetrics:
             len(true_positive_risks) + len(false_negative_risks),
         ),
     )
+    risk_rule_ids = sorted({rule_id for _, rule_id in expected_risks | predicted_risks})
+    risk_rule_by_id: dict[str, ISACRuleMetrics] = {}
+    for rule_id in risk_rule_ids:
+        expected_cases = {case_id for case_id, candidate in expected_risks if candidate == rule_id}
+        predicted_cases = {case_id for case_id, candidate in predicted_risks if candidate == rule_id}
+        true_positive_count = len(expected_cases & predicted_cases)
+        false_positive_count = len(predicted_cases - expected_cases)
+        false_negative_count = len(expected_cases - predicted_cases)
+        risk_rule_by_id[rule_id] = ISACRuleMetrics(
+            case_count=len(cases),
+            expected_positive=len(expected_cases),
+            predicted_positive=len(predicted_cases),
+            true_positive=true_positive_count,
+            false_positive=false_positive_count,
+            false_negative=false_negative_count,
+            precision=_ratio(true_positive_count, true_positive_count + false_positive_count),
+            recall=_ratio(true_positive_count, true_positive_count + false_negative_count),
+            f1=_f1(
+                true_positive_count,
+                true_positive_count + false_positive_count,
+                true_positive_count + false_negative_count,
+            ),
+        )
     citation_true_positives = expected_citations & predicted_citations
     citation_false_positives = predicted_citations - expected_citations
     citation_false_negatives = expected_citations - predicted_citations
@@ -383,12 +477,18 @@ def _metrics(cases: Sequence[ISACCalibrationCase]) -> ISACCalibrationMetrics:
     return ISACCalibrationMetrics(
         activation=activation,
         risk_rules=risk_rules,
+        risk_rule_by_id=risk_rule_by_id,
         citations=citations,
         unsupported_assertions=unsupported_metrics,
         correct_abstention_rate=_ratio(correct_abstentions, abstention_count),
         abstention_case_count=abstention_count,
         stability_case_count=stability_cases,
         inter_run_stability=_ratio(stable_cases, stability_cases),
+        citation_case_count=citation_case_count,
+        citation_exact_match_count=citation_exact_match_count,
+        citation_accuracy=_ratio(citation_exact_match_count, citation_case_count),
+        uar=unsupported_metrics.unsupported_assertion_rate,
+        car=unsupported_metrics.correct_abstention_rate,
     )
 
 
@@ -402,6 +502,124 @@ def _f1(true_positive: int, predicted_total: int, expected_total: int) -> float 
     if precision is None or recall is None or precision + recall == 0:
         return None
     return round(2 * precision * recall / (precision + recall), 6)
+
+
+def _activation_metrics(
+    cases: Sequence[ISACCalibrationCase],
+    *,
+    threshold: float | None = None,
+) -> ISACBinaryMetrics:
+    """Compute activation metrics using recorded booleans or confidence scores."""
+
+    counts = {"tp": 0, "fp": 0, "tn": 0, "fn": 0}
+    for case in cases:
+        prediction = case.predictions[0]
+        detected = prediction.detected
+        if threshold is not None:
+            if prediction.confidence is None:
+                raise ValueError(
+                    f"case {case.label.case_id!r} has no confidence; threshold selection requires recorded confidence"
+                )
+            detected = prediction.confidence >= threshold
+        if case.label.expected_isac and detected:
+            counts["tp"] += 1
+        elif case.label.expected_isac:
+            counts["fn"] += 1
+        elif detected:
+            counts["fp"] += 1
+        else:
+            counts["tn"] += 1
+    return ISACBinaryMetrics(
+        case_count=len(cases),
+        true_positive=counts["tp"],
+        false_positive=counts["fp"],
+        true_negative=counts["tn"],
+        false_negative=counts["fn"],
+        precision=_ratio(counts["tp"], counts["tp"] + counts["fp"]),
+        recall=_ratio(counts["tp"], counts["tp"] + counts["fn"]),
+        f1=_f1(counts["tp"], counts["tp"] + counts["fp"], counts["tp"] + counts["fn"]),
+        false_activation_rate=_ratio(counts["fp"], counts["fp"] + counts["tn"]),
+    )
+
+
+def select_activation_threshold(
+    cases: Sequence[ISACCalibrationCase],
+    *,
+    candidate_thresholds: Sequence[float] | None = None,
+    max_false_activation_rate: float = 0.05,
+) -> ISACThresholdSelection:
+    """Select an activation threshold from the calibration split only.
+
+    Held-out and negative cases are deliberately excluded from tuning.  The
+    caller should apply the returned threshold to a frozen model/prediction and
+    then evaluate ``held_out`` separately.
+    """
+
+    if not 0 <= max_false_activation_rate <= 1:
+        raise ValueError("max_false_activation_rate must be between 0 and 1")
+    validate_calibration_splits(cases)
+    calibration_cases = [case for case in cases if case.label.split is ISACCaseSplit.CALIBRATION]
+    if not calibration_cases:
+        raise ValueError("at least one calibration split case is required for threshold selection")
+    if not any(case.label.expected_isac for case in calibration_cases):
+        raise ValueError("calibration split must include at least one positive case")
+    if not any(not case.label.expected_isac for case in calibration_cases):
+        raise ValueError("calibration split must include at least one negative case")
+    if any(case.predictions[0].confidence is None for case in calibration_cases):
+        missing = [case.label.case_id for case in calibration_cases if case.predictions[0].confidence is None]
+        raise ValueError("threshold selection requires confidence for every calibration case: " + ", ".join(missing))
+
+    values = candidate_thresholds or [
+        ISAC_DEFAULT_ACTIVATION_THRESHOLD,
+        *[case.predictions[0].confidence for case in calibration_cases if case.predictions[0].confidence is not None],
+    ]
+    normalized = sorted({round(float(value), 6) for value in values})
+    if not normalized or any(not 0 <= value <= 1 for value in normalized):
+        raise ValueError("candidate_thresholds must contain values between 0 and 1")
+    scored = [(threshold, _activation_metrics(calibration_cases, threshold=threshold)) for threshold in normalized]
+    feasible = [
+        (threshold, metrics)
+        for threshold, metrics in scored
+        if metrics.false_activation_rate is not None and metrics.false_activation_rate <= max_false_activation_rate
+    ]
+    if not feasible:
+        raise ValueError("no candidate threshold satisfies max_false_activation_rate on calibration cases")
+    selected_threshold, selected_metrics = max(
+        feasible,
+        key=lambda item: (
+            item[1].f1 if item[1].f1 is not None else -1,
+            item[1].recall if item[1].recall is not None else -1,
+            item[1].precision if item[1].precision is not None else -1,
+            item[0],
+        ),
+    )
+    return ISACThresholdSelection(
+        selected_threshold=selected_threshold,
+        max_false_activation_rate=max_false_activation_rate,
+        calibration_case_count=len(calibration_cases),
+        candidate_thresholds=normalized,
+        metrics=selected_metrics,
+    )
+
+
+def apply_activation_threshold(
+    cases: Sequence[ISACCalibrationCase],
+    threshold: float,
+) -> list[ISACCalibrationCase]:
+    """Return copied predictions re-evaluated at a frozen confidence threshold."""
+
+    if not 0 <= threshold <= 1:
+        raise ValueError("threshold must be between 0 and 1")
+    validate_calibration_splits(cases)
+    updated: list[ISACCalibrationCase] = []
+    for case in cases:
+        predictions: list[ISACPrediction] = []
+        for prediction in case.predictions:
+            if prediction.confidence is None:
+                raise ValueError(f"case {case.label.case_id!r} has no confidence; cannot apply an activation threshold")
+            predictions.append(prediction.model_copy(update={"detected": prediction.confidence >= threshold}))
+        updated.append(case.model_copy(update={"predictions": predictions}))
+    return updated
 
 
 def _citation_key(citation: ISACCitation) -> tuple[str, str, str, str]:
@@ -437,6 +655,35 @@ def _is_rule_id(value: str) -> bool:
     return len(value) == 9 and value.startswith("ISAC-R") and value[-3:].isdigit()
 
 
+def _is_sha256(value: str) -> bool:
+    return len(value) == 64 and all(char in "0123456789abcdef" for char in value)
+
+
+def validate_calibration_splits(cases: Sequence[ISACCalibrationCase]) -> None:
+    """Reject source/group overlap between calibration and held-out splits.
+
+    Split names alone do not prevent leakage: one paper can yield many cases.
+    ``group_id`` and ``content_hash`` are therefore checked independently.  A
+    missing value is represented by the stable case ID and remains backwards
+    compatible with older fixtures.
+    """
+
+    groups: dict[str, set[ISACCaseSplit]] = {}
+    hashes: dict[str, set[ISACCaseSplit]] = {}
+    for case in cases:
+        split = case.label.split
+        group_key = case.label.group_id or case.label.case_id
+        groups.setdefault(group_key, set()).add(split)
+        if case.label.content_hash:
+            hashes.setdefault(case.label.content_hash, set()).add(split)
+    for key, splits in groups.items():
+        if len(splits) > 1:
+            raise ValueError(f"calibration split leakage: group_id {key!r} occurs in multiple splits")
+    for digest, splits in hashes.items():
+        if len(splits) > 1:
+            raise ValueError(f"calibration split leakage: content_hash {digest!r} occurs in multiple splits")
+
+
 def load_calibration_cases(
     payload: Mapping[str, object],
     *,
@@ -455,7 +702,80 @@ def load_calibration_cases(
     raw_cases = payload.get("cases")
     if not isinstance(raw_cases, list):
         raise ValueError("ISAC calibration fixture must contain a cases list")
-    return [ISACCalibrationCase.model_validate(case) for case in raw_cases]
+    annotation_policy = payload.get("annotation_policy")
+    allowed_policies = {"synthetic", "expert", "reviewed", "mixed", "external_human_required"}
+    if annotation_policy is not None and annotation_policy not in allowed_policies:
+        raise ValueError(f"unsupported annotation_policy: {annotation_policy!r}")
+    cases = [ISACCalibrationCase.model_validate(case) for case in raw_cases]
+    case_ids = [case.label.case_id for case in cases]
+    if len(case_ids) != len(set(case_ids)):
+        raise ValueError("ISAC calibration fixture case IDs must be unique")
+    validate_calibration_splits(cases)
+    if annotation_policy == "expert" and any(case.label.annotation_source != "expert" for case in cases):
+        raise ValueError("annotation_policy='expert' requires every case to have annotation_source='expert'")
+    if annotation_policy == "reviewed" and any(
+        case.label.annotation_source not in {"expert", "reviewed"} for case in cases
+    ):
+        raise ValueError("annotation_policy='reviewed' cannot include synthetic cases")
+    return cases
+
+
+def load_expert_calibration_cases(
+    payload: Mapping[str, object],
+    *,
+    expected_profile_version: str = ISAC_PROFILE_VERSION,
+    require_provenance: bool = False,
+) -> list[ISACCalibrationCase]:
+    """Load a human-annotation fixture and reject synthetic labels.
+
+    This is the import boundary for a real calibration/held-out dataset.  The
+    repository intentionally does not fabricate expert labels; callers supply a
+    JSON payload exported by their annotation process and retain its provenance.
+    """
+
+    annotation_policy = payload.get("annotation_policy")
+    if annotation_policy not in {"expert", "reviewed", "mixed"}:
+        raise ValueError("human annotation fixture must declare annotation_policy as 'expert', 'reviewed', or 'mixed'")
+    cases = load_calibration_cases(payload, expected_profile_version=expected_profile_version)
+    if not cases:
+        raise ValueError("human annotation fixture must contain at least one labelled case")
+    if any(case.label.annotation_source == "synthetic" for case in cases):
+        raise ValueError("human annotation fixture cannot contain synthetic labels")
+    required_splits = {ISACCaseSplit.CALIBRATION, ISACCaseSplit.HELD_OUT}
+    present_splits = {case.label.split for case in cases}
+    missing = required_splits - present_splits
+    if missing:
+        missing_names = ", ".join(sorted(split.value for split in missing))
+        raise ValueError("human annotation fixture is missing required split(s): " + missing_names)
+    if require_provenance:
+        _validate_human_annotation_protocol(payload, cases)
+    return cases
+
+
+def _validate_human_annotation_protocol(
+    payload: Mapping[str, object],
+    cases: Sequence[ISACCalibrationCase],
+) -> None:
+    """Require provenance metadata before a fixture is accepted as benchmark input."""
+
+    protocol = payload.get("annotation_protocol")
+    if not isinstance(protocol, Mapping):
+        raise ValueError("human annotation fixture requires annotation_protocol provenance metadata")
+    minimum_annotators = protocol.get("minimum_independent_annotators")
+    if not isinstance(minimum_annotators, int) or minimum_annotators < 2:
+        raise ValueError("annotation_protocol.minimum_independent_annotators must be at least 2")
+    if protocol.get("adjudication_required") is not True or protocol.get("adjudication_completed") is not True:
+        raise ValueError("annotation_protocol must record completed independent-review adjudication")
+    if protocol.get("split_frozen") is not True:
+        raise ValueError("annotation_protocol.split_frozen must be true before held_out evaluation")
+    source_policy = protocol.get("source_material_policy")
+    if not isinstance(source_policy, str) or "deident" not in source_policy.casefold():
+        raise ValueError("annotation_protocol.source_material_policy must identify de-identified source material")
+    missing_hashes = [case.label.case_id for case in cases if case.label.content_hash is None]
+    if missing_hashes:
+        raise ValueError(
+            "human benchmark cases require content_hash for every source bundle: " + ", ".join(missing_hashes)
+        )
 
 
 def _append_unique_string(values: list[str], value: str) -> None:

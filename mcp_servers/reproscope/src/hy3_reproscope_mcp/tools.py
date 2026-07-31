@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 
 from .errors import GroupFilterError
 from .evidence_graph import build_graph, validate_evidence_graph
+from .execution import preflight_third_party_execution
 from .lineage import (
     merge_sources,
     validate_comparison_context,
@@ -63,7 +64,7 @@ from .repository_models import RepositoryAuditResult
 from .repository_scanner import audit_repository as scan_repository
 from .rubric import normalize_score, rubric_payload
 from .setting_analysis import build_setting_checks, reconcile_setting_differences
-from .transfer_graph import build_transfer_graph, validate_transfer_graph
+from .transfer_graph import build_transfer_graph, require_validated_transfer_graph
 from .transfer_models import (
     BuildTransferGraphResult,
     RenderTransferReportResult,
@@ -484,6 +485,16 @@ def register_tools(server: FastMCP[Any]) -> None:
                 description="Maximum number of Python source files to parse statically; defaults to 200.",
             ),
         ] = 200,
+        execution_command: Annotated[
+            str | None,
+            Field(
+                max_length=4000,
+                description=(
+                    "Optional command to record for a non-executing third-party preflight. The command is hashed "
+                    "and refused; repository code is never started by this tool."
+                ),
+            ),
+        ] = None,
         ctx: Context | None = None,
     ) -> dict[str, Any]:
         """Audit static repository reproducibility conditions without running repository code."""
@@ -493,6 +504,7 @@ def register_tools(server: FastMCP[Any]) -> None:
             app,
             repository_path=repository_path,
             max_python_files=max_python_files,
+            execution_command=execution_command,
         )
         return result.model_dump(mode="json")
 
@@ -793,6 +805,7 @@ def audit_repository(
     *,
     repository_path: str,
     max_python_files: int = 200,
+    execution_command: str | None = None,
 ) -> RepositoryAuditResult:
     return _run_sync_tool(
         app_context,
@@ -803,6 +816,7 @@ def audit_repository(
             run_id=run_id,
             repository_path=repository_path,
             max_python_files=max_python_files,
+            execution_command=execution_command,
         ),
     )
 
@@ -813,12 +827,17 @@ def _audit_repository(
     run_id: str,
     repository_path: str,
     max_python_files: int,
+    execution_command: str | None,
 ) -> RepositoryAuditResult:
     result = scan_repository(
         run_id=run_id,
         repository_path=repository_path,
         settings=app_context.settings,
         max_python_files=max_python_files,
+    )
+    result.execution_preflight = preflight_third_party_execution(
+        execution_command,
+        allowed_root=result.repository_root,
     )
     result.artifacts.append(_write_artifact(app_context, run_id, "repository_audit.json", result))
     return result
@@ -844,6 +863,8 @@ def _repository_audit_prompt_payload(audit: RepositoryAuditResult) -> dict[str, 
         "environment_variable_names": [signal.name for signal in audit.environment_variables[:50]],
         "documented_install_commands": audit.install_commands[:20],
         "documented_test_commands": audit.test_commands[:20],
+        "execution_policy": audit.execution_policy,
+        "execution_preflight": audit.execution_preflight.model_dump(mode="json"),
         "executed_repository_code": audit.executed_repository_code,
     }
 
@@ -1034,7 +1055,7 @@ def _render_transfer_report(
             profile_artifact=profile_parent,
             assessment_artifact=assessment_parent,
         )
-        validate_transfer_graph(graph)
+        require_validated_transfer_graph(graph)
     artifact_inventory = [
         _artifact_audit_entry(profile_parent, profile),
         _artifact_audit_entry(assessment_parent, assessment),
@@ -1063,6 +1084,7 @@ def _render_transfer_report(
         manifest_path=manifest_path,
         source_run_ids=[profile.run_id, assessment.run_id],
         transfer_graph_run_id=graph.run_id if graph else None,
+        graph_validated=graph.graph_validated if graph else None,
         artifact_inventory=artifact_inventory,
         parent_artifacts=[
             profile_parent,

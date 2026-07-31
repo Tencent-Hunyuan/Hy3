@@ -48,6 +48,14 @@ For the ISAC follow-up, call `reproscope_extract_claims` on `examples/sample_isa
 `examples/sample_radar_note.md` as the negative case. Confirm explicit and positive-auto effective profile
 `isac_phy`, negative-auto effective profile `generic`, and `affects_score=false`.
 
+For the transfer graph check, read the JSON object returned by
+`reproscope_build_transfer_graph` (or its `transfer_graph.json` artifact) and verify the **top-level** field
+`graph_validated` is the JSON boolean `true`. Do not infer this from `metrics` or from the artifact path. The
+`reproscope_render_transfer_report` response and its `transfer_report_manifest.json` also expose
+`graph_validated=true` when a validated graph is supplied; the generated Markdown contains the literal marker
+`graph_validated=true` for clients that only render text. A report call with a structurally valid but unmarked
+graph is rejected and must be rerun from `reproscope_build_transfer_graph`.
+
 ## Recording Checklist
 
 - Crop out the API key and unrelated local files.

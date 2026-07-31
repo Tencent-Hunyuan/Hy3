@@ -20,6 +20,16 @@
 - Add an offline, explicitly labelled ISAC calibration helper with split-aware Evidence Cards, descriptive activation
   and risk-rule metrics, correct-abstention reporting, and inter-run stability checks. Synthetic fixtures remain
   regression data only and do not establish an expert or held-out benchmark.
+- Extend ISAC calibration reports with per-rule metrics, exact citation-set accuracy, explicit UAR/CAR fields,
+  calibration-only threshold selection, frozen held-out application, and group/content-hash leakage checks. Add a
+  strict external-human import template that requires provenance before benchmark evaluation.
+- Add bounded alias-free YAML parsing, nested scalar summaries for configuration reconciliation, and bounded key/value
+  summaries for logs while retaining original line-addressable evidence.
+- Add best-effort prompt-injection signals with NFKC/zero-width normalization, quoted-data handling, and an optional
+  fail-closed `REPROSCOPE_PROMPT_INJECTION_POLICY=reject` ingestion boundary. This is not an absolute protection.
+- Add dependency download-hash coverage diagnostics and a default-deny third-party execution preflight that records
+  only a command digest; repository audit remains static read-only and never starts discovered code.
+- Expose `graph_validated=true` consistently on transfer reports, manifests, Markdown, and downstream validation.
 - Add read-only MCP resources for server metadata, ISAC registry summaries, validated run manifests, and recovery
   guidance; resources never resume runs or execute repository code.
 - Add conservative metric-specific conversions for latency, throughput, and spectral-efficiency units, including

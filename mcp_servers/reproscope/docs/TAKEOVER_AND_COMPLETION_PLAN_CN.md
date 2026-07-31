@@ -361,3 +361,17 @@ console stdio 各发现 10 个 Tool、`pip check`、`build --no-isolation` 以�
 
 本轮已分批创建本地提交：`620387d`（live validators）、`1aef518`（实时证据与文档）、`332ab86`（lockfile/CI 门禁）、
 `c410ea0`（客户端验收提示）。当前分支相对 `origin/feat/hy3-reproscope-mcp` ahead 4；在 PR 正文可同步且凭据可用前保持未 push。
+
+### 2026-08-01 - P2/P3 代码侧增强复核与当前候选重建
+
+本轮接管后继续处理本地可安全落地的部分，保持未 commit、未 push：
+
+- ISAC 校准接口增加逐风险规则指标、引用 exact-set accuracy、显式 UAR/CAR、calibration-only 阈值选择、held-out 冻结应用、分组/content hash 防泄漏，以及严格的双标注者/仲裁/脱敏/冻结 split 导入门禁；空模板仍明确不是专家真值。
+- YAML 使用 alias-free safe loader，并限制嵌套深度、节点数和多文档摘要；LOG 保留原文行定位并产生有界 key/value 结构摘要；嵌套配置可进入确定性设置核对。
+- Prompt injection 增加 NFKC/零宽字符归一化、warning/quoted-data 边界和 `REPROSCOPE_PROMPT_INJECTION_POLICY=reject` fail-closed 入口；仍明确 best-effort，未宣称绝对防护。
+- 静态仓库审计增加下载 hash 覆盖率/完整性指标和 `DOWNLOAD_HASHES_NOT_LOCKED` 缺口；第三方执行保持 default-deny，仅记录命令 SHA-256，`executed=false`、无网络和无凭据。
+- 迁移报告继续要求顶层 `graph_validated=true`，并在响应、manifest 和 Markdown 同步暴露；校准 Schema 的 `content_hash` 约束与运行时小写 SHA-256 校验保持一致。
+- 重新验证：全量 pytest 209 项通过；Ruff check/format 通过；`git diff --check` 通过；论文离线 49/49、迁移离线 67/67；当前 0.15.0 wheel/sdist 构建、归档内容检查、隔离 wheel 安装、`pip check` 和模块/console stdio 双入口 10 Tool 发现均通过。
+- 当前代码侧候选 wheel SHA-256 为 `0FB32C2EFEC02D9C583713409B96B37DC7934BC59FC4096ADE7E5C5A4F823627`；sdist 哈希由 `scripts/check_distribution.py` 输出但不回写 sdist 内文档。此前实时 Hy3 证据使用的 `07FE...` wheel 不与本轮最新候选混写。
+
+仍未完成且需要外部材料/环境：两名真实 ISAC 专家标注及仲裁数据、真实 Calibration/Held-out UAR/CAR 与阈值结果、完整带下载哈希的跨平台 lockfile、VS Code 当前 wheel GUI 调用、Demo GIF、远端 CI 和 PR #187 正文同步。绝对 Prompt Injection 防护和真正受控第三方执行仍不属于本轮承诺。

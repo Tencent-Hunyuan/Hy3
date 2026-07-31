@@ -68,6 +68,10 @@ class Settings(BaseSettings):
         le=500000,
         validation_alias="REPROSCOPE_MAX_TOTAL_CHARS",
     )
+    reproscope_prompt_injection_policy: Literal["warn", "reject"] = Field(
+        default="warn",
+        validation_alias="REPROSCOPE_PROMPT_INJECTION_POLICY",
+    )
     reproscope_log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = Field(
         default="INFO",
         validation_alias="REPROSCOPE_LOG_LEVEL",

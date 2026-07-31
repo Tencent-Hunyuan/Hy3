@@ -30,10 +30,11 @@
 | 输入性质 | 仓库内合成演示材料，不是真实论文 benchmark |
 
 本次实时 run 使用的 wheel SHA-256 为 `07FE0F3A9165C3FBD793CAC560DC29F32065185EBA4ABB4BCDA2D5E566D9FFD2`。
-证据文档、脱敏索引和摘要脚本修复后重新构建的最终发布候选 wheel SHA-256 为
-`B97948E8A0E81985BC35A2F17708721A75EA480FB57E0C0E7153498DFC19473E`；最终 sdist SHA 由
-`scripts/check_distribution.py` 在构建时输出，不写入会随 sdist 分发的文档，避免自引用。两次构建之间没有修改
-`src/hy3_reproscope_mcp`；最终 wheel 只带有更新后的公开 README 元数据，真实 run 的 0.15.0 包代码保持一致。
+证据文档、脱敏索引和摘要脚本修复后曾构建过候选 wheel `B97948E8A0E81985BC35A2F17708721A75EA480FB57E0C0E7153498DFC19473E`；
+当前代码侧最新 0.15.0 候选 wheel SHA-256 为
+`0FB32C2EFEC02D9C583713409B96B37DC7934BC59FC4096ADE7E5C5A4F823627`；wheel 和 sdist 哈希均由
+`scripts/check_distribution.py` 输出，但 sdist 自身哈希不写入随 sdist 分发的文档，避免自引用。
+最新候选包含本轮校准、安全边界、结构化加载和静态审计增强；它尚未重新执行在线 Hy3 或双 GUI 调用，因此不能把最新候选 hash 当作实时链证据。实时 run 的 0.15.0 包代码仍以 `07FE...` 为准。
 
 ### 2.2 run 与 artifact
 
@@ -88,7 +89,13 @@
 - [CodeBuddy 0.15.0 十工具发现](assets/codebuddy-0.15.0-tool-discovery.png)
 - [Visual Studio Code 0.15.0 十工具发现](assets/vscode-0.15.0-tool-discovery.png)
 
-截图可证明当前版本各发现 10 个 Tool，且未包含 API key、Authorization header、`.env` 内容或私有 endpoint。它们只证明工具发现，不证明 GUI 中已经完成论文、迁移或 ISAC 的真实调用。由两张截图组成的最小证据 montage 位于 [demo-0.15.0-client-discovery-montage.gif](assets/demo-0.15.0-client-discovery-montage.gif)，不是完整交互录屏。
+The CodeBuddy full-pipeline capture supplied after the 0.15.0 run adds a client-side
+cross-step assertion for `transfer_graph.graph_validated=true`. This is stronger than tool discovery,
+but it remains a user-provided GUI capture; the persisted JSON artifact is the authoritative evidence.
+For both clients, verify the top-level `graph_validated` boolean in `transfer_graph.json`, or use the
+same marker exposed by `reproscope_render_transfer_report` and `transfer_report_manifest.json`.
+
+截图可证明当前版本各发现 10 个 Tool，且未包含 API key、Authorization header、`.env` 内容或私有 endpoint。工具发现截图本身不证明 GUI 中已经完成真实调用；用户另行提供的 CodeBuddy 全流程截图包含十步顺序执行和 `transfer_graph.graph_validated=true` 跨步断言，但仍属于脱敏 GUI 证据，不能替代 artifact 的 content/payload hash。由两张发现截图组成的最小证据 montage 位于 [demo-0.15.0-client-discovery-montage.gif](assets/demo-0.15.0-client-discovery-montage.gif)，不是完整交互录屏。
 
 ## 6. 在线验证命令
 
@@ -128,7 +135,7 @@ $env:HY3_REASONING_EFFORT = 'low'
 
 ## 7. 仍未完成的外部证据
 
-1. CodeBuddy 与 VS Code 仍需要各完成至少一次当前 wheel 的真实 Tool 调用；现有截图只证明十工具发现。
+1. CodeBuddy 已有用户提供的当前 wheel 十步调用和跨步断言截图；VS Code 仍需要完成至少一次当前 wheel 的真实 Tool 调用并保存脱敏结果。两端均应保留对应 artifact/manifest 的 run ID 和 hash；截图只作为客户端层证据。
 2. 远端 CI 结果必须在推送后从 GitHub Actions 获取；本地通过不等于远端通过。
 3. 领域专家标注、真实 Calibration/Held-out、引用准确率和风险阈值尚未产生；当前 `evals/synthetic_isac_calibration.json` 只输出描述性合成指标，UAR/CAR 不能解释为 benchmark。
 4. PR #187 正文尚未通过 GitHub API 同步；本机当前没有可用的 GitHub 写权限。

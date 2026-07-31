@@ -12,6 +12,8 @@
 - `expected_risk_rule_ids`：该案例应命中的风险规则 ID 集合；
 - `expected_citations` 与 `expected_unsupported_assertion_ids`：引用正确性和应拒答断言的显式标签；
 - `annotation_source`：`expert`、`reviewed` 或 `synthetic`；
+- `group_id`：论文、仓库、场景或作者变体的稳定分组键；同一分组不能跨 split；
+- `content_hash`：可选的脱敏源材料 SHA-256，用于发现不同 case ID 的重复材料；
 - `predictions`：同一案例的一次或多次已记录预测，用于主预测指标和 inter-run stability。
 
 `ISACEvidenceCard` 和 `ISACPrediction` 使用 Pydantic 严格校验，拒绝重复或格式错误的规则 ID。当前规则 ID 只校验 `ISAC-Rddd` 形状；是否属于当前注册表仍由现有 Profile 归一化层负责。
@@ -24,12 +26,31 @@
 - false activation rate；
 - 风险规则集合的 precision、recall、F1；
 - 引用集合的 precision、recall、F1，以及 unsupported assertion rate；
+- 引用 exact-set accuracy（只在含引用标签或预测的案例上计算）；
 - 针对显式 unsupported 标签的 correct abstention rate（CAR）；
 - 预期拒答案例的 correct abstention rate；
 - 有多次预测的案例的 inter-run stability；
 - 各 split 的同类指标和缺失 split 警告。
 
 没有标注时不生成指标。分母为零的指标返回 `null`，不被改写为 0。报告固定为 `descriptive_calibration`，不能据此宣称领域 benchmark、专家一致性或 held-out 泛化能力。
+
+报告中的 `uar`（Unsupported Assertion Rate）是被标注为 unsupported、但模型仍输出的断言数除以模型输出断言数；`car`（Correct Abstention Rate）是对标注为 unsupported 的断言正确不输出的比例。二者只在 Evidence Card 明确提供 `expected_unsupported_assertion_ids` 时有分母，不能用合成回归 fixture 宣称真实领域准确率。
+
+## 人工标注导入与无泄漏划分
+
+真实校准集通过 `load_expert_calibration_cases` 导入。它要求顶层 `annotation_policy` 为 `expert`、`reviewed` 或 `mixed`，拒绝 `synthetic` 标签，并要求同时存在 `calibration` 与 `held_out` split：
+
+`evals/isac_expert_annotation_template.json` 是人工标注交付模板，不是数据集；其中的空 `cases` 必须由外部标注流程替换，仓库不会把候选论文或合成案例升级成专家真值。
+
+```bash
+python scripts/run_isac_calibration.py \
+  --fixture path/to/human_isac_calibration.json \
+  --require-human-annotations \
+  --select-threshold \
+  --max-false-activation-rate 0.05
+```
+
+`--select-threshold` 只使用 calibration split 中带 `confidence` 的预测选择激活阈值，然后把冻结阈值应用到所有 split；held-out 不参与选择。加载和评估都会拒绝同一 `group_id` 或 `content_hash` 跨 split，防止同一论文/场景泄漏到 held-out。仓库不伪造专家标签；外部标注者应在导入前补齐脱敏片段、精确页/行定位、标注来源和分歧处理记录。
 
 ## 当前状态
 

@@ -12,9 +12,12 @@ from hy3_reproscope_mcp.profiles.isac_phy import (
     ISACCaseSplit,
     ISACEvidenceCard,
     ISACPrediction,
+    apply_activation_threshold,
     evaluate_isac_calibration,
     load_calibration_cases,
+    load_expert_calibration_cases,
     prediction_from_claims_result,
+    select_activation_threshold,
 )
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -33,6 +36,11 @@ def test_synthetic_calibration_fixture_reports_descriptive_metrics() -> None:
     assert report.overall.risk_rules.recall == 1
     assert report.overall.citations.precision == 1
     assert report.overall.citations.recall == 1
+    assert report.overall.citation_accuracy == 1
+    assert report.overall.uar == 0
+    assert report.overall.car == 1
+    assert report.overall.risk_rule_by_id["ISAC-R001"].precision == 1
+    assert report.overall.risk_rule_by_id["ISAC-R002"].recall == 1
     assert report.overall.unsupported_assertions.unsupported_assertion_rate == 0
     assert report.overall.unsupported_assertions.correct_abstention_rate == 1
     assert report.overall.correct_abstention_rate == 1
@@ -231,3 +239,135 @@ def test_calibration_fixture_rejects_wrong_profile_version() -> None:
 
     with pytest.raises(ValueError, match="does not match expected profile"):
         load_calibration_cases(payload)
+
+
+def _threshold_case(case_id: str, split: ISACCaseSplit, expected_isac: bool, confidence: float) -> ISACCalibrationCase:
+    return ISACCalibrationCase(
+        label=ISACEvidenceCard(
+            case_id=case_id,
+            split=split,
+            expected_isac=expected_isac,
+            group_id=case_id,
+        ),
+        predictions=[ISACPrediction(case_id=case_id, detected=confidence >= 0.8, confidence=confidence)],
+    )
+
+
+def test_threshold_selection_uses_calibration_only_and_can_be_frozen_for_held_out() -> None:
+    cases = [
+        _threshold_case("cal-pos", ISACCaseSplit.CALIBRATION, True, 0.70),
+        _threshold_case("cal-neg", ISACCaseSplit.CALIBRATION, False, 0.20),
+        # This deliberately disagrees with calibration.  It must not influence
+        # the selected threshold or make the calibration result look better.
+        _threshold_case("held-neg", ISACCaseSplit.HELD_OUT, False, 0.95),
+    ]
+
+    selection = select_activation_threshold(cases, candidate_thresholds=[0.5, 0.8], max_false_activation_rate=0)
+    assert selection.selected_threshold == 0.5
+    assert selection.calibration_case_count == 2
+    assert selection.metrics.false_activation_rate == 0
+
+    frozen = apply_activation_threshold(cases, selection.selected_threshold)
+    report = evaluate_isac_calibration(frozen)
+    assert report.by_split[ISACCaseSplit.CALIBRATION.value].activation.recall == 1
+    assert report.by_split[ISACCaseSplit.HELD_OUT.value].activation.false_positive == 1
+
+
+def test_threshold_selection_requires_confidence_for_every_calibration_case() -> None:
+    cases = [
+        _threshold_case("cal-pos", ISACCaseSplit.CALIBRATION, True, 0.70),
+        ISACCalibrationCase(
+            label=ISACEvidenceCard(case_id="cal-neg", split="calibration", expected_isac=False),
+            predictions=[ISACPrediction(case_id="cal-neg", detected=False)],
+        ),
+    ]
+    with pytest.raises(ValueError, match="requires confidence"):
+        select_activation_threshold(cases)
+
+
+def test_split_validation_rejects_group_and_content_hash_leakage() -> None:
+    shared = "a" * 64
+    cases = [
+        ISACCalibrationCase(
+            label=ISACEvidenceCard(
+                case_id="calibration-paper-a",
+                split="calibration",
+                expected_isac=True,
+                group_id="paper-a",
+                content_hash=shared,
+            ),
+            predictions=[ISACPrediction(case_id="calibration-paper-a", detected=True)],
+        ),
+        ISACCalibrationCase(
+            label=ISACEvidenceCard(
+                case_id="held-out-paper-a",
+                split="held_out",
+                expected_isac=True,
+                group_id="paper-a",
+                content_hash=shared,
+            ),
+            predictions=[ISACPrediction(case_id="held-out-paper-a", detected=True)],
+        ),
+    ]
+    with pytest.raises(ValueError, match="split leakage"):
+        evaluate_isac_calibration(cases)
+
+
+def test_expert_loader_rejects_synthetic_cases_and_requires_calibration_and_held_out() -> None:
+    payload = {
+        "profile_version": "1.0.0",
+        "annotation_policy": "expert",
+        "cases": [
+            {
+                "label": {
+                    "case_id": "expert-cal",
+                    "split": "calibration",
+                    "expected_isac": True,
+                    "annotation_source": "expert",
+                },
+                "predictions": [{"case_id": "expert-cal", "detected": True}],
+            },
+            {
+                "label": {
+                    "case_id": "expert-held",
+                    "split": "held_out",
+                    "expected_isac": False,
+                    "annotation_source": "expert",
+                },
+                "predictions": [{"case_id": "expert-held", "detected": False}],
+            },
+        ],
+    }
+    assert len(load_expert_calibration_cases(payload)) == 2
+    payload["cases"][0]["label"]["annotation_source"] = "synthetic"
+    with pytest.raises(ValueError, match="requires every case"):
+        load_expert_calibration_cases(payload)
+
+
+def test_strict_expert_loader_requires_review_protocol_and_source_hashes() -> None:
+    payload = {
+        "profile_version": "1.0.0",
+        "annotation_policy": "expert",
+        "cases": [
+            {
+                "label": {
+                    "case_id": "expert-cal",
+                    "split": "calibration",
+                    "expected_isac": True,
+                    "annotation_source": "expert",
+                },
+                "predictions": [{"case_id": "expert-cal", "detected": True}],
+            },
+            {
+                "label": {
+                    "case_id": "expert-held",
+                    "split": "held_out",
+                    "expected_isac": False,
+                    "annotation_source": "expert",
+                },
+                "predictions": [{"case_id": "expert-held", "detected": False}],
+            },
+        ],
+    }
+    with pytest.raises(ValueError, match="annotation_protocol"):
+        load_expert_calibration_cases(payload, require_provenance=True)

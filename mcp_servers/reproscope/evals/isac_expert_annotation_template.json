@@ -1,0 +1,14 @@
+{
+  "fixture_id": "isac-expert-annotation-template-v1",
+  "profile_version": "1.0.0",
+  "annotation_policy": "external_human_required",
+  "annotation_protocol": {
+    "minimum_independent_annotators": 2,
+    "adjudication_required": true,
+    "adjudication_completed": false,
+    "split_frozen": false,
+    "source_material_policy": "deidentified_full_text_with_page_or_line_locators",
+    "split_policy": "grouped_by_source_before_calibration_and_held_out_freeze"
+  },
+  "cases": []
+}

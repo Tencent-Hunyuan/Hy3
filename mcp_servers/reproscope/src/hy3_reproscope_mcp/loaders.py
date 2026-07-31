@@ -8,7 +8,7 @@ import json
 import math
 import re
 import statistics
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -17,7 +17,13 @@ from pypdf import PdfReader
 from .config import Settings
 from .errors import GroupFilterError, ParseError, TotalInputTooLargeError, UnsupportedFileTypeError
 from .models import SourceReference, SourceType, ToolWarning
+from .security import detect_prompt_injection, prompt_injection_handling
 from .workspace import Workspace, make_relative_path, sha256_bytes
+
+try:  # PyYAML is an optional runtime for structured YAML support.
+    import yaml
+except ImportError:  # pragma: no cover - exercised in minimal installations.
+    yaml = None  # type: ignore[assignment]
 
 SOURCE_TYPE_BY_SUFFIX = {
     ".pdf": SourceType.PDF,
@@ -34,6 +40,9 @@ SOURCE_TYPE_BY_SUFFIX = {
 
 SEGMENT_LINE_LIMIT = 20
 MAX_GROUP_VALUES = 20
+MAX_STRUCTURED_DEPTH = 16
+MAX_STRUCTURED_NODES = 10_000
+MAX_LOG_EVENTS = 500
 GROUP_COLUMN_ALIASES = {
     "approach",
     "condition",
@@ -96,6 +105,8 @@ class LoadedSource:
     numeric_stats: dict[str, dict[str, float | int]]
     group_values: dict[str, tuple[str, ...]]
     applied_group_filters: dict[str, str]
+    structured_summary: dict[str, Any] = field(default_factory=dict)
+    prompt_injection_signals: tuple[str, ...] = ()
 
     def to_prompt_dict(self) -> dict[str, Any]:
         return {
@@ -109,6 +120,8 @@ class LoadedSource:
             "group_values": {column: list(values) for column, values in self.group_values.items()},
             "applied_group_filters": self.applied_group_filters,
             "aggregation_safe": not self.ambiguous_group_columns,
+            "structured_summary": self.structured_summary,
+            "prompt_injection": prompt_injection_handling(self.prompt_injection_signals),
         }
 
     @property
@@ -144,19 +157,23 @@ def load_sources(
     settings: Settings,
     source_id_prefix: str,
     group_filters: dict[str, str] | None = None,
+    prompt_injection_policy: str | None = None,
 ) -> LoadedBundle:
     workspace = Workspace(settings)
     sources: list[LoadedSource] = []
     warnings: list[ToolWarning] = []
     total_chars = 0
     normalized_filters = normalize_group_filters(group_filters or {})
+    injection_policy = prompt_injection_policy or settings.reproscope_prompt_injection_policy
+    if injection_policy not in {"warn", "reject"}:
+        raise ValueError("prompt_injection_policy must be 'warn' or 'reject'")
     matched_filter_keys: set[str] = set()
 
     for index, raw_path in enumerate(paths, start=1):
         source_id = f"{source_id_prefix}_{index}"
         resolved_path, raw_content = workspace.read_bytes(raw_path)
         source_type = _source_type_for_path(resolved_path)
-        text, numeric_stats, group_values, applied_group_filters = _extract_text(
+        text, numeric_stats, group_values, applied_group_filters, structured_summary = _extract_text(
             resolved_path,
             raw_content,
             source_type,
@@ -187,6 +204,16 @@ def load_sources(
             content_hash=content_hash,
             excerpt=excerpt,
         )
+        prompt_injection_signals = detect_prompt_injection(text)
+        if prompt_injection_signals and injection_policy == "reject":
+            signal_text = ", ".join(prompt_injection_signals)
+            raise ParseError(
+                f"Rejected possible prompt injection in {role} source {source_path} ({signal_text}).",
+                hint=(
+                    "Treat the source as untrusted quoted data, remove the instruction-like content, or explicitly "
+                    "set REPROSCOPE_PROMPT_INJECTION_POLICY=warn after manual review."
+                ),
+            )
         sources.append(
             LoadedSource(
                 source_id=source_id,
@@ -201,6 +228,8 @@ def load_sources(
                 numeric_stats=numeric_stats,
                 group_values=group_values,
                 applied_group_filters=applied_group_filters,
+                structured_summary=structured_summary,
+                prompt_injection_signals=prompt_injection_signals,
             )
         )
         if truncated:
@@ -208,6 +237,17 @@ def load_sources(
                 ToolWarning(
                     code="SOURCE_TRUNCATED",
                     message=f"{role} source was truncated for prompt size: {source_path}",
+                    source_references=[reference],
+                )
+            )
+        if prompt_injection_signals:
+            warnings.append(
+                ToolWarning(
+                    code="PROMPT_INJECTION_SUSPECTED",
+                    message=(
+                        f"Possible instruction-like content was detected in untrusted {role} source "
+                        f"{source_path}; source text remains quoted data and is not actionable."
+                    ),
                     source_references=[reference],
                 )
             )
@@ -328,16 +368,30 @@ def _extract_text(
     content: bytes,
     source_type: SourceType,
     group_filters: dict[str, str],
-) -> tuple[str, dict[str, dict[str, float | int]], dict[str, tuple[str, ...]], dict[str, str]]:
+) -> tuple[
+    str,
+    dict[str, dict[str, float | int]],
+    dict[str, tuple[str, ...]],
+    dict[str, str],
+    dict[str, Any],
+]:
     if source_type is SourceType.PDF:
-        return _extract_pdf(path, content), {}, {}, {}
+        return _extract_pdf(path, content), {}, {}, {}, {}
     if source_type is SourceType.CSV:
-        return _extract_csv(path, content, group_filters)
+        text, numeric_stats, group_values, filters = _extract_csv(path, content, group_filters)
+        return text, numeric_stats, group_values, filters, {}
     if source_type is SourceType.JSON:
-        return _extract_json(path, content, group_filters)
+        text, numeric_stats, group_values, filters = _extract_json(path, content, group_filters)
+        return text, numeric_stats, group_values, filters, _structured_json_summary(text)
     if source_type is SourceType.JSONL:
-        return _extract_jsonl(path, content, group_filters)
-    return _decode_text(path, content), {}, {}, {}
+        text, numeric_stats, group_values, filters = _extract_jsonl(path, content, group_filters)
+        return text, numeric_stats, group_values, filters, _structured_json_summary(text)
+    text = _decode_text(path, content)
+    if source_type is SourceType.YAML:
+        return (*_extract_yaml(path, text, group_filters),)
+    if source_type is SourceType.LOG:
+        return text, {}, {}, {}, _extract_log_summary(text)
+    return text, {}, {}, {}, {}
 
 
 def _extract_pdf(path: Path, content: bytes) -> str:
@@ -367,6 +421,219 @@ def _decode_text(path: Path, content: bytes) -> str:
             f"Could not decode file as UTF-8: {path.name}",
             hint="Convert the file to UTF-8 before loading it.",
         ) from exc
+
+
+def _extract_yaml(
+    path: Path,
+    text: str,
+    group_filters: dict[str, str],
+) -> tuple[str, dict[str, dict[str, float | int]], dict[str, tuple[str, ...]], dict[str, str], dict[str, Any]]:
+    """Parse YAML with a safe loader while retaining the original evidence text.
+
+    YAML is a configuration/evidence format, not an executable input.  The
+    safe loader rejects Python object tags and this local loader additionally
+    rejects aliases so an alias expansion cannot amplify the bounded input.
+    Structured data is returned as a bounded prompt summary; line segments
+    still reference the original text for citation accuracy.
+    """
+
+    if yaml is None:
+        # Keep the minimal wheel deterministic: without PyYAML we may retain
+        # plain YAML as quoted text, but aliases and Python object tags are
+        # rejected instead of being passed through as if fully parsed.
+        if re.search(r"(?:^|\s)[*&][A-Za-z0-9_.-]+|!!python(?:/|\s)", text, flags=re.I | re.M):
+            raise ParseError(
+                f"Could not parse YAML file: {path.name}",
+                hint="Install the optional YAML parser or remove aliases and custom Python tags.",
+            )
+        return (
+            text,
+            {},
+            {},
+            {},
+            {
+                "parser": "unavailable",
+                "parse_status": "raw_text_only",
+                "bounded": True,
+                "reason": "PyYAML is not installed; YAML was retained as unparsed UTF-8 text.",
+            },
+        )
+
+    try:
+        documents = list(yaml.load_all(text, Loader=_NoAliasSafeLoader))
+    except Exception as exc:
+        raise ParseError(
+            f"Could not parse YAML file: {path.name}",
+            hint="Use YAML 1.2-compatible mappings/lists without aliases or custom Python tags.",
+        ) from exc
+
+    bounded_documents = [_bound_structured_value(document) for document in documents]
+    payload: Any = bounded_documents[0] if len(bounded_documents) == 1 else {"documents": bounded_documents}
+
+    rows = _tabular_records(payload)
+    original_row_count = len(rows)
+    columns = _record_columns(rows)
+    rows, applied_filters = _apply_group_filters(path, rows, columns, group_filters)
+    numeric_stats = _numeric_stats(rows, columns) if rows else {}
+    group_values = _group_values(rows, columns)
+    if applied_filters:
+        payload = _replace_tabular_records(payload, rows)
+    summary = {
+        "parser": "yaml.safe_load_all",
+        "parse_status": "parsed",
+        "bounded": True,
+        "max_depth": MAX_STRUCTURED_DEPTH,
+        "max_nodes": MAX_STRUCTURED_NODES,
+        "document_count": len(documents),
+        "payload": payload,
+        "original_row_count": original_row_count,
+        "row_count": len(rows),
+        "numeric_stats": numeric_stats,
+        "group_values": group_values,
+        "applied_group_filters": applied_filters,
+        "aggregation_safe": not _ambiguous_group_columns(group_values),
+        "flattened_scalars": _flatten_scalar_values(payload),
+    }
+    return text, numeric_stats, group_values, applied_filters, summary
+
+
+if yaml is not None:
+
+    class _NoAliasSafeLoader(yaml.SafeLoader):  # type: ignore[misc, valid-type]
+        """SafeLoader variant that rejects aliases and custom object tags."""
+
+        def compose_node(self, parent: Any, index: Any) -> Any:
+            if self.check_event(yaml.events.AliasEvent):
+                raise yaml.YAMLError("YAML aliases are not accepted by the bounded loader")
+            node_count = getattr(self, "_reproscope_node_count", 0) + 1
+            if node_count > MAX_STRUCTURED_NODES:
+                raise yaml.YAMLError("YAML node limit exceeded")
+            self._reproscope_node_count = node_count
+            depth = getattr(self, "_reproscope_depth", 0) + 1
+            if depth > MAX_STRUCTURED_DEPTH:
+                raise yaml.YAMLError("YAML nesting depth limit exceeded")
+            self._reproscope_depth = depth
+            try:
+                return super().compose_node(parent, index)
+            finally:
+                self._reproscope_depth = depth - 1
+
+else:
+    _NoAliasSafeLoader = None  # type: ignore[assignment,misc]
+
+
+def _extract_log_summary(text: str) -> dict[str, Any]:
+    """Extract bounded key/value events from common training/service logs."""
+
+    events: list[dict[str, Any]] = []
+    flattened: dict[str, str | int | float | bool] = {}
+    line_count = len(text.splitlines())
+    events_truncated = False
+    key_value_pattern = re.compile(
+        r"(?P<key>[A-Za-z_][A-Za-z0-9_.-]{0,80})\s*(?:=|:)\s*(?P<value>\"[^\"]*\"|'[^']*'|[^,\s]+)"
+    )
+    for line_number, line in enumerate(text.splitlines(), start=1):
+        if len(events) >= MAX_LOG_EVENTS:
+            events_truncated = True
+            break
+        fields: dict[str, Any] = {}
+        for match in key_value_pattern.finditer(line):
+            key = match.group("key")
+            value = _coerce_log_scalar(match.group("value"))
+            fields[key] = value
+            flattened[key] = value
+        if fields:
+            events.append({"line": line_number, "fields": fields})
+    return {
+        "parser": "key_value_log_v1",
+        "parse_status": "parsed",
+        "bounded": True,
+        "max_events": MAX_LOG_EVENTS,
+        "line_count": line_count,
+        "parsed_line_count": len(events),
+        "events_truncated": events_truncated,
+        "events": events,
+        "flattened_scalars": flattened,
+    }
+
+
+def _coerce_log_scalar(raw_value: str) -> str | int | float | bool:
+    rendered = raw_value.strip().strip("\"'")
+    lowered = rendered.casefold()
+    if lowered in {"true", "false"}:
+        return lowered == "true"
+    try:
+        numeric = float(rendered)
+    except ValueError:
+        return rendered
+    if math.isfinite(numeric) and numeric.is_integer() and "." not in rendered:
+        return int(numeric)
+    return numeric if math.isfinite(numeric) else rendered
+
+
+def _structured_json_summary(text: str) -> dict[str, Any]:
+    try:
+        payload = json.loads(text)
+    except json.JSONDecodeError:
+        return {}
+    return {
+        "parser": "json",
+        "parse_status": "parsed",
+        "bounded": True,
+        "max_depth": MAX_STRUCTURED_DEPTH,
+        "max_nodes": MAX_STRUCTURED_NODES,
+        "flattened_scalars": _flatten_scalar_values(payload),
+    }
+
+
+def _flatten_scalar_values(
+    value: Any, *, prefix: str = "", _depth: int = 0
+) -> dict[str, str | int | float | bool | None]:
+    """Flatten bounded nested configuration values for deterministic extraction."""
+
+    if _depth > MAX_STRUCTURED_DEPTH:
+        return {}
+    flattened: dict[str, str | int | float | bool | None] = {}
+    if isinstance(value, dict):
+        for key, child in value.items():
+            name = str(key)
+            path = f"{prefix}.{name}" if prefix else name
+            if isinstance(child, (str, int, float, bool)) or child is None:
+                flattened[path] = child
+            else:
+                flattened.update(_flatten_scalar_values(child, prefix=path, _depth=_depth + 1))
+    elif isinstance(value, list):
+        for index, child in enumerate(value[:MAX_STRUCTURED_NODES]):
+            path = f"{prefix}[{index}]" if prefix else f"[{index}]"
+            if isinstance(child, (str, int, float, bool)) or child is None:
+                flattened[path] = child
+            else:
+                flattened.update(_flatten_scalar_values(child, prefix=path, _depth=_depth + 1))
+    return dict(list(flattened.items())[:MAX_STRUCTURED_NODES])
+
+
+def _bound_structured_value(value: Any, *, _depth: int = 0, _counter: list[int] | None = None) -> Any:
+    """Copy YAML values with deterministic depth/node bounds."""
+
+    counter = _counter if _counter is not None else [0]
+    counter[0] += 1
+    if counter[0] > MAX_STRUCTURED_NODES:
+        return "<structured value omitted: node limit exceeded>"
+    if _depth > MAX_STRUCTURED_DEPTH:
+        return "<structured value omitted: depth limit exceeded>"
+    if isinstance(value, dict):
+        return {
+            str(key): _bound_structured_value(child, _depth=_depth + 1, _counter=counter)
+            for key, child in list(value.items())[:MAX_STRUCTURED_NODES]
+        }
+    if isinstance(value, list):
+        return [
+            _bound_structured_value(child, _depth=_depth + 1, _counter=counter)
+            for child in value[:MAX_STRUCTURED_NODES]
+        ]
+    if isinstance(value, (str, int, float, bool)) or value is None:
+        return value
+    return str(value)
 
 
 def _extract_json(

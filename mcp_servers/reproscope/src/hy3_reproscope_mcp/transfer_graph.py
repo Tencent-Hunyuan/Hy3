@@ -473,6 +473,23 @@ def validate_transfer_graph(graph: BuildTransferGraphResult) -> None:
         raise EvidenceGraphValidationError("Transfer graph metrics do not match its nodes and edges.")
 
 
+def require_validated_transfer_graph(graph: BuildTransferGraphResult) -> None:
+    """Validate a persisted graph and require its explicit completion marker.
+
+    ``validate_transfer_graph`` checks structure and deterministic metrics.  The
+    separate marker is written only after graph construction succeeds, so a
+    structurally valid but hand-edited or incomplete artifact must not be
+    presented as a validated graph by downstream reports.
+    """
+
+    validate_transfer_graph(graph)
+    if graph.graph_validated is not True:
+        raise EvidenceGraphValidationError(
+            "Transfer graph artifact is not marked graph_validated=true; regenerate it with "
+            "reproscope_build_transfer_graph."
+        )
+
+
 def calculate_transfer_graph_metrics(
     *,
     nodes: list[EvidenceGraphNode],

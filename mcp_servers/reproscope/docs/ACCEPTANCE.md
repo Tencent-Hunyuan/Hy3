@@ -9,7 +9,7 @@ tested. Never capture an API key in screenshots or recordings.
 | --- | --- | --- | --- | --- |
 | Local 0.15.0 wheel | Ten tools discovered from both module and console-script stdio entrypoints; current input schemas checked | 0.15.0 paper, transfer, and ISAC explicit/auto chains passed once | Paper, transfer, and ISAC artifacts, package-owned profile data, hashes, lineage, and run manifests verified | Local wheel plus direct Hy3 gates passed; GUI calls and remote CI pending |
 | Historical TokenHub 0.5.0 | Five tools | Complete paper workflow passed, including two repairs | Five primary artifacts and completed manifests verified | Historical evidence only |
-| CodeBuddy | Current 0.15.0 ten-tool screenshot | Current live call pending | Screenshot persisted under `docs/assets/` | Discovery passed; current real call pending |
+| CodeBuddy | Current 0.15.0 ten-tool screenshot | User-provided current ten-step call and transfer-graph cross-step assertion | Capture supplied in the local conversation; artifact hashes remain authoritative | Client call evidence supplied; independently inspect persisted hashes before release |
 | Visual Studio Code 1.129.1 | Current 0.15.0 ten-tool screenshot | Historical 0.5.0 call; current live call pending | Current screenshot plus historical `compare_e91ecd751b02` | Discovery passed; current real call pending |
 | Cursor or Cline | Not required | Not run | Not run | Optional additional client |
 
@@ -42,8 +42,9 @@ validation from user-reported CodeBuddy validation and do not treat a GUI-client
 client run. Neither record proves current 0.15.0 behavior.
 
 The two-client evidence record is in [CLIENT_VALIDATION_CN.md](CLIENT_VALIDATION_CN.md). The current screenshots prove
-0.15.0 ten-tool discovery in both clients. The older Visual Studio Code comparison call remains explicitly labelled
-0.5.0 history; it is not a substitute for a current-version GUI call.
+0.15.0 ten-tool discovery in both clients. CodeBuddy additionally has user-provided current-version pipeline evidence;
+the older Visual Studio Code comparison call remains explicitly labelled 0.5.0 history and is not a substitute for a
+current-version GUI call.
 
 ## Shared Preparation
 
@@ -78,10 +79,16 @@ The two-client evidence record is in [CLIENT_VALIDATION_CN.md](CLIENT_VALIDATION
 14. Run `reproscope_build_transfer_graph` and `reproscope_render_transfer_report` from the exact profile and assessment
     artifacts; confirm graph lineage, report manifest lineage, and the conditional-transfer boundary.
 15. Run `reproscope_audit_repository` on the local `mcp_servers/reproscope` directory; confirm the static audit is
-    bounded, records its run manifest, and does not execute repository code.
+    bounded, records its run manifest, reports download-hash coverage, and does not execute repository code. A
+    repository without per-download hashes should show `DOWNLOAD_HASHES_NOT_LOCKED` rather than implying a secure
+    install. To exercise the explicit execution boundary, pass an `execution_command` and verify that only its
+    SHA-256 digest is recorded with `status=denied` and `executed=false`.
 16. Confirm `report_manifest.json` exists, lists the Markdown artifact with its file hash, and does not list itself.
 17. Confirm each Tool run directory contains `run_manifest.json` with a completed status and ordered status history.
 18. Save credential-free screenshots or include this current-version run in the final demo GIF.
+
+For adversarial evidence-input checks, set `REPROSCOPE_PROMPT_INJECTION_POLICY=reject` and confirm a source matching
+the detector is refused before any Hy3 request. The detector is best-effort; an empty signal is not a safety proof.
 
 ## Visual Studio Code Check
 

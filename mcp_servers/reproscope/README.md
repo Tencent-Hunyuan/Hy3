@@ -116,7 +116,10 @@ python -m pip install -r requirements.lock
 python -m pip install -e . --no-deps
 ```
 
-The lockfile pins package versions but does not yet include per-file download hashes.
+The lockfile pins package versions. Per-file download hashes are audited at dependency level through
+`download_hash_count`, `download_hash_coverage`, and `download_hashes_complete`, but the checked-in lockfile does not
+yet include a complete `--require-hashes` set; repository audits report `DOWNLOAD_HASHES_NOT_LOCKED` until a
+platform-aware hash lock is generated.
 
 ### 2. Add the Server to an MCP Client
 
@@ -217,12 +220,30 @@ static audit does not show that dependencies, entrypoints, or test commands ran 
 | --- | --- |
 | PDF, Markdown, TXT | Papers, supplements, and experiment descriptions |
 | CSV, JSON, JSONL | Structured experiment results |
-| YAML, YML, LOG | Configurations and training logs |
+| YAML, YML, LOG | Configurations and training logs; bounded nested YAML/key-value log summaries |
 
 `reproscope_audit_repository` uses a separate bounded scanner that also supports root `pyproject.toml`, `setup.cfg`,
 requirements files, Conda environment files, common lockfiles, README shell blocks, and a limited number of `.py`
 files. It uses `tomllib`, `configparser`, and `ast` for static parsing and never executes discovered commands,
 entrypoints, or Python files.
+
+The audit result records `execution_policy=static_read_only` and a default-deny, non-executing third-party execution
+preflight. A requested command is represented only by a SHA-256 digest and is refused until an independently reviewed
+external sandbox can enforce resource, network, credential, and output limits. ReproScope does not run subprocesses or
+install repository dependencies.
+
+The repository-audit tool accepts an optional `execution_command` solely to make that refusal auditable in the returned
+artifact. It never starts the command, even when the requested path is inside the allowed root.
+
+YAML inputs use a safe, alias-free PyYAML loader; custom Python tags, aliases, excessive nesting, and oversized
+structures are rejected or bounded. Logs remain available as line-addressable evidence while common `key=value`/
+`key: value` fields are exposed in a bounded structured summary. A deliberately minimal environment that omits the
+runtime YAML dependency retains plain YAML as UTF-8 text and records parser status instead of guessing.
+
+Source text is always untrusted evidence. Possible prompt-injection signals are recorded as warnings and included in
+the prompt payload with an explicit best-effort/no-absolute-protection marker. For a fail-closed ingestion boundary,
+set `REPROSCOPE_PROMPT_INJECTION_POLICY=reject`; this refuses sources that match the detector before any Hy3 request,
+but an empty detector result is never a security clearance.
 
 ### Experiment Groups
 
@@ -285,6 +306,10 @@ Each tool call creates a separate run directory. Successful calls return their p
 `run_manifest.json`; failed calls also preserve a failed manifest when the workspace remains writable. Unexpected
 internal exception details are not copied into that manifest.
 
+Prompt-injection detection is a best-effort signal, never an authorization decision or an absolute protection claim.
+Source excerpts remain quoted untrusted data; empty detection is not clearance, and deterministic local results remain
+authoritative over model prose.
+
 Current schema 1.21 JSON artifacts contain a canonical payload hash. Comparison, score, both graph types, and transfer artifacts also record each direct parent's role, run ID, path, and file hash; downstream tools verify those references before combining artifacts. Final reports list the upstream artifacts actually read and their hashes, while report manifests record the audit inventory and Markdown file hash. Profile-enabled artifacts and run manifests also record profile versions and package-owned registry hashes. Report and run manifests do not reference themselves, avoiding circular hashes. This detects accidental modification and same-source cross-run mixing, but it is not a digital signature or an identity guarantee.
 
 ### Claim Relationship Diagnostics
@@ -324,8 +349,12 @@ evidence, but this classification remains model-assisted and reviewable. All dom
 held-out calibration claim.
 
 An offline calibration helper is available for explicitly labelled Evidence Cards (`scripts/run_isac_calibration.py`).
-It reports descriptive activation/risk-rule metrics and inter-run stability only. The checked-in fixture is synthetic;
-no expert-labelled or held-out ISAC benchmark is claimed.
+It reports descriptive activation metrics, aggregate and per-rule risk metrics, exact citation-set accuracy, UAR/CAR,
+and inter-run stability. Threshold selection is calibration-only and is applied to held-out cases only after freezing.
+The checked-in fixture is synthetic; no expert-labelled or held-out ISAC benchmark is claimed. Human labels must be
+supplied through `load_expert_calibration_cases`; the CLI's `--require-human-annotations` additionally requires a
+two-annotator adjudication record, frozen splits, de-identified source policy, and per-case content hashes. Candidate
+publication metadata is deliberately rejected as ground truth.
 
 ## Reliability Rubric
 

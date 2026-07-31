@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -18,7 +19,7 @@ from hy3_reproscope_mcp.tools import (
     extract_solution_profile,
     render_transfer_report,
 )
-from hy3_reproscope_mcp.transfer_graph import validate_transfer_graph
+from hy3_reproscope_mcp.transfer_graph import require_validated_transfer_graph, validate_transfer_graph
 from hy3_reproscope_mcp.transfer_models import SolutionProfileResult, TransferAssessmentResult
 from hy3_reproscope_mcp.workspace import parent_artifact_reference
 
@@ -320,13 +321,17 @@ async def test_transfer_workflow_writes_lineage_validated_report(tmp_path) -> No
     assert graph.metrics.source_closure_ratio == 1
     assert report.source_run_ids == [profile.run_id, assessment.run_id]
     assert report.transfer_graph_run_id == graph.run_id
+    assert report.graph_validated is True
     assert len(report.artifact_inventory) == 3
     markdown = (tmp_path / "artifacts" / report.report_path).read_text(encoding="utf-8")
     assert "# CPU edge transfer assessment" in markdown
     assert "## Assumption compatibility" in markdown
     assert "## Dependency and resource feasibility" in markdown
     assert "## Transfer evidence graph" in markdown
+    assert "graph_validated=true" in markdown
     assert "does not predict point performance" in markdown
+    manifest = json.loads((tmp_path / "artifacts" / report.manifest_path).read_text(encoding="utf-8"))
+    assert manifest["graph_validated"] is True
 
     invalid_graph = graph.model_copy(deep=True)
     invalid_graph.edges.append(
@@ -341,6 +346,10 @@ async def test_transfer_workflow_writes_lineage_validated_report(tmp_path) -> No
     )
     with pytest.raises(EvidenceGraphValidationError, match="Illegal adapted_for endpoints"):
         validate_transfer_graph(invalid_graph)
+
+    unmarked_graph = graph.model_copy(update={"graph_validated": False})
+    with pytest.raises(EvidenceGraphValidationError, match="graph_validated=true"):
+        require_validated_transfer_graph(unmarked_graph)
 
     wrong_lineage = graph.model_copy(deep=True)
     wrong_lineage.source_run_ids[0] = "other_profile"

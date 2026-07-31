@@ -6,6 +6,7 @@ import re
 from dataclasses import dataclass
 
 from ...loaders import LoadedBundle
+from .constants import ISAC_DEFAULT_ACTIVATION_THRESHOLD
 
 _EXPLICIT_PATTERNS = {
     "integrated sensing and communication": r"\bintegrated sensing and communications?\b",
@@ -48,7 +49,19 @@ class IsacDetection:
 
     @property
     def detected(self) -> bool:
-        return self.confidence >= 0.80
+        return self.detected_at(ISAC_DEFAULT_ACTIVATION_THRESHOLD)
+
+    def detected_at(self, threshold: float = ISAC_DEFAULT_ACTIVATION_THRESHOLD) -> bool:
+        """Return activation at an explicit threshold in ``[0, 1]``.
+
+        Keeping the threshold as a parameter makes calibration reproducible and
+        avoids silently changing the production default when a labelled dataset
+        is being tuned.
+        """
+
+        if not 0 <= threshold <= 1:
+            raise ValueError("ISAC activation threshold must be between 0 and 1")
+        return self.confidence >= threshold
 
 
 def detect_isac_profile(bundle: LoadedBundle) -> IsacDetection:

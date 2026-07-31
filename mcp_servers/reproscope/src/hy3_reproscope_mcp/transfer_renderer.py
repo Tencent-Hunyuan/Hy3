@@ -244,6 +244,8 @@ def render_transfer_markdown_report(
                     "Graph relations are constructed and validated locally from the supplied profile and assessment. "
                     "Inferred transfer relations remain conditional evidence, not measured target performance."
                 ),
+                "",
+                f"Graph validation marker: `graph_validated={str(graph.graph_validated).lower()}`.",
             ]
         )
 

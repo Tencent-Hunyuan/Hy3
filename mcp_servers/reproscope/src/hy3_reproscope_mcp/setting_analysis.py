@@ -240,9 +240,19 @@ def _extract_bundle_settings(bundle: LoadedBundle) -> dict[str, list[SettingObse
             source_observations = _extract_structured_source(source)
         else:
             source_observations = _extract_text_source(source)
+            if source.structured_summary:
+                _merge_observations(source_observations, _extract_structured_mapping(source))
         for setting, values in source_observations.items():
             observations[setting].extend(values)
     return {setting: _deduplicate_observations(values) for setting, values in observations.items()}
+
+
+def _merge_observations(
+    target: dict[str, list[SettingObservation]],
+    additions: dict[str, list[SettingObservation]],
+) -> None:
+    for setting, values in additions.items():
+        target[setting].extend(values)
 
 
 def _extract_text_source(source: LoadedSource) -> dict[str, list[SettingObservation]]:
@@ -282,6 +292,39 @@ def _extract_structured_source(source: LoadedSource) -> dict[str, list[SettingOb
     locator = source.segments[0].locator
     for key, value in _walk_scalar_items(payload):
         rule = _RULE_BY_ALIAS.get(_normalize_key(key))
+        if rule is None:
+            continue
+        normalized = _normalize_value(rule, str(value))
+        if normalized is None:
+            continue
+        extracted[rule.name].append(
+            SettingObservation(
+                raw_value=str(value),
+                normalized_value=normalized,
+                citation=_citation(
+                    reference=reference,
+                    locator=locator,
+                    value=str(value),
+                    setting=rule.name,
+                ),
+            )
+        )
+    return extracted
+
+
+def _extract_structured_mapping(source: LoadedSource) -> dict[str, list[SettingObservation]]:
+    """Extract known settings from YAML/log nested summaries when available."""
+
+    extracted: dict[str, list[SettingObservation]] = defaultdict(list)
+    if not source.structured_summary or not source.segments:
+        return extracted
+    flattened = source.structured_summary.get("flattened_scalars", {})
+    if not isinstance(flattened, dict):
+        return extracted
+    reference = source.segments[0].reference
+    locator = source.segments[0].locator
+    for key, value in flattened.items():
+        rule = _RULE_BY_ALIAS.get(_normalize_key(str(key).split(".")[-1]))
         if rule is None:
             continue
         normalized = _normalize_value(rule, str(value))
