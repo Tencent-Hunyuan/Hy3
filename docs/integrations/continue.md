@@ -1,3 +1,4 @@
+
 # 在 Continue 中使用 Hy3
 
 Continue 适合在 IDE 内做代码问答、编辑、重构和补全。Hy3 可以通过 OpenAI 兼容配置接入 Continue。
@@ -58,9 +59,9 @@ API Key: <TOKENHUB_API_KEY>
 
 ## 截图/GIF
 
-- `assets/continue-config.png`：模型配置。
-- `assets/continue-context-chat.gif`：选中代码后提问。
-- `assets/continue-edit.gif`：Hy3 生成修改和测试建议。
+![Hy3 六工具接入演示](./assets/hy3-six-tools-demo.gif)
+
+GIF 中的 Continue 片段展示了 OpenAI Compatible 配置、选中代码后的上下文问答和重构建议验证。
 
 ## 常见问题
 
