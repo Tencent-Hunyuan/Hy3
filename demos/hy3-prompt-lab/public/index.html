@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hy3 Prompt Lab · 腾讯混元 Hy3 演示台</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">🐯</span>
+      <h1>Hy3 Prompt Lab</h1>
+      <span class="tag">腾讯混元 · rhinobird2026</span>
+    </div>
+    <div class="config">
+      <label>模型
+        <select id="model"></select>
+      </label>
+      <label>对比
+        <select id="compareModel">
+          <option value="">关</option>
+        </select>
+      </label>
+      <label>Tools
+        <select id="toolMode">
+          <option value="auto" selected>auto</option>
+          <option value="all">all</option>
+          <option value="none">关</option>
+          <option value="calculate">仅 calculate</option>
+          <option value="search_knowledge_base">仅 KB</option>
+          <option value="get_current_time">仅 time</option>
+        </select>
+      </label>
+      <label>T
+        <input type="number" id="temperature" value="0.7" step="0.1" min="0" max="2" />
+      </label>
+      <label>Max
+        <input type="number" id="maxTokens" value="1024" step="64" min="64" max="8192" />
+      </label>
+      <span id="statusDot" class="dot dot-red" title="未连接"></span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="pane left">
+      <div class="pane-head">
+        <h2>💬 自由对话</h2>
+        <div class="actions">
+          <button id="btnClear" class="btn btn-ghost">清空</button>
+          <button id="btnExport" class="btn btn-ghost">导出</button>
+        </div>
+      </div>
+      <div id="messages" class="messages"></div>
+      <div class="composer">
+        <textarea id="input" rows="3" placeholder="问点什么…（Shift+Enter 换行，Enter 发送）"></textarea>
+        <button id="btnSend" class="btn btn-primary">发送 ⏎</button>
+        <button id="btnStop" class="btn btn-danger" disabled>停止</button>
+      </div>
+    </section>
+
+    <section class="pane right">
+      <div class="pane-head">
+        <h2>🧪 Preset 实验室</h2>
+        <span class="hint">点一下，Hy3 立马上场</span>
+      </div>
+
+      <div class="preset-group">
+        <h3>推理 / 长文</h3>
+        <div class="chips">
+          <button class="chip" data-preset="long-article">📰 写一篇 2000 字长文</button>
+          <button class="chip" data-preset="code-review">🔍 代码审查</button>
+          <button class="chip" data-preset="contract-risk">📑 合同风险点提取</button>
+          <button class="chip" data-preset="sql-gen">🗄️ 生成 SQL</button>
+        </div>
+      </div>
+
+      <div class="preset-group">
+        <h3>🛠 Agent / 工具调用</h3>
+        <div class="chips">
+          <button class="chip" data-preset="agent-calc">🧮 算数学：5!+12²</button>
+          <button class="chip" data-preset="agent-time">⏰ 查当前时间</button>
+          <button class="chip" data-preset="agent-kb">📚 知识库：Hy3 怎么计费？</button>
+          <button class="chip" data-preset="agent-multi">🔗 多工具：现在时间 + 123×456 + KB</button>
+        </div>
+      </div>
+
+      <div class="preset-group">
+        <h3>创作 / 翻译</h3>
+        <div class="chips">
+          <button class="chip" data-preset="translate">🌐 中英互译</button>
+          <button class="chip" data-preset="marketing">✍️ 营销文案</button>
+          <button class="chip" data-preset="story">📖 短篇故事</button>
+        </div>
+      </div>
+
+      <div class="preset-group">
+        <h3>工具调用追踪</h3>
+        <pre id="trace" class="trace">等待第一次 Agent 调用…</pre>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

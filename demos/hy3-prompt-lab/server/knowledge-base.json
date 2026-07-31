@@ -1,0 +1,12 @@
+[
+  {"q": "Hy3 是什么？", "a": "Hy3 是腾讯混元大模型系列，强调推理、Agent、工具调用与长文生成，覆盖 Pro / Standard / Lite / Turbo 多个尺寸，可通过 OpenAI 兼容协议接入。"},
+  {"q": "Hy3 怎么计费？", "a": "按 token 计费，输入和输出分别计价，Pro 系列最贵但能力最强，Lite 系列适合高并发低成本场景。走 OpenRouter 时按 OpenRouter 标价结算。"},
+  {"q": "Hy3 支持 Function Calling 吗？", "a": "支持。Hy3 全系走 OpenAI 兼容的 tools 字段，支持多工具并行调用、tool_choice=auto/none/required 三种模式。"},
+  {"q": "Hy3 怎么接入 Cursor？", "a": "在 Cursor Settings → Models → Override OpenAI Base URL 填入 OpenRouter 的 https://openrouter.ai/api/v1，模型名填 tencent/hunyuan-a13b 即可。详细步骤见 docs/integrations/rhinobird2026/cursor.md。"},
+  {"q": "Hy3 最大上下文多少？", "a": "hunyuan-pro 支持 128k token 上下文，hunyuan-standard 32k，hunyuan-lite 8k；长文生成建议选 Pro。"},
+  {"q": "Hy3 支持多模态吗？", "a": "hunyuan-vision 支持图像理解，hunyuan-turbo 部分版本支持语音。文字/代码/工具调用场景走 hunyuan-a13b 或 hunyuan-pro。"},
+  {"q": "Hy3 在 Dify 里怎么用？", "a": "在 Dify Settings → Model Provider 添加 OpenAI-API-Compatible，base URL 填 OpenRouter 地址，模型名填 tencent/hunyuan-a13b，开启 Function Calling 开关即可。"},
+  {"q": "Hy3 和其他国产模型比有什么优势？", "a": "原生 OpenAI 兼容、Function Calling 协议最完整、上下文长度大、推理/代码/Agent 三项均衡，且与腾讯云生态（CodeBuddy / WorkBuddy / Dify 自部署）无缝集成。"},
+  {"q": "Hy3 的开源版本在哪？", "a": "GitHub: https://github.com/Tencent-Hunyuan ，包含 Hy3 的多个尺寸模型权重与推理代码，支持本地部署。"},
+  {"q": "Hy3 在 CodeBuddy / WorkBuddy 里怎么用？", "a": "CodeBuddy 在 Settings → Model Provider → Add Custom Provider，WorkBuddy 在 ~/.workbuddy/providers.json 写入 hy3-openrouter 配置项，详见 docs/integrations/rhinobird2026/codebuddy-workbuddy.md。"}
+]
