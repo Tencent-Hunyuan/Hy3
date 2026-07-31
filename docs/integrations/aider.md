@@ -1,3 +1,4 @@
+
 # 在 Aider 中使用 Hy3
 
 Aider 是终端内的结对编程工具，适合让 Hy3 直接阅读 Git 仓库、修改文件并生成提交。
@@ -59,9 +60,9 @@ aider --model openai/hy3
 
 ## 截图/GIF
 
-- `assets/aider-start.png`：启动命令和模型名，Key 不出镜。
-- `assets/aider-first-chat.gif`：分析 README。
-- `assets/aider-diff.gif`：生成文件并展示 diff。
+![Hy3 六工具接入演示](./assets/hy3-six-tools-demo.gif)
+
+GIF 中的 Aider 片段展示了终端环境变量、`openai/hy3` 模型启动方式、项目分析和 diff 任务验证。
 
 ## 常见问题
 
