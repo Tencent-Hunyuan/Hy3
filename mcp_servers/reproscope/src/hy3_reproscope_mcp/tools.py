@@ -30,6 +30,7 @@ from .metrics import (
     validate_group_analysis_request,
 )
 from .models import (
+    SCHEMA_VERSION,
     ArtifactAuditEntry,
     ArtifactIntegrity,
     BuildEvidenceGraphResult,
@@ -2024,7 +2025,7 @@ def _read_result_artifact(
     model_type: type[ToolResultBase],
     role: str,
 ) -> tuple[Any, ParentArtifactReference]:
-    payload, artifact = workspace.read_json_artifact_with_reference(raw_path)
+    payload, artifact = workspace.read_json_artifact_with_reference(raw_path, expected_schema=SCHEMA_VERSION)
     result = model_type.model_validate(payload)
     return result, parent_artifact_reference(role, artifact)
 

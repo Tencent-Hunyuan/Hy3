@@ -83,6 +83,10 @@ class ArtifactIntegrityError(ReproScopeError):
     code = "ARTIFACT_INTEGRITY_ERROR"
 
 
+class ArtifactSchemaCompatibilityError(ReproScopeError):
+    code = "ARTIFACT_SCHEMA_INCOMPATIBLE"
+
+
 class ArtifactLineageError(ReproScopeError):
     code = "ARTIFACT_LINEAGE_ERROR"
 

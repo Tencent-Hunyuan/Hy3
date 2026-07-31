@@ -5,8 +5,9 @@ import json
 import pytest
 
 from hy3_reproscope_mcp.config import Settings
-from hy3_reproscope_mcp.errors import ArtifactIntegrityError
-from hy3_reproscope_mcp.models import SCHEMA_VERSION
+from hy3_reproscope_mcp.errors import ArtifactIntegrityError, ArtifactSchemaCompatibilityError
+from hy3_reproscope_mcp.models import SCHEMA_VERSION, ExtractClaimsResult
+from hy3_reproscope_mcp.tools import _read_result_artifact
 from hy3_reproscope_mcp.workspace import Workspace, canonical_payload_hash
 
 
@@ -89,3 +90,53 @@ def test_explicit_schema_1_5_artifact_remains_readable(tmp_path) -> None:
     payload = workspace.read_json_artifact("claims_legacy/extract_claims.json")
 
     assert payload["summary"] == "Legacy analysis."
+
+
+@pytest.mark.parametrize("schema_version", ["1.20", None, "1.22"])
+def test_business_artifact_reader_rejects_non_current_schema(tmp_path, schema_version) -> None:
+    workspace = _workspace(tmp_path)
+    artifact = workspace.write_json_artifact(
+        "claims_compatibility",
+        "extract_claims.json",
+        {
+            "run_id": "claims_compatibility",
+            "summary": "Compatibility check.",
+            "core_claims": [],
+            "experiment_settings": [],
+            "missing_details": [],
+        },
+    )
+    artifact_path = workspace.resolve_artifact_path(artifact.relative_path)
+    payload = json.loads(artifact_path.read_text(encoding="utf-8"))
+    if schema_version is None:
+        payload.pop("schema_version", None)
+    else:
+        payload["schema_version"] = schema_version
+    payload.pop("artifact_integrity", None)
+    artifact_path.write_text(json.dumps(payload), encoding="utf-8")
+
+    with pytest.raises(ArtifactSchemaCompatibilityError) as exc_info:
+        _read_result_artifact(workspace, artifact.relative_path, ExtractClaimsResult, "claims")
+
+    assert exc_info.value.code == "ARTIFACT_SCHEMA_INCOMPATIBLE"
+    assert "Expected Schema 1.21" in exc_info.value.message
+
+
+def test_business_artifact_reader_accepts_current_schema(tmp_path) -> None:
+    workspace = _workspace(tmp_path)
+    artifact = workspace.write_json_artifact(
+        "claims_current",
+        "extract_claims.json",
+        {
+            "run_id": "claims_current",
+            "summary": "Current schema.",
+            "core_claims": [],
+            "experiment_settings": [],
+            "missing_details": [],
+        },
+    )
+
+    result, parent = _read_result_artifact(workspace, artifact.relative_path, ExtractClaimsResult, "claims")
+
+    assert result.schema_version == SCHEMA_VERSION
+    assert parent.schema_version == SCHEMA_VERSION

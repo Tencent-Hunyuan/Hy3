@@ -13,6 +13,7 @@ from .config import Settings
 from .errors import (
     ArtifactIntegrityError,
     ArtifactNotFoundError,
+    ArtifactSchemaCompatibilityError,
     FileTooLargeError,
     ParseError,
     PathPolicyError,
@@ -157,6 +158,8 @@ class Workspace:
     def read_json_artifact_with_reference(
         self,
         raw_path: str,
+        *,
+        expected_schema: str | None = None,
     ) -> tuple[dict[str, Any], ArtifactReference]:
         artifact_path = self.resolve_artifact_path(raw_path)
         try:
@@ -170,6 +173,8 @@ class Workspace:
             raise WorkspaceError(f"Could not read ReproScope artifact: {raw_path}") from exc
         if not isinstance(payload, dict):
             raise ParseError(f"Artifact must contain a JSON object: {raw_path}")
+        if expected_schema is not None:
+            self.require_artifact_schema(raw_path, payload, expected_schema)
         self._verify_json_integrity(raw_path, payload)
         run_id = payload.get("run_id")
         if not isinstance(run_id, str) or not run_id:
@@ -183,6 +188,24 @@ class Workspace:
             payload_hash=integrity["payload_hash"] if isinstance(integrity, dict) else None,
             schema_version=str(payload.get("schema_version", "legacy")),
         )
+
+    @staticmethod
+    def require_artifact_schema(raw_path: str, payload: dict[str, Any], expected_schema: str) -> None:
+        """Reject artifacts that are not produced for the current business schema.
+
+        ``read_json_artifact`` intentionally remains a low-level forensic reader. Business
+        tools call this guard before Pydantic validation so old, missing, and future schemas
+        receive one actionable compatibility error instead of an incidental field error.
+        """
+
+        actual = payload.get("schema_version")
+        if actual != expected_schema:
+            actual_label = "missing" if actual is None else str(actual)
+            raise ArtifactSchemaCompatibilityError(
+                f"Artifact Schema {actual_label} is not compatible with this tool. "
+                f"Expected Schema {expected_schema}. Regenerate the upstream artifact.",
+                hint=f"Re-run the upstream ReproScope tool to produce Schema {expected_schema}: {raw_path}",
+            )
 
     def resolve_artifact_path(self, raw_path: str) -> Path:
         candidate = Path(raw_path).expanduser()
