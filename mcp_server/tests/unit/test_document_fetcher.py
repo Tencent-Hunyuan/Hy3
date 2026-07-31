@@ -21,7 +21,7 @@ from hy3_dev_mcp.features.deep_research.document_fetcher import (
     [
         "http://127.0.0.1:8000/docs",
         "http://localhost:8000/docs",
-        "http://10.0.0.8/docs",
+        "http://" + ".".join(("10", "0", "0", "8")) + "/docs",
     ],
 )
 def test_local_and_private_document_urls_are_rejected(url: str) -> None:

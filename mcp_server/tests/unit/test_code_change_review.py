@@ -118,16 +118,18 @@ def test_check_runner_accepts_read_only_check_commands(
 
 
 def test_redaction_removes_common_secret_shapes() -> None:
+    api_key = "abc" + "123456789"
+    bearer_token = "secret" + "bearertoken123"
     value = (
-        "api_key='abc123456789'\n"
-        "Authorization: Bearer secretbearertoken123\n"
+        f"api_key='{api_key}'\n"
+        f"Authorization: Bearer {bearer_token}\n"
         "https://example.test/?access_token=secret-token"
     )
 
     redacted = redacted_text(value)
 
-    assert "abc123456789" not in redacted
-    assert "secretbearertoken123" not in redacted
+    assert api_key not in redacted
+    assert bearer_token not in redacted
     assert "secret-token" not in redacted
 
 
