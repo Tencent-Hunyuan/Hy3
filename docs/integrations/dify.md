@@ -1,3 +1,4 @@
+
 # 在 Dify 中使用 Hy3
 
 Dify 适合快速搭建基于 Hy3 的聊天应用、Agent 应用和工作流应用。通过 OpenAI API-compatible 供应商即可接入 Hy3。
@@ -62,9 +63,9 @@ LLM 提示词示例：
 
 ## 截图/GIF
 
-- `assets/dify-provider.png`：模型供应商配置，Key 打码。
-- `assets/dify-chat.gif`：Chat App 首次对话。
-- `assets/dify-workflow.gif`：Workflow App 输入目标并输出计划。
+![Hy3 六工具接入演示](./assets/hy3-six-tools-demo.gif)
+
+GIF 中的 Dify 片段展示了 OpenAI-API-compatible Provider、`hy3` 模型配置、Chat App 首次对话和 Workflow 输出验证。
 
 ## 常见问题
 
