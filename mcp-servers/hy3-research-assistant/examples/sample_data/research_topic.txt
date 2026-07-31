@@ -1,0 +1,14 @@
+Hy3 (Tencent Hunyuan) is a 295B-parameter Mixture-of-Experts model optimized for
+reasoning, agent workflows, and long-context tasks.
+
+This sample topic is used by examples/demo_client.py to demonstrate the
+deep research pipeline without requiring a live Hy3 endpoint for the search step.
+
+Research Topic: Mixture-of-Experts (MoE) Architecture in Large Language Models
+
+Key questions:
+1. How do MoE models achieve higher capacity with fewer active parameters?
+2. What are the trade-offs between dense and sparse architectures?
+3. How does Hy3's 295B/21B active design compare to other flagship models?
+
+Expected sources: academic papers, technical blogs, model cards from HuggingFace.

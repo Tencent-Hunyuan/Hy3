@@ -1,0 +1,24 @@
+# hy3-research-assistant-mcp Demo Output
+# Generated: 2026-07-31T18:53:14.288874
+
+Available tools: ['search_web', 'read_document', 'deep_analyze', 'synthesize_report', 'research_pipeline']
+
+=== Tool 1: search_web ===
+No search results found. Try rephrasing your query or provide context manually.
+
+=== Tool 2: read_document ===
+--- File: E:\Hy3\mcp-servers\hy3-research-assistant\examples\sample_data\research_topic.txt ---
+Hy3 (Tencent Hunyuan) is a 295B-parameter Mixture-of-Experts model optimized for
+reasoning, agent workflows, and long-context tasks.
+
+This sample topic is used by examples/demo_client.py to demonstrate the
+deep research pipeline without requiring a live Hy3 endpoint for the search step.
+
+Research Topic: Mixture-of-Experts (MoE) Architecture in Large Language Models
+
+Key questions:
+1. How do MoE models
+
+=== Tool 3: deep_analyze — SKIPPED (SKIP_HY3=1) ===
+
+--- stderr ---
