@@ -467,7 +467,7 @@ Python 会重建维度和权重，并按有分数维度的覆盖权重归一化�
 | wheel 环境 `pip check` | 通过，无损坏依赖 | 依赖一致性 |
 | wheel 环境 Tool discovery | 10 个 Tool；`domain_profile`、`group_by/group_filters`、仓库审计与可选仓库工件参数均已核对 | 从构建产物验证 MCP Schema |
 | stdio 模块入口与控制台入口 | 两个入口均完成真实 `initialize` 和 `tools/list`，各发现相同 10 个 Tool | MCP 协议回归 |
-| ReproScope 自仓库静态审计 | 72 files、58 dependencies、10 entrypoints、16 env names、lockfile present、0 gaps、0 warnings | 未执行仓库代码，扫描未截断；lockfile 已固定版本，下载哈希仍未锁定 |
+| ReproScope 自仓库静态审计 | 72 files、58 dependencies、10 entrypoints、16 env names、lockfile present、0 gaps、0 warnings | 未执行仓库代码，扫描未截断；lockfile 版本与 663 个下载 SHA-256 均已固定 |
 
 早期一个内联 stdio 命令曾因 PowerShell 引号解析失败；该命令编写问题现已由独立 `scripts/stdio_smoke.py`
 取代，并已从隔离 wheel 环境对模块入口和 console script 分别验证成功。
@@ -882,3 +882,4 @@ PR 应展示：
 | Abstention | 证据不足时拒绝评分、拒绝映射或降低结论强度 |
 | UAR | Unsupported Assertion Rate，无支持断言率 |
 | CAR | Correct Abstention Rate，正确拒答率 |
+Latest code candidate note (2026-08-01): `dist/hy3_reproscope_mcp-0.15.0-py3-none-any.whl` SHA-256 is `C272FE4DD72A5C0A4CFC512CEAB1F47F14311E67EA95C2FD34167379B64F8A50`; online revalidation is blocked by Hy3 HTTP 402 quota exhaustion, and current-version GUI evidence is still pending.

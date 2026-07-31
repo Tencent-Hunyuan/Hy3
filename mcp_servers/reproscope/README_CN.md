@@ -107,7 +107,7 @@ Linux / macOS：
 要复现已验证的 0.15.0 开发/CI 环境，先安装仓库内的精确版本锁文件，再以不重新解析依赖的方式安装本地项目：
 
 ```bash
-python -m pip install -r requirements.lock
+python -m pip install --require-hashes -r requirements.lock
 python -m pip install -e . --no-deps
 ```
 
@@ -215,7 +215,8 @@ requirements 文件、Conda 环境文件、常见锁文件、README shell 代码
 审计结果会记录 `execution_policy=static_read_only`，并提供默认拒绝的第三方执行预检。传入
 `execution_command` 只会记录命令 SHA-256 并返回 `status=denied`、`executed=false`；服务不会启动命令、联网或安装依赖。
 依赖下载哈希覆盖率通过 `download_hash_count`、`download_hash_coverage` 和 `download_hashes_complete` 暴露；当前
-lockfile 尚未提供完整 `--require-hashes` 集合时会报告 `DOWNLOAD_HASHES_NOT_LOCKED`。
+lockfile 已为通用、源码和平台专用分发文件提供 SHA-256 哈希。安装时使用 `--require-hashes`，哈希缺失或下载
+文件被替换都会 fail-closed；审计仍会报告覆盖率和 `DOWNLOAD_HASHES_NOT_LOCKED`（仅在其他项目锁文件不完整时）。
 
 YAML 使用安全、拒绝 alias 和自定义 Python tag 的解析器，并限制嵌套深度和节点数；LOG 保留原文行定位，同时只生成
 有界的 key/value 结构摘要。输入文本始终是不可信证据；可通过 `REPROSCOPE_PROMPT_INJECTION_POLICY=reject`
@@ -313,6 +314,7 @@ Profile 区分纯理论、仿真、硬件在环、SDR、空口和真实数据集
 分组键和内容哈希用于阻止 split 泄漏。当前 fixture 完全由合成材料组成，不宣称专家标注或 held-out ISAC benchmark。
 真实标签必须通过 `load_expert_calibration_cases` 导入；严格 CLI 门禁要求至少两名独立标注者、仲裁完成、split 冻结、
 脱敏材料策略和每个案例的内容哈希。`evals/isac_expert_annotation_template.json` 是空模板，不是真实数据集。
+严格导入还会校验去标识标注者/仲裁者 ID、协议版本、仲裁记录、观测到的一致性指标，以及逐案例源材料 SHA-256 清单；清单与 `content_hash` 不一致时拒绝评测。报告会输出标签与预测指纹，便于复核 held-out 结果而不公开脱敏全文。仓库仍不伪造专家标签，当前没有真实 UAR/CAR 或阈值 benchmark 结论。
 
 ## 可靠性量表
 
@@ -366,7 +368,7 @@ Profile 区分纯理论、仿真、硬件在环、SDR、空口和真实数据集
 安装精确版本的开发/CI 依赖并运行检查：
 
 ```bash
-python -m pip install -r requirements.lock
+python -m pip install --require-hashes -r requirements.lock
 python -m pip install -e . --no-deps
 ruff check .
 ruff format --check .
@@ -375,6 +377,15 @@ python scripts/run_offline_eval.py
 python scripts/run_transfer_offline_eval.py
 python -m build --no-isolation
 ```
+
+`.github/workflows/ci.yml` 会在 Pull Request 中执行精确依赖安装、lint、测试、离线评测、构建、发行包内容检查和
+`pip check`。push/PR CI 不会调用真实 Hy3；在线验证只能通过手动 `workflow_dispatch`，并使用受保护的
+`live-validation` 环境密钥。三条在线脚本强制使用 `REPROSCOPE_PROMPT_INJECTION_POLICY=reject`，打印前校验脱敏
+JSON 摘要；若出现凭据字段、无效哈希、未完成 manifest 或任何非 `false` 的执行标记，门禁会失败。
+
+`scripts/run_live_wheel_validation.py` 是独立的 wheel 冒烟工具。其 `--execute` 路径默认拒绝，必须同时设置
+`REPROSCOPE_RUN_LIVE=1` 和显式的 `REPROSCOPE_ALLOW_CONTROLLED_EXECUTION=1`；它不是沙箱，不能指向未经审查的
+第三方仓库。不带 `--execute` 时只检查 wheel 元数据和 SHA-256 摘要。
 
 论文复现离线评测套件会用仓库内置的 Hy3 响应依次运行五个 Tool。两个案例分别核验正常评分和证据不足时的正确拒答，
 共包含 49 项检查，不需要 API Key。可使用 `--output evaluation-result.json` 保存符合

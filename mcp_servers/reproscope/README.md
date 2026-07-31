@@ -112,14 +112,13 @@ For the verified 0.15.0 development and CI environment, install the checked-in e
 installing the local project without resolving a second dependency graph:
 
 ```bash
-python -m pip install -r requirements.lock
+python -m pip install --require-hashes -r requirements.lock
 python -m pip install -e . --no-deps
 ```
 
-The lockfile pins package versions. Per-file download hashes are audited at dependency level through
-`download_hash_count`, `download_hash_coverage`, and `download_hashes_complete`, but the checked-in lockfile does not
-yet include a complete `--require-hashes` set; repository audits report `DOWNLOAD_HASHES_NOT_LOCKED` until a
-platform-aware hash lock is generated.
+The lockfile pins package versions and includes SHA-256 hashes for universal, source, and platform-specific
+distributions. Install it with `--require-hashes` so a changed or unlisted download fails closed. Repository audits
+expose the same coverage through `download_hash_count`, `download_hash_coverage`, and `download_hashes_complete`.
 
 ### 2. Add the Server to an MCP Client
 
@@ -232,6 +231,11 @@ preflight. A requested command is represented only by a SHA-256 digest and is re
 external sandbox can enforce resource, network, credential, and output limits. ReproScope does not run subprocesses or
 install repository dependencies.
 
+The separate `hy3_reproscope_mcp.execution.run_controlled_command` API can run one allowlisted Python script only
+through `bubblewrap` (Linux) or `sandbox-exec` (macOS), with no shell, no inherited credentials, an in-root working
+directory, bounded resources/output, and disabled network. It refuses to run when the external sandbox is unavailable;
+the MCP repository-audit tool never calls this API.
+
 The repository-audit tool accepts an optional `execution_command` solely to make that refusal auditable in the returned
 artifact. It never starts the command, even when the requested path is inside the allowed root.
 
@@ -240,10 +244,11 @@ structures are rejected or bounded. Logs remain available as line-addressable ev
 `key: value` fields are exposed in a bounded structured summary. A deliberately minimal environment that omits the
 runtime YAML dependency retains plain YAML as UTF-8 text and records parser status instead of guessing.
 
-Source text is always untrusted evidence. Possible prompt-injection signals are recorded as warnings and included in
-the prompt payload with an explicit best-effort/no-absolute-protection marker. For a fail-closed ingestion boundary,
-set `REPROSCOPE_PROMPT_INJECTION_POLICY=reject`; this refuses sources that match the detector before any Hy3 request,
-but an empty detector result is never a security clearance.
+Source text is always untrusted evidence. The default `REPROSCOPE_PROMPT_INJECTION_POLICY=reject` boundary refuses
+sources that match the detector before any Hy3 request. `warn` is an explicit compatibility escape hatch for manually
+reviewed data only; it never makes source text actionable. Unicode controls, literal patterns, and common Base64,
+percent-encoded, and Unicode-escaped instruction forms are checked, but an empty detector result is never a security
+clearance.
 
 ### Experiment Groups
 
@@ -355,6 +360,9 @@ The checked-in fixture is synthetic; no expert-labelled or held-out ISAC benchma
 supplied through `load_expert_calibration_cases`; the CLI's `--require-human-annotations` additionally requires a
 two-annotator adjudication record, frozen splits, de-identified source policy, and per-case content hashes. Candidate
 publication metadata is deliberately rejected as ground truth.
+Strict imports also require de-identified annotator IDs, an adjudication record ID, a frozen source manifest whose
+SHA-256 values match every case, and an observed inter-annotator agreement value. Reports include separate label and
+prediction fingerprints so a held-out result can be reproduced without publishing the labelled source material.
 
 ## Reliability Rubric
 
@@ -409,7 +417,7 @@ The transfer rubric also requires at least 50% assessed weight. A high-risk item
 Install the exact development/CI dependency set and run the checks:
 
 ```bash
-python -m pip install -r requirements.lock
+python -m pip install --require-hashes -r requirements.lock
 python -m pip install -e . --no-deps
 ruff check .
 ruff format --check .
@@ -418,6 +426,18 @@ python scripts/run_offline_eval.py
 python scripts/run_transfer_offline_eval.py
 python -m build --no-isolation
 ```
+
+`.github/workflows/ci.yml` runs the same locked install, lint, tests, offline evaluations, package build, distribution
+content check, and `pip check` on pull requests. Live Hy3 calls are never part of push/PR CI. They are available only
+through a manually approved `workflow_dispatch` input and protected `live-validation` environment secrets. The three
+live scripts force `REPROSCOPE_PROMPT_INJECTION_POLICY=reject` and validate their redacted JSON summary before printing;
+the gate rejects leaked credential fields, invalid hashes, non-completed manifests, or any execution flag other than
+`false`.
+
+`scripts/run_live_wheel_validation.py` is a separate wheel smoke runner. Its `--execute` path is default-deny and
+requires both `REPROSCOPE_RUN_LIVE=1` and the explicit `REPROSCOPE_ALLOW_CONTROLLED_EXECUTION=1` opt-in; it is not a
+sandbox and must never be pointed at an unreviewed third-party repository. Without `--execute`, it only verifies the
+wheel metadata and SHA-256 digest.
 
 The paper-workflow offline suite replays checked-in Hy3 responses through all five tools. Its two cases validate the normal scoring
 path and correct abstention under insufficient evidence with 49 checks, without an API key. Use

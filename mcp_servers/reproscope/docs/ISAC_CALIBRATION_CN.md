@@ -52,6 +52,10 @@ python scripts/run_isac_calibration.py \
 
 `--select-threshold` 只使用 calibration split 中带 `confidence` 的预测选择激活阈值，然后把冻结阈值应用到所有 split；held-out 不参与选择。加载和评估都会拒绝同一 `group_id` 或 `content_hash` 跨 split，防止同一论文/场景泄漏到 held-out。仓库不伪造专家标签；外部标注者应在导入前补齐脱敏片段、精确页/行定位、标注来源和分歧处理记录。
 
+使用 `--require-human-annotations` 时，协议还必须提供去标识的 `annotator_ids`、`adjudicator_id`、仲裁记录 ID、标注协议版本、观察到的标注一致性指标，以及覆盖每个案例的 `source_manifest`。清单中的 SHA-256 必须与 Evidence Card 的 `content_hash` 一一匹配；缺少案例、额外案例或摘要不一致都会拒绝导入。这些字段是可审计的来源声明，不会把声明本身当作专家真值。
+
+报告额外包含 `label_fingerprint` 和 `prediction_fingerprint`。前者在改变阈值或重跑预测后保持不变，后者随预测变化；两者都只对规范化的脱敏结构计算 SHA-256，不会把全文或用户路径写入公开产物。一个案例的多次预测必须使用不同的 `run_id`，避免重复记录虚增稳定性。
+
 ## 当前状态
 
 `evals/synthetic_isac_calibration.json` 是公开、合成的回归 fixture，覆盖四类 split 和重复预测稳定性。它只证明计算路径和边界行为，不代表真实论文样本、专家标注或 0.16 校准结果。

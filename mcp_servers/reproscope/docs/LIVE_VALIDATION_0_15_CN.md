@@ -139,3 +139,4 @@ $env:HY3_REASONING_EFFORT = 'low'
 2. 远端 CI 结果必须在推送后从 GitHub Actions 获取；本地通过不等于远端通过。
 3. 领域专家标注、真实 Calibration/Held-out、引用准确率和风险阈值尚未产生；当前 `evals/synthetic_isac_calibration.json` 只输出描述性合成指标，UAR/CAR 不能解释为 benchmark。
 4. PR #187 正文尚未通过 GitHub API 同步；本机当前没有可用的 GitHub 写权限。
+Current code candidate (built 2026-08-01, not online revalidated): wheel `C272FE4DD72A5C0A4CFC512CEAB1F47F14311E67EA95C2FD34167379B64F8A50`. The sdist hash is intentionally omitted here to avoid self-reference.

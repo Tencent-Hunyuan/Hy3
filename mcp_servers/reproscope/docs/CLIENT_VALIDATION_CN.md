@@ -15,6 +15,10 @@
 
 两张截图没有 API key、Authorization header、`.env` 内容、用户名或私有 endpoint。它们尚未证明当前 wheel 在 GUI 中完成真实论文、迁移或 ISAC 调用；真实论文链的 run ID、artifact hash 和结果见 [LIVE_VALIDATION_0_15_CN.md](LIVE_VALIDATION_0_15_CN.md)。最小截图 montage 位于 [demo-0.15.0-client-discovery-montage.gif](assets/demo-0.15.0-client-discovery-montage.gif)，它不是完整交互录屏。
 
+完成当前 wheel 的 GUI 调用后，可将脱敏的客户端证据 JSON 交给
+`python scripts/validate_client_evidence.py path/to/client-evidence.json` 校验。该门禁只接受 Schema 1.21、
+0.15.0、十工具、completed run、相对 artifact 路径和 SHA-256 哈希；它不会把截图或客户端文本冒充为模型质量证明。
+
 ## 0.5.0 历史客户端证据
 
 以下内容保持为不可替代旧版记录，不能用来宣称 0.15.0 GUI 真实调用已通过。

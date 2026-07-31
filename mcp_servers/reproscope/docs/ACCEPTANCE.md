@@ -46,6 +46,22 @@ The two-client evidence record is in [CLIENT_VALIDATION_CN.md](CLIENT_VALIDATION
 the older Visual Studio Code comparison call remains explicitly labelled 0.5.0 history and is not a substitute for a
 current-version GUI call.
 
+## Machine-checkable evidence
+
+After a current-wheel GUI call, keep only a credential-free evidence JSON record and validate it with:
+
+```bash
+python scripts/validate_client_evidence.py path/to/client-evidence.json
+```
+
+The validator requires the canonical ten-tool list, Schema 1.21, server 0.15.0, completed run IDs, relative artifact
+paths, SHA-256 content/payload hashes, and `secrets_redacted=true`. It does not claim that a screenshot or record is
+an independent proof of model quality.
+
+For the exact wheel used by a live run, first run `python scripts/run_live_wheel_validation.py` to record its digest.
+The `--execute` path is intentionally opt-in and requires both `REPROSCOPE_RUN_LIVE=1` and
+`REPROSCOPE_ALLOW_CONTROLLED_EXECUTION=1`; it is a runner for this package, not a sandbox for arbitrary repositories.
+
 ## Shared Preparation
 
 1. For development and CI, install `requirements.lock` first and then use `python -m pip install -e . --no-deps`; final acceptance must use the newly built 0.15.0 wheel.

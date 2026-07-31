@@ -9,6 +9,7 @@ dist/
 *.egg-info/
 .pytest_cache/
 .test-tmp/
+pytest-tmp/
 .ruff_cache/
 __pycache__/
 *.py[cod]
