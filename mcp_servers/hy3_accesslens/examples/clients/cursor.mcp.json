@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "hy3-accesslens": {
+      "type": "stdio",
+      "command": "/absolute/path/to/hy3_accesslens/.venv/bin/python",
+      "args": ["-m", "hy3_accesslens"],
+      "env": {
+        "ACCESSLENS_ALLOWED_ROOTS": "/absolute/path/to/frontend",
+        "HY3_BASE_URL": "http://127.0.0.1:8000/v1",
+        "HY3_MODEL": "hy3",
+        "HY3_REASONING_EFFORT": "no_think"
+      }
+    }
+  }
+}

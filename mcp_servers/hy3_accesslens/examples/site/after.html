@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <title>Checkout</title>
+  </head>
+  <body>
+    <h1>Checkout</h1>
+    <h2>Payment details</h2>
+    <img src="card-preview.png" alt="Preview of the selected card">
+    <label for="email">Email</label>
+    <input id="email" type="email">
+    <button aria-label="Confirm payment"><svg aria-hidden="true"></svg></button>
+    <a href="/help" aria-label="Payment help"></a>
+    <iframe src="payment-help.html" title="Payment help"></iframe>
+    <div id="summary">Order summary</div>
+    <label for="coupon">Coupon code</label>
+    <span id="coupon-help">Optional</span>
+    <input id="coupon" aria-describedby="coupon-help" type="text">
+    <a href="/continue">Continue</a>
+  </body>
+</html>
