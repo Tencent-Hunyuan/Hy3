@@ -8,3 +8,6 @@
 Thumbs.db
 __pycache__/
 *.pyc
+
+# Local MCP client configuration must never enter a release commit.
+.vscode/

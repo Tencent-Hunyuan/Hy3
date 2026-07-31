@@ -51,6 +51,9 @@ jobs:
       - name: Install package and development dependencies
         run: python -m pip install -e ".[dev]"
 
+      - name: Check installed dependency consistency
+        run: python -m pip check
+
       - name: Run Ruff lint
         run: python -m ruff check .
 
@@ -66,8 +69,14 @@ jobs:
       - name: Run transfer workflow evaluation
         run: python scripts/run_transfer_offline_eval.py
 
+      - name: Smoke-test module stdio entrypoint
+        run: python scripts/stdio_smoke.py
+
       - name: Build wheel and source distribution
         run: python -m build
+
+      - name: Check distribution contents
+        run: python scripts/check_distribution.py dist --version 0.15.0
 
       - name: Verify wheel installation in an isolated environment
         if: matrix.python-version == '3.13'
@@ -75,7 +84,10 @@ jobs:
         run: |
           python -m venv .wheel-venv
           .wheel-venv/bin/python -m pip install dist/*.whl
+          .wheel-venv/bin/python -m pip check
           .wheel-venv/bin/python -c "import hy3_reproscope_mcp; print(hy3_reproscope_mcp.__version__)"
+          .wheel-venv/bin/python scripts/stdio_smoke.py
+          .wheel-venv/bin/python scripts/stdio_smoke.py --console-script
 
       - name: Upload distributions
         if: matrix.python-version == '3.13'
