@@ -223,3 +223,11 @@ def test_prediction_adapter_deduplicates_repeated_normalized_evidence() -> None:
 def test_calibration_fixture_requires_profile_version() -> None:
     with pytest.raises(ValueError, match="profile_version"):
         load_calibration_cases({"cases": []})
+
+
+def test_calibration_fixture_rejects_wrong_profile_version() -> None:
+    payload = json.loads((PROJECT_ROOT / "evals" / "synthetic_isac_calibration.json").read_text(encoding="utf-8"))
+    payload["profile_version"] = "0.0.0"
+
+    with pytest.raises(ValueError, match="does not match expected profile"):
+        load_calibration_cases(payload)

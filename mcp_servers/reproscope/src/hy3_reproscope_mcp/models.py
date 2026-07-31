@@ -139,6 +139,7 @@ class MetricComparisonStatus(StrEnum):
     AMBIGUOUS_REPRODUCTION_GROUP = "ambiguous_reproduction_group"
     METRIC_ALIAS_MISMATCH = "metric_alias_mismatch"
     UNRESOLVED_METRIC_SCALE = "unresolved_metric_scale"
+    UNRESOLVED_METRIC_UNIT = "unresolved_metric_unit"
     INCOMPATIBLE_METRIC_SCALE = "incompatible_metric_scale"
 
 

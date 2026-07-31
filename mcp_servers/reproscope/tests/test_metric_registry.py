@@ -4,6 +4,7 @@ import pytest
 
 from hy3_reproscope_mcp.metric_registry import (
     canonical_metric_name,
+    has_metric_unit_contract,
     normalize_paper_value,
     resolve_metric_unit,
     resolve_scale,
@@ -110,3 +111,11 @@ def test_metric_unit_registry_resolves_explicit_and_column_units() -> None:
     assert throughput is not None
     assert throughput.canonical_unit == "bps"
     assert throughput.factor_to_canonical == pytest.approx(1e6)
+
+
+def test_metric_unit_contract_is_limited_to_registered_linear_metrics() -> None:
+    assert has_metric_unit_contract("latency")
+    assert has_metric_unit_contract("throughput_mbps")
+    assert has_metric_unit_contract("spectral_efficiency_mbps_hz")
+    assert not has_metric_unit_contract("accuracy")
+    assert not has_metric_unit_contract("snr")

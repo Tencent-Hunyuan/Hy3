@@ -163,6 +163,13 @@ def canonical_metric_name(name: str | None) -> str | None:
     return spec.canonical_name if spec else None
 
 
+def has_metric_unit_contract(name: str | None) -> bool:
+    """Return whether a known metric has a metric-specific unit registry."""
+
+    canonical = canonical_metric_name(name)
+    return canonical in _UNIT_DEFINITIONS if canonical is not None else False
+
+
 def metric_registry_payload() -> list[dict[str, object]]:
     return [
         {

@@ -16,6 +16,7 @@ from .loaders import (
 )
 from .metric_registry import (
     canonical_metric_name,
+    has_metric_unit_contract,
     normalize_paper_value,
     resolve_metric_unit,
     resolve_scale,
@@ -50,6 +51,7 @@ def compute_metric_differences(
     unsafe_aggregations: list[str] = []
     alias_mismatches: list[str] = []
     unresolved_scales: list[str] = []
+    unresolved_units: list[str] = []
     incompatible_scales: list[str] = []
     scale_conversions: list[str] = []
     unit_conversions: list[str] = []
@@ -165,6 +167,25 @@ def compute_metric_differences(
         # the structured field.
         paper_unit = resolve_metric_unit(comparison.metric, comparison.unit, infer_from_name=True)
         reproduction_unit = resolve_metric_unit(reproduction_column, None, infer_from_name=True)
+        if has_metric_unit_contract(comparison.metric) or has_metric_unit_contract(reproduction_column):
+            paper_unit_declared = bool(comparison.unit) or paper_unit is not None
+            reproduction_unit_declared = reproduction_unit is not None
+            if (
+                paper_unit_declared != reproduction_unit_declared
+                or (paper_unit_declared and paper_unit is None)
+                or (reproduction_unit_declared and reproduction_unit is None)
+            ):
+                comparison.computation_status = MetricComparisonStatus.UNRESOLVED_METRIC_UNIT
+                comparison.conclusion = (
+                    "Local comparison was not performed because both sides must provide a supported, explicit "
+                    "unit for this metric-specific conversion contract."
+                )
+                paper_unit_label = comparison.unit or (paper_unit.input_unit if paper_unit else "missing")
+                reproduction_unit_label = reproduction_unit.input_unit if reproduction_unit else "missing"
+                unresolved_units.append(
+                    f"{comparison.metric} (paper={paper_unit_label}, reproduction={reproduction_unit_label})"
+                )
+                continue
         unit_conversion: str | None = None
         if (
             paper_unit
@@ -261,6 +282,16 @@ def compute_metric_differences(
             ToolWarning(
                 code="METRIC_SCALE_UNRESOLVED",
                 message="Could not determine compatible metric scales: " + "; ".join(sorted(set(unresolved_scales))),
+            )
+        )
+    if unresolved_units:
+        result.warnings.append(
+            ToolWarning(
+                code="METRIC_UNIT_UNRESOLVED",
+                message=(
+                    "Metric comparison was withheld because a metric-specific unit was missing or unsupported: "
+                    + "; ".join(sorted(set(unresolved_units)))
+                ),
             )
         )
     if incompatible_scales:

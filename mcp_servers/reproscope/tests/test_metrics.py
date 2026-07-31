@@ -276,6 +276,51 @@ def test_linear_time_units_are_converted_when_both_sides_are_explicit(tmp_path) 
 
 
 @pytest.mark.parametrize(
+    ("column", "paper_unit"),
+    [("latency", "s"), ("latency_ms", None)],
+)
+def test_linear_metric_with_one_sided_unit_is_withheld(tmp_path, column: str, paper_unit: str | None) -> None:
+    result_path = tmp_path / "results.csv"
+    result_path.write_text(f"{column}\n14\n16\n", encoding="utf-8")
+    bundle = load_sources(
+        [str(result_path)],
+        role="reproduction",
+        settings=Settings(REPROSCOPE_ALLOWED_ROOTS=str(tmp_path)),
+        source_id_prefix="repro",
+    )
+    result = _comparison_result(metric="latency", column=column, paper_value=1.0, unit=paper_unit)
+
+    compute_metric_differences(result, bundle)
+
+    comparison = result.metric_comparisons[0]
+    assert comparison.computation_status.value == "unresolved_metric_unit"
+    assert comparison.reproduced_value == pytest.approx(15)
+    assert comparison.absolute_delta is None
+    assert comparison.relative_delta_percent is None
+    assert comparison.severity.value == "unknown"
+    assert any(warning.code == "METRIC_UNIT_UNRESOLVED" for warning in result.warnings)
+
+
+def test_unsupported_explicit_metric_unit_is_withheld(tmp_path) -> None:
+    result_path = tmp_path / "results.csv"
+    result_path.write_text("latency\n14\n16\n", encoding="utf-8")
+    bundle = load_sources(
+        [str(result_path)],
+        role="reproduction",
+        settings=Settings(REPROSCOPE_ALLOWED_ROOTS=str(tmp_path)),
+        source_id_prefix="repro",
+    )
+    result = _comparison_result(metric="latency", column="latency", paper_value=14, unit="ticks")
+
+    compute_metric_differences(result, bundle)
+
+    comparison = result.metric_comparisons[0]
+    assert comparison.computation_status.value == "unresolved_metric_unit"
+    assert comparison.absolute_delta is None
+    assert any(warning.code == "METRIC_UNIT_UNRESOLVED" for warning in result.warnings)
+
+
+@pytest.mark.parametrize(
     ("metric", "column", "paper_value", "expected_reproduced", "expected_delta", "expected_conversion"),
     [
         ("throughput_mbps", "throughput_kbps", 1.05, 1.1, 0.05, "kbps_to_mbps"),

@@ -437,12 +437,21 @@ def _is_rule_id(value: str) -> bool:
     return len(value) == 9 and value.startswith("ISAC-R") and value[-3:].isdigit()
 
 
-def load_calibration_cases(payload: Mapping[str, object]) -> list[ISACCalibrationCase]:
-    """Validate a JSON fixture payload and return its labelled cases."""
+def load_calibration_cases(
+    payload: Mapping[str, object],
+    *,
+    expected_profile_version: str = ISAC_PROFILE_VERSION,
+) -> list[ISACCalibrationCase]:
+    """Validate a versioned JSON fixture payload and return its labelled cases."""
 
     profile_version = payload.get("profile_version")
     if not isinstance(profile_version, str) or not profile_version.strip():
         raise ValueError("ISAC calibration fixture must contain a non-empty profile_version")
+    if profile_version != expected_profile_version:
+        raise ValueError(
+            f"ISAC calibration fixture profile_version {profile_version!r} does not match "
+            f"expected profile {expected_profile_version!r}."
+        )
     raw_cases = payload.get("cases")
     if not isinstance(raw_cases, list):
         raise ValueError("ISAC calibration fixture must contain a cases list")
