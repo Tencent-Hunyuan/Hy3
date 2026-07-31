@@ -1,3 +1,4 @@
+
 # 在 Cline 中使用 Hy3
 
 Cline 是 VS Code 中常用的 Agent 编程扩展，适合用 Hy3 完成代码生成、文件修改、命令执行和调试。
@@ -46,9 +47,9 @@ API Key: <TOKENHUB_API_KEY>
 
 ## 截图/GIF
 
-- `assets/cline-provider.png`：OpenAI Compatible 配置，Key 打码。
-- `assets/cline-first-chat.gif`：Hy3 分析工作区。
-- `assets/cline-demo.gif`：Hy3 创建页面并展示运行效果。
+![Hy3 六工具接入演示](./assets/hy3-six-tools-demo.gif)
+
+GIF 中的 Cline 片段展示了 OpenAI Compatible Provider、`hy3` 模型配置、首次文件理解和代码修改任务验证。
 
 ## 常见问题
 
