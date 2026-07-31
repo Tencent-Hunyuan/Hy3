@@ -1,0 +1,28 @@
+{
+  "name": "hy3-prompt-lab",
+  "version": "1.0.0",
+  "description": "A small but complete demo showcasing Tencent Hy3 (Hunyuan) capabilities: streaming chat, function calling, multi-model comparison, long-context generation.",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js"
+  },
+  "keywords": [
+    "tencent",
+    "hunyuan",
+    "hy3",
+    "openai-compatible",
+    "agent",
+    "function-calling",
+    "rhinobird2026"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "node-fetch": "^3.3.2",
+    "dotenv": "^16.4.5"
+  }
+}
