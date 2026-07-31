@@ -1,0 +1,130 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #1b1f3a;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  user-select: none;
+}
+
+#game-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#game {
+  display: block;
+  background: linear-gradient(180deg, #aee1f9 0%, #d6f0ff 60%, #eaf7ff 100%);
+  touch-action: none;
+}
+
+#hud {
+  position: absolute;
+  top: 18px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 22px;
+  pointer-events: none;
+}
+
+.score-box, .best-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #2b3a55;
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.6);
+}
+
+.label {
+  font-size: 13px;
+  opacity: 0.7;
+  letter-spacing: 2px;
+}
+
+#score {
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.best-box #best {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(20, 24, 50, 0.55);
+  backdrop-filter: blur(3px);
+  transition: opacity 0.25s ease;
+}
+
+.overlay.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.panel {
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 20px;
+  padding: 36px 40px;
+  text-align: center;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+  max-width: 80%;
+}
+
+.panel h1 {
+  font-size: 34px;
+  color: #2b3a55;
+  margin-bottom: 14px;
+  letter-spacing: 4px;
+}
+
+.tip {
+  font-size: 15px;
+  color: #5a6b85;
+  line-height: 1.7;
+  margin-bottom: 22px;
+}
+
+.tip span {
+  font-weight: 700;
+  color: #ff7a59;
+}
+
+button {
+  border: none;
+  background: linear-gradient(135deg, #ff9a5a, #ff6a88);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  padding: 12px 38px;
+  border-radius: 30px;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(255, 106, 136, 0.45);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+button:active {
+  transform: scale(0.95);
+  box-shadow: 0 3px 10px rgba(255, 106, 136, 0.4);
+}

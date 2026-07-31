@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>跳一跳</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-wrap">
+    <canvas id="game"></canvas>
+
+    <div id="hud">
+      <div class="score-box">
+        <span class="label">分数</span>
+        <span id="score">0</span>
+      </div>
+      <div class="best-box">
+        <span class="label">最高</span>
+        <span id="best">0</span>
+      </div>
+    </div>
+
+    <div id="overlay" class="overlay">
+      <div class="panel">
+        <h1>跳一跳</h1>
+        <p class="tip">按住屏幕蓄力，松开起跳<br />跳到方块中心可得额外加分</p>
+        <button id="start-btn">开始游戏</button>
+      </div>
+    </div>
+
+    <div id="gameover" class="overlay hidden">
+      <div class="panel">
+        <h1>游戏结束</h1>
+        <p class="tip">本局得分 <span id="final-score">0</span></p>
+        <p class="tip">最高分 <span id="final-best">0</span></p>
+        <button id="restart-btn">再来一局</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
