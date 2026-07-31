@@ -1,9 +1,11 @@
 from .activation import resolve_profile_activation
 from .calibration import (
+    ISACAssertionMetrics,
     ISACCalibrationCase,
     ISACCalibrationMetrics,
     ISACCalibrationReport,
     ISACCaseSplit,
+    ISACCitation,
     ISACEvidenceCard,
     ISACPrediction,
     evaluate_isac_calibration,
@@ -15,10 +17,12 @@ from .detector import detect_isac_profile
 
 __all__ = [
     "ISAC_PROFILE_VERSION",
+    "ISACAssertionMetrics",
     "ISACCalibrationCase",
     "ISACCalibrationMetrics",
     "ISACCalibrationReport",
     "ISACCaseSplit",
+    "ISACCitation",
     "ISACEvidenceCard",
     "ISACPrediction",
     "detect_isac_profile",

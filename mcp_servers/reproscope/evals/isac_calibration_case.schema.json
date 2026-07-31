@@ -1,10 +1,28 @@
 {
   "$defs": {
+    "EvidenceSupport": {
+      "enum": ["supports", "contradicts", "mentions", "missing", "unclear"],
+      "title": "EvidenceSupport",
+      "type": "string"
+    },
     "ISACCaseSplit": {
       "description": "Evaluation split used for an ISAC Evidence Card.",
       "enum": ["development", "calibration", "held_out", "negative", "demo"],
       "title": "ISACCaseSplit",
       "type": "string"
+    },
+    "ISACCitation": {
+      "additionalProperties": false,
+      "description": "The auditable part of one citation label or prediction.",
+      "properties": {
+        "target_id": {"minLength": 1, "title": "Target Id", "type": "string"},
+        "source_id": {"minLength": 1, "title": "Source Id", "type": "string"},
+        "support": {"$ref": "#/$defs/EvidenceSupport"},
+        "locator": {"maxLength": 200, "minLength": 1, "title": "Locator", "type": "string"}
+      },
+      "required": ["target_id", "source_id", "support", "locator"],
+      "title": "ISACCitation",
+      "type": "object"
     },
     "ISACEvidenceCard": {
       "additionalProperties": false,
@@ -14,6 +32,12 @@
         "split": {"$ref": "#/$defs/ISACCaseSplit"},
         "expected_isac": {"title": "Expected Isac", "type": "boolean"},
         "expected_risk_rule_ids": {"items": {"type": "string"}, "title": "Expected Risk Rule Ids", "type": "array"},
+        "expected_citations": {"items": {"$ref": "#/$defs/ISACCitation"}, "title": "Expected Citations", "type": "array"},
+        "expected_unsupported_assertion_ids": {
+          "items": {"type": "string"},
+          "title": "Expected Unsupported Assertion Ids",
+          "type": "array"
+        },
         "expected_abstention": {
           "anyOf": [{"type": "boolean"}, {"type": "null"}],
           "default": null,
@@ -38,6 +62,8 @@
         "case_id": {"minLength": 1, "title": "Case Id", "type": "string"},
         "detected": {"title": "Detected", "type": "boolean"},
         "risk_rule_ids": {"items": {"type": "string"}, "title": "Risk Rule Ids", "type": "array"},
+        "citations": {"items": {"$ref": "#/$defs/ISACCitation"}, "title": "Citations", "type": "array"},
+        "assertion_ids": {"items": {"type": "string"}, "title": "Assertion Ids", "type": "array"},
         "run_id": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null, "title": "Run Id"}
       },
       "required": ["case_id", "detected"],

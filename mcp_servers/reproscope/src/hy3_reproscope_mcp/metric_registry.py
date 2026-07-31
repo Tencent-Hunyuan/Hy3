@@ -22,6 +22,17 @@ class ScaleResolution:
     source: str
 
 
+@dataclass(frozen=True)
+class MetricUnitResolution:
+    """A conservative metric-specific unit conversion to one canonical unit."""
+
+    canonical_metric: str
+    input_unit: str
+    canonical_unit: str
+    factor_to_canonical: float
+    source: str
+
+
 METRIC_SPECS = (
     MetricSpec(
         canonical_name="accuracy",
@@ -80,17 +91,40 @@ METRIC_SPECS = (
     ),
     MetricSpec(
         canonical_name="latency",
-        aliases=("latency", "latency_ms", "latency_s", "inference_latency", "runtime_ms", "runtime_s"),
+        aliases=(
+            "latency",
+            "latency_ms",
+            "latency_s",
+            "latency_seconds",
+            "latency_milliseconds",
+            "inference_latency",
+            "runtime_ms",
+            "runtime_s",
+            "runtime_seconds",
+        ),
         default_scale=MetricScale.LINEAR,
     ),
     MetricSpec(
         canonical_name="throughput",
-        aliases=("throughput", "throughput_bps", "throughput_mbps", "data_rate"),
+        aliases=(
+            "throughput",
+            "throughput_bps",
+            "throughput_kbps",
+            "throughput_mbps",
+            "throughput_gbps",
+            "data_rate",
+        ),
         default_scale=MetricScale.LINEAR,
     ),
     MetricSpec(
         canonical_name="spectral_efficiency",
-        aliases=("spectral_efficiency", "spectral_efficiency_bps_hz"),
+        aliases=(
+            "spectral_efficiency",
+            "spectral_efficiency_bps_hz",
+            "spectral_efficiency_kbps_hz",
+            "spectral_efficiency_mbps_hz",
+            "spectral_efficiency_gbps_hz",
+        ),
         default_scale=MetricScale.LINEAR,
     ),
     MetricSpec(
@@ -237,6 +271,38 @@ def scale_from_name(name: str | None) -> MetricScale:
     return MetricScale.UNKNOWN
 
 
+def resolve_metric_unit(
+    metric_name: str | None,
+    unit: str | None,
+    *,
+    infer_from_name: bool = False,
+) -> MetricUnitResolution | None:
+    """Resolve only metric-specific linear units with an unambiguous base."""
+
+    canonical = canonical_metric_name(metric_name)
+    if canonical is None:
+        return None
+    candidate = _normalize_unit(unit) if unit else ""
+    source = "unit"
+    if not candidate and infer_from_name:
+        candidate = _unit_suffix(metric_name)
+        source = "name"
+    if not candidate:
+        return None
+    unit_key = candidate.replace("/", "_")
+    definition = _UNIT_DEFINITIONS.get(canonical, {}).get(unit_key)
+    if definition is None:
+        return None
+    canonical_unit, factor = definition
+    return MetricUnitResolution(
+        canonical_metric=canonical,
+        input_unit=candidate,
+        canonical_unit=canonical_unit,
+        factor_to_canonical=factor,
+        source=source,
+    )
+
+
 def normalize_paper_value(
     value: float,
     *,
@@ -275,3 +341,63 @@ def _normalize_name(value: str) -> str:
 def _normalize_unit(value: str) -> str:
     normalized = value.strip().lower().replace("μ", "u").replace("µ", "u")
     return re.sub(r"\s+", "", normalized)
+
+
+def _unit_suffix(value: str | None) -> str:
+    if not value:
+        return ""
+    normalized = _normalize_name(value)
+    for suffix in (
+        "_milliseconds",
+        "_microseconds",
+        "_nanoseconds",
+        "_seconds",
+        "_millis",
+        "_micros",
+        "_nanos",
+        "_ms",
+        "_us",
+        "_ns",
+        "_kbps_hz",
+        "_mbps_hz",
+        "_gbps_hz",
+        "_bps_hz",
+        "_kbps",
+        "_mbps",
+        "_gbps",
+        "_bps",
+    ):
+        if normalized.endswith(suffix):
+            return suffix[1:]
+    return ""
+
+
+_UNIT_DEFINITIONS: dict[str, dict[str, tuple[str, float]]] = {
+    "latency": {
+        "s": ("s", 1.0),
+        "sec": ("s", 1.0),
+        "second": ("s", 1.0),
+        "seconds": ("s", 1.0),
+        "ms": ("s", 1e-3),
+        "millisecond": ("s", 1e-3),
+        "milliseconds": ("s", 1e-3),
+        "us": ("s", 1e-6),
+        "microsecond": ("s", 1e-6),
+        "microseconds": ("s", 1e-6),
+        "ns": ("s", 1e-9),
+        "nanosecond": ("s", 1e-9),
+        "nanoseconds": ("s", 1e-9),
+    },
+    "throughput": {
+        "bps": ("bps", 1.0),
+        "kbps": ("bps", 1e3),
+        "mbps": ("bps", 1e6),
+        "gbps": ("bps", 1e9),
+    },
+    "spectral_efficiency": {
+        "bps_hz": ("bps/Hz", 1.0),
+        "kbps_hz": ("bps/Hz", 1e3),
+        "mbps_hz": ("bps/Hz", 1e6),
+        "gbps_hz": ("bps/Hz", 1e9),
+    },
+}

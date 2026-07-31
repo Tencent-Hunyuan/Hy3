@@ -5,6 +5,7 @@ import pytest
 from hy3_reproscope_mcp.metric_registry import (
     canonical_metric_name,
     normalize_paper_value,
+    resolve_metric_unit,
     resolve_scale,
     scale_from_name,
     scale_from_unit,
@@ -22,6 +23,8 @@ from hy3_reproscope_mcp.models import MetricScale
         ("F1-score", "f1"),
         ("bit error rate", "ber"),
         ("latency_ms", "latency"),
+        ("latency_seconds", "latency"),
+        ("throughput_gbps", "throughput"),
         ("SNR (dB)", "snr"),
         ("unknown score", None),
     ],
@@ -88,3 +91,22 @@ def test_only_fraction_percentage_have_automatic_cross_scale_conversion() -> Non
     assert conversion == "percentage_to_fraction"
     assert scales_are_compatible(MetricScale.FRACTION, MetricScale.PERCENTAGE)
     assert not scales_are_compatible(MetricScale.LINEAR, MetricScale.DECIBEL)
+
+
+def test_metric_unit_registry_resolves_explicit_and_column_units() -> None:
+    paper = resolve_metric_unit("latency", "s")
+    reproduction = resolve_metric_unit("latency_ms", None, infer_from_name=True)
+    inferred_paper = resolve_metric_unit("latency_ms", None, infer_from_name=True)
+    throughput = resolve_metric_unit("throughput", "Mbps")
+
+    assert paper is not None
+    assert paper.canonical_unit == "s"
+    assert paper.factor_to_canonical == 1
+    assert reproduction is not None
+    assert reproduction.factor_to_canonical == pytest.approx(1e-3)
+    assert reproduction.source == "name"
+    assert inferred_paper is not None
+    assert inferred_paper.input_unit == "ms"
+    assert throughput is not None
+    assert throughput.canonical_unit == "bps"
+    assert throughput.factor_to_canonical == pytest.approx(1e6)

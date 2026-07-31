@@ -17,6 +17,7 @@ from .loaders import (
 from .metric_registry import (
     canonical_metric_name,
     normalize_paper_value,
+    resolve_metric_unit,
     resolve_scale,
     scales_are_compatible,
 )
@@ -51,6 +52,7 @@ def compute_metric_differences(
     unresolved_scales: list[str] = []
     incompatible_scales: list[str] = []
     scale_conversions: list[str] = []
+    unit_conversions: list[str] = []
     excluded_values: list[str] = []
     computed = False
     sources_by_id = {source.source_id: source for source in reproduction_bundle.sources}
@@ -157,14 +159,39 @@ def compute_metric_differences(
             )
             continue
 
-        comparison.normalized_paper_value, comparison.scale_conversion = normalize_paper_value(
+        # A metric-name suffix (for example ``latency_ms``) is an explicit unit
+        # declaration just like a separate ``unit`` field.  Treat both sides
+        # symmetrically so safe conversion does not depend on which side used
+        # the structured field.
+        paper_unit = resolve_metric_unit(comparison.metric, comparison.unit, infer_from_name=True)
+        reproduction_unit = resolve_metric_unit(reproduction_column, None, infer_from_name=True)
+        unit_conversion: str | None = None
+        if (
+            paper_unit
+            and reproduction_unit
+            and paper_unit.canonical_unit == reproduction_unit.canonical_unit
+            and paper_unit.factor_to_canonical != reproduction_unit.factor_to_canonical
+        ):
+            conversion_factor = reproduction_unit.factor_to_canonical / paper_unit.factor_to_canonical
+            comparison.reproduced_value *= conversion_factor
+            if comparison.reproduced_stddev is not None:
+                comparison.reproduced_stddev *= conversion_factor
+            unit_conversion = f"{reproduction_unit.input_unit}_to_{paper_unit.input_unit}"
+            unit_conversions.append(f"{comparison.metric} ({unit_conversion})")
+
+        comparison.normalized_paper_value, scale_conversion = normalize_paper_value(
             comparison.paper_value,
             paper_scale=comparison.paper_scale,
             reproduction_scale=comparison.reproduction_scale,
         )
+        comparison.scale_conversion = scale_conversion
+        if unit_conversion:
+            comparison.scale_conversion = (
+                f"{comparison.scale_conversion};{unit_conversion}" if comparison.scale_conversion else unit_conversion
+            )
         comparison.normalized_scale = comparison.reproduction_scale
-        if comparison.scale_conversion:
-            scale_conversions.append(f"{comparison.metric} ({comparison.scale_conversion})")
+        if scale_conversion:
+            scale_conversions.append(f"{comparison.metric} ({scale_conversion})")
 
         delta = comparison.reproduced_value - comparison.normalized_paper_value
         comparison.absolute_delta = round(delta, 6)
@@ -253,6 +280,16 @@ def compute_metric_differences(
                 message=(
                     "Paper values were deterministically converted to the reproduction scale: "
                     + ", ".join(sorted(set(scale_conversions)))
+                ),
+            )
+        )
+    if unit_conversions:
+        result.warnings.append(
+            ToolWarning(
+                code="METRIC_UNIT_CONVERTED",
+                message=(
+                    "Metric values were deterministically converted between compatible units: "
+                    + ", ".join(sorted(set(unit_conversions)))
                 ),
             )
         )

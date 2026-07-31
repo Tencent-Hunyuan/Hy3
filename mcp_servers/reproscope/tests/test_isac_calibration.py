@@ -31,6 +31,10 @@ def test_synthetic_calibration_fixture_reports_descriptive_metrics() -> None:
     assert report.overall.activation.false_activation_rate == 0
     assert report.overall.risk_rules.precision == 1
     assert report.overall.risk_rules.recall == 1
+    assert report.overall.citations.precision == 1
+    assert report.overall.citations.recall == 1
+    assert report.overall.unsupported_assertions.unsupported_assertion_rate == 0
+    assert report.overall.unsupported_assertions.correct_abstention_rate == 1
     assert report.overall.correct_abstention_rate == 1
     assert report.overall.inter_run_stability == 1
     assert report.overall.stability_case_count == 2
@@ -52,12 +56,20 @@ def test_calibration_metrics_keep_false_activation_and_risk_errors_separate() ->
                 split=ISACCaseSplit.CALIBRATION,
                 expected_isac=True,
                 expected_risk_rule_ids=["ISAC-R001"],
+                expected_citations=[
+                    {"target_id": "ISAC-R001", "source_id": "paper_1", "support": "mentions", "locator": "L1"}
+                ],
+                expected_unsupported_assertion_ids=["ISAC-R001"],
             ),
             predictions=[
                 ISACPrediction(
                     case_id="positive",
                     detected=False,
                     risk_rule_ids=["ISAC-R999"],
+                    citations=[
+                        {"target_id": "ISAC-R001", "source_id": "paper_1", "support": "mentions", "locator": "L2"}
+                    ],
+                    assertion_ids=["ISAC-R001"],
                 )
             ],
         ),
@@ -79,6 +91,11 @@ def test_calibration_metrics_keep_false_activation_and_risk_errors_separate() ->
     assert report.overall.risk_rules.true_positive == 0
     assert report.overall.risk_rules.false_positive == 1
     assert report.overall.risk_rules.false_negative == 1
+    assert report.overall.citations.true_positive == 0
+    assert report.overall.citations.false_positive == 1
+    assert report.overall.citations.false_negative == 1
+    assert report.overall.unsupported_assertions.unsupported_assertion_rate == 1
+    assert report.overall.unsupported_assertions.correct_abstention_rate == 0
     assert report.overall.correct_abstention_rate == 0
     assert any("held_out" in warning for warning in report.warnings)
 
@@ -90,6 +107,19 @@ def test_calibration_rejects_duplicate_rule_labels() -> None:
             split="development",
             expected_isac=True,
             expected_risk_rule_ids=["ISAC-R001", "ISAC-R001"],
+        )
+
+
+def test_calibration_rejects_duplicate_citations() -> None:
+    with pytest.raises(ValidationError, match="expected_citations"):
+        ISACEvidenceCard(
+            case_id="duplicate-citation",
+            split="development",
+            expected_isac=True,
+            expected_citations=[
+                {"target_id": "ISAC-R001", "source_id": "paper_1", "support": "mentions", "locator": "L1"},
+                {"target_id": "ISAC-R001", "source_id": "paper_1", "support": "mentions", "locator": "L1"},
+            ],
         )
 
 
@@ -109,6 +139,14 @@ def test_prediction_adapter_uses_only_normalized_risk_findings() -> None:
                         "status": "risk",
                         "summary": "Risk",
                         "rationale": "Evidence",
+                        "citations": [
+                            {
+                                "source_id": "paper_1",
+                                "support": "mentions",
+                                "locator": "L1",
+                                "rationale": "The source supports the rule.",
+                            }
+                        ],
                     },
                     {
                         "rule_id": "ISAC-R002",
@@ -125,4 +163,63 @@ def test_prediction_adapter_uses_only_normalized_risk_findings() -> None:
     assert prediction.case_id == "labelled-case"
     assert prediction.detected is True
     assert prediction.risk_rule_ids == ["ISAC-R001"]
+    assert prediction.assertion_ids == ["ISAC-R001"]
+    assert prediction.citations[0].target_id == "ISAC-R001"
+    assert prediction.citations[0].locator == "L1"
     assert prediction.run_id == "claims-run"
+
+
+def test_prediction_adapter_deduplicates_repeated_normalized_evidence() -> None:
+    result = ExtractClaimsResult.model_validate(
+        {
+            "run_id": "claims-run-dedup",
+            "summary": "ISAC result",
+            "domain_profile_activation": {
+                "effective_profile": "isac_phy",
+                "profile_version": "1.0.0",
+            },
+            "isac_analysis": {
+                "findings": [
+                    {
+                        "rule_id": "ISAC-R001",
+                        "status": "risk",
+                        "summary": "Risk",
+                        "rationale": "Evidence",
+                        "citations": [
+                            {
+                                "source_id": "paper_1",
+                                "support": "mentions",
+                                "locator": "L1",
+                                "rationale": "The source supports the rule.",
+                            }
+                        ],
+                    },
+                    {
+                        "rule_id": "ISAC-R001",
+                        "status": "risk",
+                        "summary": "Repeated risk",
+                        "rationale": "Repeated evidence",
+                        "citations": [
+                            {
+                                "source_id": "paper_1",
+                                "support": "mentions",
+                                "locator": "L1",
+                                "rationale": "The same source supports the rule.",
+                            }
+                        ],
+                    },
+                ]
+            },
+        }
+    )
+
+    prediction = prediction_from_claims_result(result)
+
+    assert prediction.risk_rule_ids == ["ISAC-R001"]
+    assert prediction.assertion_ids == ["ISAC-R001"]
+    assert len(prediction.citations) == 1
+
+
+def test_calibration_fixture_requires_profile_version() -> None:
+    with pytest.raises(ValueError, match="profile_version"):
+        load_calibration_cases({"cases": []})

@@ -251,6 +251,72 @@ def test_linear_metric_uses_relative_delta_on_matching_scale(tmp_path) -> None:
     assert comparison.severity.value == "material"
 
 
+def test_linear_time_units_are_converted_when_both_sides_are_explicit(tmp_path) -> None:
+    result_path = tmp_path / "results.csv"
+    result_path.write_text("latency_ms\n1000\n1200\n", encoding="utf-8")
+    bundle = load_sources(
+        [str(result_path)],
+        role="reproduction",
+        settings=Settings(REPROSCOPE_ALLOWED_ROOTS=str(tmp_path)),
+        source_id_prefix="repro",
+    )
+    result = _comparison_result(metric="latency", column="latency_ms", paper_value=1.05, unit="s")
+
+    compute_metric_differences(result, bundle)
+
+    comparison = result.metric_comparisons[0]
+    assert comparison.reproduced_value == pytest.approx(1.1)
+    assert comparison.reproduced_stddev == pytest.approx(0.1414213562)
+    assert comparison.normalized_paper_value == pytest.approx(1.05)
+    assert comparison.absolute_delta == pytest.approx(0.05)
+    assert comparison.relative_delta_percent == pytest.approx(4.7619)
+    assert comparison.scale_conversion == "ms_to_s"
+    assert any(warning.code == "METRIC_UNIT_CONVERTED" for warning in result.warnings)
+    assert not any(warning.code == "METRIC_SCALE_CONVERTED" for warning in result.warnings)
+
+
+@pytest.mark.parametrize(
+    ("metric", "column", "paper_value", "expected_reproduced", "expected_delta", "expected_conversion"),
+    [
+        ("throughput_mbps", "throughput_kbps", 1.05, 1.1, 0.05, "kbps_to_mbps"),
+        (
+            "spectral_efficiency_mbps_hz",
+            "spectral_efficiency_kbps_hz",
+            1.05,
+            1.1,
+            0.05,
+            "kbps_hz_to_mbps_hz",
+        ),
+    ],
+)
+def test_metric_name_units_are_converted_symmetrically(
+    tmp_path,
+    metric: str,
+    column: str,
+    paper_value: float,
+    expected_reproduced: float,
+    expected_delta: float,
+    expected_conversion: str,
+) -> None:
+    result_path = tmp_path / "results.csv"
+    result_path.write_text(f"{column}\n1000\n1200\n", encoding="utf-8")
+    bundle = load_sources(
+        [str(result_path)],
+        role="reproduction",
+        settings=Settings(REPROSCOPE_ALLOWED_ROOTS=str(tmp_path)),
+        source_id_prefix="repro",
+    )
+    result = _comparison_result(metric=metric, column=column, paper_value=paper_value)
+
+    compute_metric_differences(result, bundle)
+
+    comparison = result.metric_comparisons[0]
+    assert comparison.reproduced_value == pytest.approx(expected_reproduced)
+    assert comparison.absolute_delta == pytest.approx(expected_delta)
+    assert comparison.scale_conversion == expected_conversion
+    assert any(warning.code == "METRIC_UNIT_CONVERTED" for warning in result.warnings)
+
+
 def test_db_metric_only_computes_absolute_delta(tmp_path) -> None:
     result_path = tmp_path / "results.csv"
     result_path.write_text("snr_db\n9\n11\n", encoding="utf-8")

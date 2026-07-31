@@ -9,6 +9,9 @@
         "split": "development",
         "expected_isac": true,
         "expected_risk_rule_ids": ["ISAC-R001"],
+        "expected_citations": [
+          {"target_id": "ISAC-R001", "source_id": "paper_1", "support": "mentions", "locator": "L1"}
+        ],
         "annotation_source": "synthetic",
         "notes": "Synthetic joint communication-and-sensing example."
       },
@@ -17,6 +20,10 @@
           "case_id": "development-isac-positive",
           "detected": true,
           "risk_rule_ids": ["ISAC-R001"],
+          "citations": [
+            {"target_id": "ISAC-R001", "source_id": "paper_1", "support": "mentions", "locator": "L1"}
+          ],
+          "assertion_ids": ["ISAC-R001"],
           "run_id": "synthetic-run-1"
         }
       ]
@@ -27,6 +34,9 @@
         "split": "calibration",
         "expected_isac": true,
         "expected_risk_rule_ids": ["ISAC-R002"],
+        "expected_citations": [
+          {"target_id": "ISAC-R002", "source_id": "paper_1", "support": "mentions", "locator": "L2"}
+        ],
         "annotation_source": "synthetic"
       },
       "predictions": [
@@ -34,12 +44,20 @@
           "case_id": "calibration-isac-positive",
           "detected": true,
           "risk_rule_ids": ["ISAC-R002"],
+          "citations": [
+            {"target_id": "ISAC-R002", "source_id": "paper_1", "support": "mentions", "locator": "L2"}
+          ],
+          "assertion_ids": ["ISAC-R002"],
           "run_id": "synthetic-run-1"
         },
         {
           "case_id": "calibration-isac-positive",
           "detected": true,
           "risk_rule_ids": ["ISAC-R002"],
+          "citations": [
+            {"target_id": "ISAC-R002", "source_id": "paper_1", "support": "mentions", "locator": "L2"}
+          ],
+          "assertion_ids": ["ISAC-R002"],
           "run_id": "synthetic-run-2"
         }
       ]
@@ -50,6 +68,7 @@
         "split": "held_out",
         "expected_isac": true,
         "expected_risk_rule_ids": [],
+        "expected_unsupported_assertion_ids": ["ISAC-R003"],
         "annotation_source": "synthetic"
       },
       "predictions": [
@@ -67,6 +86,7 @@
         "split": "negative",
         "expected_isac": false,
         "expected_risk_rule_ids": [],
+        "expected_unsupported_assertion_ids": ["ISAC-R001"],
         "annotation_source": "synthetic",
         "notes": "Radar-only material must not auto-activate ISAC."
       },

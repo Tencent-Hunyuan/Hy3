@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 from hy3_reproscope_mcp.profiles.isac_phy import (
+    ISAC_PROFILE_VERSION,
     evaluate_isac_calibration,
     load_calibration_cases,
 )
@@ -28,9 +29,15 @@ def main() -> None:
     args = _parser().parse_args()
     payload = json.loads(args.fixture.resolve().read_text(encoding="utf-8"))
     cases = load_calibration_cases(payload)
+    profile_version = payload["profile_version"]
+    if profile_version != ISAC_PROFILE_VERSION:
+        raise ValueError(
+            f"Calibration fixture profile_version {profile_version!r} does not match "
+            f"the installed ISAC profile {ISAC_PROFILE_VERSION!r}."
+        )
     report = evaluate_isac_calibration(
         cases,
-        profile_version=payload.get("profile_version", "1.0.0"),
+        profile_version=profile_version,
     )
     rendered = json.dumps(report.model_dump(mode="json"), ensure_ascii=False, indent=2)
     if args.output is not None:
