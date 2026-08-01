@@ -31,8 +31,12 @@ REQUIRED_SDIST_FILES = {
     "requirements.lock",
 }
 FORBIDDEN_SDIST_PATHS = {
+    "PR_DESCRIPTION_CN.md",
+    "docs/README_TEMPLATE_CN.md",
+    "docs/RHINOBIRD_PR_RESEARCH_CN.md",
     "docs/TAKEOVER_AND_COMPLETION_PLAN_CN.md",
 }
+FORBIDDEN_SDIST_SUFFIXES = {".mp4"}
 
 
 def _archive_names(path: Path) -> list[str]:
@@ -84,6 +88,9 @@ def check_archive(path: Path) -> None:
         leaked = sorted(relative for relative in FORBIDDEN_SDIST_PATHS if _contains_archive_path(names, relative))
         if leaked:
             raise ValueError(f"Local-only docs found in {path.name}: {', '.join(leaked)}")
+        large_media = sorted(name for name in names if Path(name).suffix.lower() in FORBIDDEN_SDIST_SUFFIXES)
+        if large_media:
+            raise ValueError(f"Repository-only media found in {path.name}: {', '.join(large_media)}")
 
 
 def _sha256(path: Path) -> str:

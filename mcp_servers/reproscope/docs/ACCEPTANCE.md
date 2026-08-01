@@ -7,10 +7,10 @@ tested. Never capture an API key in screenshots or recordings.
 
 | Client or path | Tool discovery | Live Hy3 call | Artifact written | Status |
 | --- | --- | --- | --- | --- |
-| Local 0.15.0 wheel | Ten tools discovered from both module and console-script stdio entrypoints; current input schemas checked | Exact final wheel completed paper, transfer, and ISAC explicit/auto chains | 13 completed runs and 28 hash-verified artifacts retained in a sanitized index; current VS Code audit artifact also verified | Local wheel, final-wheel live workflows, two-client calls, and five-platform remote CI passed; PR #187 is synchronized after push |
+| Local 0.15.0 wheel | Final `76A3F8...` wheel installed successfully; ten tools discovered from both module and console-script stdio entrypoints | Latest live-tested `3C940...` wheel completed paper, transfer, and ISAC explicit/auto chains; exact `76A3F8...` online Hy3 repeat was not run | 13 completed runs and 28 hash-verified artifacts retained in a sanitized index; one empty-completion retry is recorded separately | Final candidate passes build, distribution, installation, dependency, and stdio gates; exact-candidate online repeat and new remote CI remain pending |
 | Historical TokenHub 0.5.0 | Five tools | Complete paper workflow passed, including two repairs | Five primary artifacts and completed manifests verified | Historical evidence only |
-| CodeBuddy | Current 0.15.0 ten-tool screenshot | User-provided current ten-step call and transfer-graph cross-step assertion | Capture supplied in the local conversation; artifact hashes remain authoritative | Client call evidence supplied; independently inspect persisted hashes before release |
-| Visual Studio Code 1.131.0 | Current 0.15.0 ten-tool screenshot | Current final-wheel `reproscope_audit_repository` call completed without Hy3 | `repository_8246ee4f34e0` plus machine-checkable content/payload hashes | Current real MCP call passed; this static audit is not a Hy3 model-quality claim |
+| CodeBuddy | Current 0.15.0 ten-tool screenshot | Current stdio report calls, artifact-lineage rejection, and completed transfer-report rendering | Final MP4 plus persisted report artifacts; artifact hashes remain authoritative | Final demo recorded; the video does not independently prove a fresh full Hy3 chain |
+| Visual Studio Code 1.131.0 | Current 0.15.0 ten-tool screenshot | Runtime-equivalent prior `61F776...` wheel completed `reproscope_audit_repository` without Hy3 | `repository_8246ee4f34e0` plus machine-checkable content/payload hashes | Real MCP call passed; exact `76A3F8...` GUI repeat was not run |
 | Cursor or Cline | Not required | Not run | Not run | Optional additional client |
 
 Automated tests additionally initialize the server through both an in-memory MCP session and a real stdio subprocess.
@@ -43,7 +43,7 @@ client run. Neither record proves current 0.15.0 behavior.
 
 The two-client evidence record is in [CLIENT_VALIDATION_CN.md](CLIENT_VALIDATION_CN.md). The current screenshots prove
 0.15.0 ten-tool discovery in both clients. CodeBuddy additionally has user-provided current-version pipeline evidence;
-Visual Studio Code 1.131.0 completed a final-wheel static-audit Tool call recorded in
+Visual Studio Code 1.131.0 completed a prior-build static-audit Tool call recorded in
 `CLIENT_VALIDATION_0_15_INDEX.json`. The older Visual Studio Code comparison remains explicitly labelled 0.5.0 history.
 
 ## Machine-checkable evidence
@@ -101,7 +101,8 @@ The `--execute` path is intentionally opt-in and requires both `REPROSCOPE_RUN_L
     SHA-256 digest is recorded with `status=denied` and `executed=false`.
 16. Confirm `report_manifest.json` exists, lists the Markdown artifact with its file hash, and does not list itself.
 17. Confirm each Tool run directory contains `run_manifest.json` with a completed status and ordered status history.
-18. Save credential-free screenshots or include this current-version run in the final demo GIF.
+18. Confirm the final MP4 shows the MCP Tool card, completed status, Schema 1.21, `graph_validated=true`, and relative
+    artifact paths without exposing credentials.
 
 For adversarial evidence-input checks, set `REPROSCOPE_PROMPT_INJECTION_POLICY=reject` and confirm a source matching
 the detector is refused before any Hy3 request. The detector is best-effort; an empty signal is not a safety proof.
@@ -165,8 +166,8 @@ Use Cline as the alternative if Cursor is unavailable:
 
 ## Final Evidence
 
-Before marking the PR ready, record the CodeBuddy and Visual Studio Code client versions, operating system, Python
-version, 0.15.0 server version, Schema 1.21, ten-tool discovery, live call, and artifact path. Current discovery
-screenshots and the evidence montage are stored under `docs/assets/`; the montage is not a full interaction recording.
-Preserve credential-free evidence for both clients and add a real short recording if the official review requires it.
-Historical 0.5.0 evidence remains useful context but cannot satisfy this final-version gate.
+The final CodeBuddy recording is stored as `docs/assets/demo-0.15.0-codebuddy-mcp.mp4`; current ten-tool discovery
+screenshots and the evidence montage are stored in the same directory. The MP4 shows real stdio report calls,
+artifact validation, and a completed transfer report. It contains local paths and preceding rejected calls, so its
+scope must not be expanded into a claim that every Hy3 workflow was freshly executed in the recording. Historical
+0.5.0 evidence remains useful context but cannot satisfy current-version claims.

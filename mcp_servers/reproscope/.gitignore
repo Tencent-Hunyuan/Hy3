@@ -10,11 +10,20 @@ dist/
 .pytest_cache/
 .test-tmp/
 pytest-tmp/
+.audit-pytest*/
 .ruff_cache/
 __pycache__/
 *.py[cod]
 .coverage
 htmlcov/
+.local-notes/
+.cache/
+.huggingface/
+.modelscope/
+.ms*
+*.swp
+.DS_Store
+Thumbs.db
 
 # The repository root ignores *.log; keep the future synthetic demo fixture.
 !examples/sample_train.log

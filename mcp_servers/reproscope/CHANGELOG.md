@@ -51,6 +51,10 @@
   completed runs and 28 independently hash-verified artifacts while preserving earlier quota failures as history.
 - Harden the wheel validator with bounded command timeouts, persistent in-project workspaces, per-workflow retries,
   and artifact-type-aware content/payload hash checks.
+- Accept a single schema-valid JSON value wrapped in model commentary, make the bounded repair request deterministic,
+  and expose exhausted structured-output repair as an explicitly retryable domain error.
+- Add the final CodeBuddy MCP MP4 and document its evidence boundary while excluding repository-only video media from
+  Python wheel/sdist archives.
 
 ## 0.14.0 - 2026-07-30
 

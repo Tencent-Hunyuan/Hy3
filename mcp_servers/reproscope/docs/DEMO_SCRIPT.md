@@ -67,5 +67,6 @@ graph is rejected and must be rerun from `reproscope_build_transfer_graph`.
 - Show one completed run lifecycle without displaying private source contents.
 - Confirm the captured Server version is 0.15.0 and the artifact Schema is 1.21.
 - Confirm ten-tool discovery and the actual call come from the same installed candidate.
-- Export GIF or MP4 at readable resolution; keep the repository GIF reasonably small.
-- Add the final media under `docs/assets/` and embed it in both README files.
+- The selected final media is `docs/assets/demo-0.15.0-codebuddy-mcp.mp4` (74.66 seconds, 24.3 MiB).
+- Link the MP4 from both README files and the PR description. Keep claims bounded to what the recording shows: real
+  stdio report calls, artifact validation, and a completed transfer report.

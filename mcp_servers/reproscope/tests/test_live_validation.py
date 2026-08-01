@@ -95,29 +95,32 @@ def test_sanitized_live_validation_index_is_current_and_credential_free() -> Non
     assert payload["package_version"] == "0.15.0"
     assert payload["schema_version"] == "1.21"
     assert payload["latest_code_candidate_wheel_sha256"] == (
-        "61F776DD297EFEDBB52B5D1CEB6A13CA917626E6BB6B30AB052CFA53E8524641"
+        "76A3F8C05D40031F81E97FB3538E8B595F7B6BD86CA9B1C3CC6657F3083A32F3"
     )
-    assert payload["live_run_wheel_sha256"] == (payload["latest_code_candidate_wheel_sha256"])
-    assert payload["latest_candidate_online_revalidated"] is True
-    assert payload["latest_candidate_online_attempted_on"] == "2026-08-01"
-    assert payload["latest_candidate_online_request_reached_service"] is True
-    assert payload["latest_candidate_online_failure_stage"] is None
-    assert payload["latest_candidate_online_completed_workflows"] == [
+    assert payload["live_run_wheel_sha256"] == ("3C940B9CED5D95EACCABC563DCB459B462CE35B597AE8FDB20B2EC673976F950")
+    assert payload["live_run_wheel_sha256"] != payload["latest_code_candidate_wheel_sha256"]
+    assert payload["latest_candidate_online_revalidated"] is False
+    assert payload["latest_candidate_online_attempted_on"] is None
+    assert payload["latest_candidate_online_request_reached_service"] is False
+    assert payload["latest_candidate_online_failure_stage"] == "not_run"
+    assert payload["latest_candidate_online_completed_workflows"] == []
+    assert payload["latest_candidate_online_unstarted_workflows"] == [
         "paper",
         "transfer",
         "isac",
     ]
-    assert payload["latest_candidate_online_blocker"] is None
-    assert payload["live_summary_sha256"] == ("4848C29EDEBBD34666825909155924744C71995EDF78CDE22592B8382E88D628")
+    assert "pending" in payload["latest_candidate_online_blocker"].lower()
+    assert payload["live_summary_sha256"] == ("0FE83471A9B613F807193E275EA3A6B85C0F4159C0198F1521AB0C8EE80E619A")
     assert payload["unique_run_count"] == 13
     assert payload["artifact_count"] == 28
     assert payload["artifact_hash_verification"]["all_run_manifests_completed"] is True
-    assert payload["paper"]["runs"][0]["run_id"] == "claims_6788c1e408c0"
-    assert payload["transfer"]["runs"][3]["run_id"] == "transfer_graph_f80a70ca2f2e"
+    assert payload["paper"]["runs"][0]["run_id"] == "claims_c6789d403a3c"
+    assert payload["transfer"]["runs"][3]["run_id"] == "transfer_graph_0ee7b9cf3ac8"
     assert payload["historical_validation"]["retry_history"][0]["failed_run_status"] == ("failed")
     assert payload["transfer"]["deterministic_metrics"]["graph_validated"] is True
     assert payload["isac"]["assertions"]["all_manifests_completed"] is True
     assert payload["isac"]["assertions"]["auto_negative_effective_profile"] == "generic"
+    assert payload["historical_validation"]["retry_history"][-1]["failed_run_id"] == "claims_05dfe2ec2b6c"
     serialized = path.read_text(encoding="utf-8").lower()
     assert "hy3_api_key" not in serialized
     assert "bearer " not in serialized
