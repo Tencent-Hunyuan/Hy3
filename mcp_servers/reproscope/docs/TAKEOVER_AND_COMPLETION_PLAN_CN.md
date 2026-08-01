@@ -371,14 +371,14 @@ console stdio 各发现 10 个 Tool、`pip check`、`build --no-isolation` 以�
 - Prompt injection 增加 NFKC/零宽字符归一化、warning/quoted-data 边界和 `REPROSCOPE_PROMPT_INJECTION_POLICY=reject` fail-closed 入口；仍明确 best-effort，未宣称绝对防护。
 - 静态仓库审计增加下载 hash 覆盖率/完整性指标和 `DOWNLOAD_HASHES_NOT_LOCKED` 缺口；MCP Tool 第三方执行保持 default-deny，仅记录命令 SHA-256。独立受控执行 API 要求显式 opt-in、Python 脚本白名单和外部 `bubblewrap`/`sandbox-exec`，Windows 或无沙箱环境 fail-closed。
 - 迁移报告继续要求顶层 `graph_validated=true`，并在响应、manifest 和 Markdown 同步暴露；校准 Schema 的 `content_hash` 约束与运行时小写 SHA-256 校验保持一致。
-- 重新验证：全量 pytest 260 项通过；Ruff check/format 通过；`git diff --check` 通过；论文离线 49/49、迁移离线 67/67；当前 0.15.0 wheel/sdist 构建、归档内容检查、隔离 wheel 安装、`pip check` 和模块/console stdio 双入口 10 Tool 发现均通过。
-- 当前代码侧候选 wheel SHA-256 为 `61F776DD297EFEDBB52B5D1CEB6A13CA917626E6BB6B30AB052CFA53E8524641`；sdist 哈希由 `scripts/check_distribution.py` 输出但不回写 sdist 内文档。此前实时 Hy3 证据使用的 `07FE...` wheel 不与本轮最新候选混写。
+- 重新验证：全量 pytest 267 项通过；Ruff check/format 通过；`git diff --check` 通过；论文离线 49/49、迁移离线 67/67；当前 0.15.0 wheel/sdist 构建、归档内容检查、隔离 wheel 安装、`pip check` 和模块/console stdio 双入口 10 Tool 发现均通过。
+- 当前代码侧候选 wheel SHA-256 为 `61F776DD297EFEDBB52B5D1CEB6A13CA917626E6BB6B30AB052CFA53E8524641`；sdist 哈希由 `scripts/check_distribution.py` 输出但不回写 sdist 内文档。该最终 wheel 已完成实时 Hy3 三链；此前 `07FE...` wheel 只保留为历史证据。
 - `requirements.lock` 已重生成完整的 `--require-hashes` 集合（663 个 SHA-256，覆盖通用、源码和平台分发），当前文件 SHA-256 为 `A9BCEC436179BDDED5CC035629FD84C624927583E4CCF708796A650948924471`；CI 安装命令使用 `--require-hashes` 并覆盖 Linux、Windows、macOS。
 
 Visual Studio Code 1.131.0 已通过最终 wheel 完成静态仓库审计 Tool 调用：`repository_8246ee4f34e0`、Schema 1.21、0 gaps、0 warnings、未截断、`executed_repository_code=false`；artifact content/payload hash 为 `8f271a...`/`34342b...`，脱敏索引通过 `validate_client_evidence.py`。扫描器同时修复了本地 `.test-tmp`/验证环境污染审计范围的问题。
 
-最终发布归档：wheel SHA-256 `61F776DD297EFEDBB52B5D1CEB6A13CA917626E6BB6B30AB052CFA53E8524641`；记录在线隔离启动修复、402 失败边界和远端 CI 结果后的 sdist SHA-256 为 `C0F6B8D333E098DBFE3922ADE0DABEA189776F6762164B701CC8BF6ADE37BBD4`。sdist 包含机器可校验的 VS Code 与在线状态索引并排除本接管账本，避免自引用；wheel preflight 返回 `ready_for_live`。
+最终发布归档：wheel SHA-256 `61F776DD297EFEDBB52B5D1CEB6A13CA917626E6BB6B30AB052CFA53E8524641`；固化最终 wheel 在线三链证据后的 sdist SHA-256 为 `3A41AF457AB01D1089DB759B58AFB63C44A82EF4CAD731D298FF67E54796C5D4`。sdist 包含机器可校验的 VS Code 与在线状态索引并排除本接管账本，避免自引用；wheel preflight 返回 `ready_for_live`。
 
 核心代码与证据提交已推送；隔离在线启动修复提交 `3e1f219` 对应 ReproScope CI run `30686681999` 的 Linux 3.11/3.12/3.13、Windows 3.11 和 macOS 3.11 五任务全部成功，live-validation 按设计跳过。PR #187 正文同步 0.15.0 十工具与当前证据/限制。
 
-用户明确延期的事项：两名真实 ISAC 专家标注、真实 Calibration/Held-out UAR/CAR 与阈值结果，以及完整 Demo GIF。最终 wheel 的仓库合成样例外发已获授权；首次真实请求暴露 `-I` 下共享安全模块不可导入，现已用固定脚本白名单 bootstrap 修复，并增加白名单、路径逃逸和真实隔离子进程回归。修复后最终 wheel 请求到达 Hy3，但论文链首个 `extract_claims` 返回 HTTP 402 / `401008`，迁移和 ISAC 未启动；服务恢复前不能产生最终 wheel 的 completed run/artifact。Prompt Injection 保持 best-effort/fail-closed 分层，不能作“绝对防护”承诺；受控第三方执行已提供外部 OS 沙箱强制的独立有界 API，但不暴露为 MCP 通用代码执行 Tool。
+用户明确延期的事项：两名真实 ISAC 专家标注、真实 Calibration/Held-out UAR/CAR 与阈值结果，以及完整 Demo GIF。最终 wheel 的仓库合成样例外发已获授权；首次真实请求暴露 `-I` 下共享安全模块不可导入，现已用固定脚本白名单 bootstrap 修复，并增加白名单、路径逃逸和真实隔离子进程回归。配额恢复后最终 wheel 已完成论文、迁移和 ISAC 三链：13 个 run 均 completed，28 个 artifact 的适用哈希均独立匹配，脱敏汇总 SHA-256 为 `4848C29EDEBBD34666825909155924744C71995EDF78CDE22592B8382E88D628`。Prompt Injection 保持 best-effort/fail-closed 分层，不能作“绝对防护”承诺；受控第三方执行已提供外部 OS 沙箱强制的独立有界 API，但不暴露为 MCP 通用代码执行 Tool。

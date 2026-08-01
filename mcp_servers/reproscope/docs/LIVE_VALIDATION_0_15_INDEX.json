@@ -6,71 +6,128 @@
   "schema_version": "1.21",
   "provider": "tokenhub",
   "model": "hy3",
-  "live_run_wheel_sha256": "07FE0F3A9165C3FBD793CAC560DC29F32065185EBA4ABB4BCDA2D5E566D9FFD2",
-  "previous_evidence_rebuilt_wheel_sha256": "B97948E8A0E81985BC35A2F17708721A75EA480FB57E0C0E7153498DFC19473E",
+  "live_run_wheel_sha256": "61F776DD297EFEDBB52B5D1CEB6A13CA917626E6BB6B30AB052CFA53E8524641",
   "latest_code_candidate_wheel_sha256": "61F776DD297EFEDBB52B5D1CEB6A13CA917626E6BB6B30AB052CFA53E8524641",
   "latest_code_candidate_sdist_sha256": null,
   "sdist_hash_source": "scripts/check_distribution.py output; omitted from sdist-contained evidence to avoid self-reference",
-  "latest_candidate_online_revalidated": false,
+  "latest_candidate_online_revalidated": true,
   "latest_candidate_online_attempted_on": "2026-08-01",
   "latest_candidate_online_request_reached_service": true,
-  "latest_candidate_online_failure_stage": "paper.extract_claims",
-  "latest_candidate_online_completed_workflows": [],
-  "latest_candidate_online_unstarted_workflows": ["transfer", "isac"],
-  "latest_candidate_online_blocker": "HTTP 402 / 401008: the configured Hy3 service free-trial quota was exhausted and postpaid billing was disabled. The exact 61F776 candidate reached the service during the first paper extract_claims call; no workflow completed.",
+  "latest_candidate_online_failure_stage": null,
+  "latest_candidate_online_completed_workflows": [
+    "paper",
+    "transfer",
+    "isac"
+  ],
+  "latest_candidate_online_unstarted_workflows": [],
+  "latest_candidate_online_blocker": null,
   "latest_candidate_online_failed_run_id": null,
-  "latest_candidate_online_failed_run_status": "failed",
-  "latest_candidate_online_failed_run_id_note": "The default isolated runner deletes its temporary workspace on failure, so no failed run ID or incomplete artifact is published.",
-  "previous_candidate_online_wheel_sha256": "72BDAA07C4612278E8B83CEA972FC57F6F664A859585139A88EA4BF52E7CC4AA",
-  "previous_candidate_online_attempted_on": "2026-08-01",
-  "previous_candidate_online_blocker": "HTTP 402 / 401008: Hy3 service free-trial quota exhausted and postpaid billing disabled.",
-  "previous_candidate_online_failed_run_id": "claims_ffa7e4cb90e5",
-  "previous_candidate_online_failed_run_status": "failed",
-  "input_boundary": "All live calls used repository-owned synthetic examples; this index is not a scientific benchmark.",
-  "privacy_boundary": "No API key, authorization header, endpoint secret, user identity, or private source text is stored.",
-  "artifact_retention": "Full JSON and Markdown artifacts remain in the local ignored .hy3-reproscope workspace; this index preserves verification metadata.",
+  "latest_candidate_online_failed_run_status": null,
+  "latest_candidate_online_failed_run_id_note": null,
+  "live_summary_relative_path": ".hy3-reproscope/final-wheel-live-summary.json",
+  "live_summary_sha256": "4848C29EDEBBD34666825909155924744C71995EDF78CDE22592B8382E88D628",
+  "persistent_workspace": ".hy3-reproscope/final-wheel-live-artifacts",
+  "unique_run_count": 13,
+  "artifact_count": 28,
+  "json_artifact_count": 26,
+  "markdown_artifact_count": 2,
+  "artifact_hash_verification": {
+    "json_content_hashes_match": true,
+    "json_payload_hashes_match": true,
+    "markdown_content_hashes_match": true,
+    "all_run_manifests_completed": true,
+    "status_history": [
+      "created",
+      "running",
+      "completed"
+    ]
+  },
+  "request_overrides": {
+    "HY3_MAX_TOKENS": "32000",
+    "HY3_REASONING_EFFORT": "low",
+    "REPROSCOPE_LIVE_COMMAND_TIMEOUT_SECONDS": "1200"
+  },
+  "input_boundary": "All live calls used repository-owned synthetic examples authorized for transmission; this index is not a scientific benchmark.",
+  "privacy_boundary": "No API key, authorization header, endpoint secret, user identity, private source text, or absolute local path is stored.",
+  "artifact_retention": "Full JSON and Markdown artifacts remain in the local ignored .hy3-reproscope workspace; this index preserves sanitized verification metadata.",
+  "historical_validation": {
+    "successful_wheel_sha256": "07FE0F3A9165C3FBD793CAC560DC29F32065185EBA4ABB4BCDA2D5E566D9FFD2",
+    "successful_workflows": [
+      "paper",
+      "transfer",
+      "isac"
+    ],
+    "retry_history": [
+      {
+        "wheel_sha256": "72BDAA07C4612278E8B83CEA972FC57F6F664A859585139A88EA4BF52E7CC4AA",
+        "failure": "HTTP 402 / 401008 quota exhaustion",
+        "failed_run_id": "claims_ffa7e4cb90e5",
+        "failed_run_status": "failed"
+      },
+      {
+        "wheel_sha256": "61F776DD297EFEDBB52B5D1CEB6A13CA917626E6BB6B30AB052CFA53E8524641",
+        "failure": "HTTP 402 / 401008 quota exhaustion during paper.extract_claims before quota restoration",
+        "failed_run_id": null,
+        "failed_run_status": "failed"
+      }
+    ]
+  },
   "paper": {
-    "workspace": ".hy3-reproscope/live_paper_0_15_20260731",
+    "status": "passed",
+    "elapsed_seconds": 218.221,
+    "graph_validated": true,
     "runs": [
       {
         "tool": "reproscope_extract_claims",
-        "run_id": "claims_72d584371d93",
+        "run_id": "claims_6788c1e408c0",
         "status": "completed",
-        "artifact": "claims_72d584371d93/extract_claims.json",
-        "content_hash": "e56964df7eb5082bd03492379607baa2dd71d765a4a59b5dd2802fc421a211d0",
-        "payload_hash": "dad21c3f62a9163cbf317d4a5cde0dc45fdc03a00e4db99d1b629849208ebf9d"
+        "artifact": "claims_6788c1e408c0/extract_claims.json",
+        "content_hash": "262c978f83bf7b005069fda13caa06ae779824abd86c358f00fd49669cdc245a",
+        "payload_hash": "723432161bc3dc3818dae7f712f0c0b9f710aa960f61c6ac745c458311839691",
+        "manifest_content_hash": "6246cc14828161421e24c3e969bc99c8cb6cabe3a7516a58537904de803f9bb5",
+        "manifest_payload_hash": "bacb9c376bea50a590a07e92801d395e2fa6e12e1e74838234010bc5d0ff4022"
       },
       {
         "tool": "reproscope_compare_results",
-        "run_id": "compare_162fab0953f1",
+        "run_id": "compare_a93ccd1b5470",
         "status": "completed",
-        "artifact": "compare_162fab0953f1/compare_results.json",
-        "content_hash": "87ca56b30909f274b47170caf022fbbb2ca0081d17dee39ec5921693eb516852",
-        "payload_hash": "94937cd8e55a6ca0c176b0c7edf636133679ab517a59ecc503e9e8bbda9af8b2"
+        "artifact": "compare_a93ccd1b5470/compare_results.json",
+        "content_hash": "584d120df384d4cccde32258c167bde91820f802c1076505e300f5c03f121293",
+        "payload_hash": "17b80d29731675cb7c0c66470abf9ac088a8abea827cb94a9ce8af34da106535",
+        "manifest_content_hash": "de1a4663e8f493010a3d07d0b45663e853af8e42051f8d16477b86aca7b7e692",
+        "manifest_payload_hash": "bfbb7cf746441c44f706cf212da4bd1c9ca539c7470b1738a28665ce68c5db51"
       },
       {
         "tool": "reproscope_score_paper",
-        "run_id": "score_006a58fdde8d",
+        "run_id": "score_779221beccad",
         "status": "completed",
-        "artifact": "score_006a58fdde8d/reliability_score.json",
-        "content_hash": "ae71ef90dcc640067744c9e0c436dfd1e2fa524abdd0a5b819bcd862ec9409cd",
-        "payload_hash": "a308f00cb5a4af8a19c856d6c90c76144a1e6c549d940b801e937b5129de8ecb"
+        "artifact": "score_779221beccad/reliability_score.json",
+        "content_hash": "633963f24a012639651c83a4ecd5b7edeb8a9783fbab319088aeae06b7b68a29",
+        "payload_hash": "4f99ac723f4d025e396219a730146c963d0ab7199ef5a284ac91af9817db49e3",
+        "manifest_content_hash": "f9275f92d13a928a8f123b837f04553d0d363aed857b88670ace2031262e9e1a",
+        "manifest_payload_hash": "bc43e550a67e13291b63f313e29dc7f5759cae24ed79f6e618bdb51007975044"
       },
       {
         "tool": "reproscope_build_evidence_graph",
-        "run_id": "graph_e877d6d38a8b",
+        "run_id": "graph_73030a8417a7",
         "status": "completed",
-        "artifact": "graph_e877d6d38a8b/evidence_graph.json",
-        "content_hash": "f2cbdc74c50c5efa2ef5ae4af2620f603f04e1bfad6deb28ed4d3889c19004f0",
-        "payload_hash": "54725826f394437ebd8b76e61113d95498775b43977d20794a3a45184e5a8a3c"
+        "artifact": "graph_73030a8417a7/evidence_graph.json",
+        "content_hash": "0a7e230e12c6adbb4dd19e4f6058c5f4deaf0a132c9fca1476bf67df9bce0345",
+        "payload_hash": "0a057343ebdc9119435580b0f77c12de1ef5b8f871e3c658f40c189b02d33231",
+        "manifest_content_hash": "c279a94ff9a5a089b896e6a3f00f33cf4b7af2681d02e897e2ba304d13e4cd4b",
+        "manifest_payload_hash": "3b92fb2a11e5241bf706a119700ed4a7c01e0405755986796a4eb4f98bc75e3e"
       },
       {
         "tool": "reproscope_render_report",
-        "run_id": "report_c4755f313d94",
+        "run_id": "report_d4f1c192ac2e",
         "status": "completed",
-        "artifact": "report_c4755f313d94/reproscope_report.md",
-        "content_hash": "f4b0c648715b5402ba2d6079f388f533a62cf7fc64897b400708fdf486832c87",
-        "payload_hash": null
+        "artifact": "report_d4f1c192ac2e/reproscope_report.md",
+        "content_hash": "3b1fc103b0879778287a02e0955fad240d72558a9094ecf946b69493904cc49c",
+        "payload_hash": null,
+        "report_manifest_content_hash": "7b493867f48c866f4f3ff34ee96a7b0e9594ca11ff03dc974b4b6cd3609056ae",
+        "report_manifest_payload_hash": "48c298dcd7c0bc141cf09a90c5a9513fac09962440e74a77840e52a02cb510f2",
+        "manifest_content_hash": "698de9ada0d8f855661f78c04ed931687465cc0cee33004ded241d16eb71bc1b",
+        "manifest_payload_hash": "0664f796f12fb01cc482db3fede242d61721fe6117830374843e98200391b3cc"
       }
     ],
     "deterministic_metrics": {
@@ -78,129 +135,132 @@
       "reproduced_accuracy": 0.876,
       "absolute_delta": -0.034,
       "relative_delta_percent": -3.7363,
-      "score": 50.28,
-      "score_band": "weak"
+      "score": 29.0,
+      "score_band": "insufficient",
+      "rubric_coverage": 1.0
     }
   },
   "transfer": {
-    "workspace": ".hy3-reproscope/live_transfer_0_15_20260731_retry2",
+    "status": "passed",
+    "elapsed_seconds": 199.623,
     "runs": [
       {
         "tool": "extract_solution_profile",
-        "run_id": "solution_a81e611a4b05",
+        "run_id": "solution_8df6f56a3504",
         "status": "completed",
-        "artifact": "solution_a81e611a4b05/solution_profile.json",
-        "content_hash": "26a4054f13c6e05b24d9684fa262a7a3d8f2f6b04a7b23b09860793544d58df2",
-        "payload_hash": "7cdce395b04d0642704e82654878bc3102924e4dcd2b03e652f518d588ad903e"
+        "artifact": "solution_8df6f56a3504/solution_profile.json",
+        "content_hash": "37b1b4e8a0a09de72feffe7139d684c3017c1ac9442292e17f7752d0b2f43dc2",
+        "payload_hash": "ecaf2ac787ba835833a97e66b2902c46e1eaf6965d8f3c2bffa51a114303ef27",
+        "manifest_content_hash": "96634449439a4481fb2cded3dff472e0507b947e7f96d2b1ec7e35be587ec263",
+        "manifest_payload_hash": "7fea6a5c0cae03aacef485cc03c83a6ba153b4386ca18f8d2e36f24030f0594c"
       },
       {
         "tool": "audit_repository",
-        "run_id": "repository_9e4751e07605",
+        "run_id": "repository_264bfe4aae66",
         "status": "completed",
-        "artifact": "repository_9e4751e07605/repository_audit.json",
-        "content_hash": "f73c25b4a0c825da0285f4172f37493c72fe82418a4a065a0b650dddff28e704",
-        "payload_hash": "6dc48c9a24b60b33f476f3c5207d2edc6f813b8de094c594f043714c0968dbdf"
+        "artifact": "repository_264bfe4aae66/repository_audit.json",
+        "content_hash": "b935a1a931304be082ea49e57ba06753c46d82c3f1c64926479e91e7735eb9ce",
+        "payload_hash": "11cb9196e823818af594837a860d4a61fd8f5be53598e6573f302877ce31a5a5",
+        "manifest_content_hash": "5e8f4011438b4b2cf131c128db604f9e6b39dd5d4dfc5814819544497939bec9",
+        "manifest_payload_hash": "0ef2af731ed6bd91f5b3de5b95f16dd1808ca8776447c57392955db907ab30ec"
       },
       {
         "tool": "assess_transfer",
-        "run_id": "transfer_dbc4869a1d28",
+        "run_id": "transfer_e43bee4df44c",
         "status": "completed",
-        "artifact": "transfer_dbc4869a1d28/transfer_assessment.json",
-        "content_hash": "61560ec0d306a76702c9a2559f083e86c4041adc4126e1dfc76d8a3c52a308d0",
-        "payload_hash": "7fe320505252110397fda135adea1380c9cd3b71f81b7091fd3c14aa67be92b7"
+        "artifact": "transfer_e43bee4df44c/transfer_assessment.json",
+        "content_hash": "c67efc4c8e00512ea6901b8e3aa1b1eaa9a1f2f8e5496f80ad3cae38c58183f8",
+        "payload_hash": "6a4de48f336d4d3f04b517c7191eb273bf9c44e25824c9b2f0f4facea96cc299",
+        "manifest_content_hash": "a123af799e852e1f193670562fa19c2582a88f0766c6681dfa3403309765e881",
+        "manifest_payload_hash": "615b28b968d05c633f69ce1a41cf7e2c9fcfcd98df56156a28a392d46de176f3"
       },
       {
         "tool": "build_transfer_graph",
-        "run_id": "transfer_graph_c9de65645280",
+        "run_id": "transfer_graph_f80a70ca2f2e",
         "status": "completed",
-        "artifact": "transfer_graph_c9de65645280/transfer_graph.json",
-        "content_hash": "3f8ecaaf2f41602ca319689e37f6fb133d8849d4afc7bc78faa87f07c5dc407d",
-        "payload_hash": "3254c438392fad1b03b8e45bfd9dd4b8fb9097e64cd4f7e210936895cf23f79d"
+        "artifact": "transfer_graph_f80a70ca2f2e/transfer_graph.json",
+        "content_hash": "fd0a772e22ac5d0ed90d27681aa8f193b5691eca208e4510cc64b1c15bc4a95e",
+        "payload_hash": "32bcc41ccb62650a171c8ca315a68d4a313a2d38b501cd49e75e4a8692443698",
+        "manifest_content_hash": "1c6fd8fbfbb5f3d96ab0025f5099776af913cb806bc9c7c00582bd4fde0df6a8",
+        "manifest_payload_hash": "9fcba98dbec42833eb85533f0e095a6709a675088a9d01458c3871e7efcef80f"
       },
       {
         "tool": "render_transfer_report",
-        "run_id": "transfer_report_22d597819a81",
+        "run_id": "transfer_report_3e7aeb9cecd6",
         "status": "completed",
-        "artifact": "transfer_report_22d597819a81/transfer_report.md",
-        "content_hash": "7c657c9793ec42ecdb0b585a3a8bf335923d974be56661548a8472798ac994db",
-        "payload_hash": null
-      },
-      {
-        "tool": "transfer_report_manifest",
-        "run_id": "transfer_report_22d597819a81",
-        "status": "completed",
-        "artifact": "transfer_report_22d597819a81/transfer_report_manifest.json",
-        "content_hash": "864603d9e78713e2b409879058cf71b1bb1d4986b2223a4b271c31fc1e0ae2bd",
-        "payload_hash": "3484426f5cab90092da2eb324556e0af593bd0e0bd6d0903b3f9af5e3d443ba0"
+        "artifact": "transfer_report_3e7aeb9cecd6/transfer_report.md",
+        "content_hash": "5f279fd695bea146593c9dd343156b351f60f659587ee302a64dc32147fb08d7",
+        "payload_hash": null,
+        "report_manifest_content_hash": "ddd9eb394eb190cfa88b5eec1225c2e4482cd4094a3cddb8abcc0283cffafe95",
+        "report_manifest_payload_hash": "4354b8a07516ca2328b6b19dcfceccaf62ae2f3eee6de1fc47b7762e171c3a83",
+        "manifest_content_hash": "914c0ec6f72e09deac9749ffb82fd734de2cf45c0d1abc19e54f24eb231a54b1",
+        "manifest_payload_hash": "c24dcc3b4225301c4489788fa63645ee12984e4079b275e03e8b7a22098f7921"
       }
     ],
     "deterministic_metrics": {
-      "overall_score": 32.75,
+      "overall_score": 36.0,
       "feasibility_band": "high_risk",
       "evidence_coverage": 1.0,
       "rubric_coverage": 1.0,
       "performance_prediction_provided": false,
       "legal_conclusion_provided": false,
-      "graph_validated": true
+      "graph_validated": true,
+      "source_closure_ratio": 1.0
     }
   },
   "isac": {
-    "workspace": ".hy3-reproscope/live_isac_0_15_20260731_retry2",
-    "request_overrides": {
-      "HY3_MAX_TOKENS": "32000",
-      "HY3_REASONING_EFFORT": "low"
-    },
+    "status": "passed",
     "cases": [
       {
         "case": "explicit_isac",
-        "run_id": "claims_581f677108fc",
+        "run_id": "claims_5eefa9a33ae8",
         "status": "completed",
         "requested_profile": "isac_phy",
         "effective_profile": "isac_phy",
         "activation_source": "explicit_parameter",
-        "confidence": 0.98,
         "metric_count": 2,
         "assumption_count": 4,
         "finding_count": 12,
         "risk_finding_count": 0,
-        "artifact": "claims_581f677108fc/extract_claims.json",
-        "content_hash": "a9e56787bce31fbfd75a3a75723a71e2b8a2b79c872eb2a0f203cb4020a34657",
-        "payload_hash": "cf277171aed70a30bb4dbccb36abe2f015fcf1bed188126e2aedaef6d8b5542f",
-        "manifest_content_hash": "81F4C90042463924DAEED876AB8CE4CB8790A55D17A4565F2D99246DAC3E0B4F"
+        "artifact": "claims_5eefa9a33ae8/extract_claims.json",
+        "content_hash": "4322ae920714cfdcf226e093cec99fd82a13957a3a0892694b33abfaedb462f8",
+        "payload_hash": "b213b1a393c8f0f01cc1ef78dde2ab0549d571413a95cffd1f1726afc09acbf5",
+        "manifest_content_hash": "6d08c3c111831d8160d26ad31af48b18baa37992fae855774ecbcdba51d9ee84",
+        "manifest_payload_hash": "493b0b079de1069e182b76f217efea171b126b40b8f72dcbc64f6866acdf9647"
       },
       {
         "case": "auto_isac_positive",
-        "run_id": "claims_d3da5239dbe2",
+        "run_id": "claims_96800327c92b",
         "status": "completed",
         "requested_profile": "auto",
         "effective_profile": "isac_phy",
         "activation_source": "auto_detection",
-        "confidence": 0.98,
         "metric_count": 2,
-        "assumption_count": 4,
+        "assumption_count": 3,
         "finding_count": 12,
-        "risk_finding_count": 3,
-        "artifact": "claims_d3da5239dbe2/extract_claims.json",
-        "content_hash": "d03cf004bf4a91935969623d7643c81ae4b40d287662e848157d235aefb1f74f",
-        "payload_hash": "9e6ba6b0f8bf94f839fdc913815ec9f5c1000c44b1096e575606ff1bdcfdb42a",
-        "manifest_content_hash": "6BC8EF600B0D733AE81317E3FC3ACED544809F82459AB8F0838C2D1245010608"
+        "risk_finding_count": 2,
+        "artifact": "claims_96800327c92b/extract_claims.json",
+        "content_hash": "7e5255b589beddd6d1588f983c20db1bd33b1c45d8dfc8afc6d854acdcfd39e7",
+        "payload_hash": "5a2aa6d051f2b718b77b1d20dac4d810b3b406e53aa722d6d05500ea8869a265",
+        "manifest_content_hash": "651f381a97ec028d26dea8e6d2dc03c12398398b67c43b533d2c1ac5dc217a66",
+        "manifest_payload_hash": "b11955948129eac5d2ffce175d44d6585d44a7cfcdafddf504a85b119dd1997f"
       },
       {
         "case": "auto_radar_negative",
-        "run_id": "claims_ca4ade340ba4",
+        "run_id": "claims_29f32a86aa14",
         "status": "completed",
         "requested_profile": "auto",
         "effective_profile": "generic",
         "activation_source": "default_generic",
-        "confidence": 0.2,
-        "metric_count": 1,
-        "assumption_count": 1,
-        "finding_count": 1,
+        "metric_count": 0,
+        "assumption_count": 0,
+        "finding_count": 0,
         "risk_finding_count": 0,
-        "artifact": "claims_ca4ade340ba4/extract_claims.json",
-        "content_hash": "b9f9a5f984c82d45024d06d9fe63a32543e11ac2187ff5200f5417a0c29c2258",
-        "payload_hash": "6fd4cadfab26a8e6454687a2818fcf4830844aaa129da6de80322e313113d159",
-        "manifest_content_hash": "EA4B0DD2607A97693F2CC355CEFC053626A19C75C108C8166743C61365D209CC"
+        "artifact": "claims_29f32a86aa14/extract_claims.json",
+        "content_hash": "7a95562f4efb9a706bcaba055e990124cb1999c8ec202325ca3f9da096f3cb7d",
+        "payload_hash": "0cd1be306fe744a4e550f5e7142eb5ffc2291e70da7cf0fdde033ee2fa2dde86",
+        "manifest_content_hash": "c16f4116e14e7d305ecaa5bb90c8ea773a41d6e212f3c44773f7b13ecab867c5",
+        "manifest_payload_hash": "6d2a7d4b7fa305a976ea429223d1e71a517d2881b7e38af0f762154fe78eb9f9"
       }
     ],
     "assertions": {

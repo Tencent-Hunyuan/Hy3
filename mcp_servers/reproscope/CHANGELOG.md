@@ -47,6 +47,10 @@
   allowlist, with path-escape and real sibling-import regression coverage.
 - Record the direct 0.15.0 Hy3 paper, transfer, and ISAC validation evidence in a machine-readable sanitized index;
   repository-owned examples remain clearly labelled synthetic inputs.
+- Revalidate the exact final 0.15.0 wheel through all three live Hy3 workflows, retaining a sanitized summary for 13
+  completed runs and 28 independently hash-verified artifacts while preserving earlier quota failures as history.
+- Harden the wheel validator with bounded command timeouts, persistent in-project workspaces, per-workflow retries,
+  and artifact-type-aware content/payload hash checks.
 
 ## 0.14.0 - 2026-07-30
 

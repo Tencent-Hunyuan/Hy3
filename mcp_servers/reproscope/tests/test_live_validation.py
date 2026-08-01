@@ -97,13 +97,24 @@ def test_sanitized_live_validation_index_is_current_and_credential_free() -> Non
     assert payload["latest_code_candidate_wheel_sha256"] == (
         "61F776DD297EFEDBB52B5D1CEB6A13CA917626E6BB6B30AB052CFA53E8524641"
     )
-    assert payload["latest_candidate_online_revalidated"] is False
+    assert payload["live_run_wheel_sha256"] == (payload["latest_code_candidate_wheel_sha256"])
+    assert payload["latest_candidate_online_revalidated"] is True
     assert payload["latest_candidate_online_attempted_on"] == "2026-08-01"
     assert payload["latest_candidate_online_request_reached_service"] is True
-    assert payload["latest_candidate_online_failure_stage"] == "paper.extract_claims"
-    assert payload["latest_candidate_online_completed_workflows"] == []
-    assert payload["latest_candidate_online_failed_run_status"] == "failed"
-    assert payload["previous_candidate_online_failed_run_status"] == "failed"
+    assert payload["latest_candidate_online_failure_stage"] is None
+    assert payload["latest_candidate_online_completed_workflows"] == [
+        "paper",
+        "transfer",
+        "isac",
+    ]
+    assert payload["latest_candidate_online_blocker"] is None
+    assert payload["live_summary_sha256"] == ("4848C29EDEBBD34666825909155924744C71995EDF78CDE22592B8382E88D628")
+    assert payload["unique_run_count"] == 13
+    assert payload["artifact_count"] == 28
+    assert payload["artifact_hash_verification"]["all_run_manifests_completed"] is True
+    assert payload["paper"]["runs"][0]["run_id"] == "claims_6788c1e408c0"
+    assert payload["transfer"]["runs"][3]["run_id"] == "transfer_graph_f80a70ca2f2e"
+    assert payload["historical_validation"]["retry_history"][0]["failed_run_status"] == ("failed")
     assert payload["transfer"]["deterministic_metrics"]["graph_validated"] is True
     assert payload["isac"]["assertions"]["all_manifests_completed"] is True
     assert payload["isac"]["assertions"]["auto_negative_effective_profile"] == "generic"
