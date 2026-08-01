@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hy3 Research Assistant — 腾讯混元智能研究助手</title>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --card: #1a1a2e;
+    --border: #2a2a3e;
+    --accent: #6c5ce7;
+    --accent-glow: rgba(108,92,231,.4);
+    --text: #e0e0f0;
+    --text-dim: #8888aa;
+    --green: #00d2a0;
+    --red: #ff6b6b;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Header */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .header-logo {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent), #a855f7);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+  .header h1 { font-size: 18px; font-weight: 600; }
+  .header .badge {
+    font-size: 12px;
+    background: var(--card);
+    color: var(--accent);
+    padding: 3px 10px;
+    border-radius: 50px;
+    margin-left: auto;
+  }
+
+  /* Layout */
+  .main {
+    flex: 1;
+    display: flex;
+    max-width: 1400px;
+    margin: 0 auto;
+    width: 100%;
+    padding: 24px;
+    gap: 24px;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    width: 260px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .sidebar-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    color: var(--text-dim);
+    font-size: 14px;
+    cursor: pointer;
+    transition: all .2s;
+    text-align: left;
+  }
+  .sidebar-btn:hover { background: var(--card); color: var(--text); }
+  .sidebar-btn.active {
+    background: var(--card);
+    border-color: var(--accent);
+    color: var(--text);
+    box-shadow: 0 0 12px var(--accent-glow);
+  }
+  .sidebar-btn .icon { font-size: 18px; width: 24px; text-align: center; }
+
+  /* Content */
+  .content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  /* Chat Container */
+  .chat-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .chat-empty {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-dim);
+    gap: 12px;
+  }
+  .chat-empty .emoji { font-size: 48px; }
+  .chat-empty h2 { color: var(--text); font-size: 22px; }
+  .chat-empty p { font-size: 14px; max-width: 400px; text-align: center; line-height: 1.6; }
+
+  /* Message bubble */
+  .message { display: flex; gap: 12px; animation: fadeUp .3s ease; }
+  @keyframes fadeUp { from { opacity:0; transform: translateY(8px); } to { opacity:1; transform: translateY(0); } }
+  .message.user { flex-direction: row-reverse; }
+  .message-avatar {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+  .message.user .message-avatar { background: var(--accent); }
+  .message.assistant .message-avatar { background: linear-gradient(135deg, #00d2a0, #00a8a0); }
+  .message-bubble {
+    max-width: 75%;
+    padding: 12px 16px;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .message.user .message-bubble {
+    background: var(--accent);
+    color: #fff;
+    border-bottom-right-radius: 2px;
+  }
+  .message.assistant .message-bubble {
+    background: var(--card);
+    color: var(--text);
+    border-bottom-left-radius: 2px;
+    border: 1px solid var(--border);
+  }
+
+  /* Typing indicator */
+  .typing { display: flex; gap: 4px; padding: 4px 0; }
+  .typing span {
+    width: 6px; height: 6px;
+    background: var(--text-dim);
+    border-radius: 50%;
+    animation: bounce 1.4s infinite ease-in-out both;
+  }
+  .typing span:nth-child(1) { animation-delay: -.32s; }
+  .typing span:nth-child(2) { animation-delay: -.16s; }
+  @keyframes bounce {
+    0%,80%,100% { transform: scale(0); }
+    40% { transform: scale(1); }
+  }
+  .streaming-cursor::after {
+    content: '▊';
+    animation: blink 1s step-end infinite;
+    color: var(--accent);
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* Input */
+  .chat-input-area {
+    border-top: 1px solid var(--border);
+    padding: 16px 24px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-end;
+  }
+  .chat-input-area textarea {
+    flex: 1;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    padding: 12px;
+    font-size: 14px;
+    font-family: inherit;
+    resize: none;
+    min-height: 44px;
+    max-height: 160px;
+    outline: none;
+    transition: border-color .2s;
+  }
+  .chat-input-area textarea:focus { border-color: var(--accent); }
+  .btn-send {
+    width: 44px; height: 44px;
+    background: var(--accent);
+    border: none;
+    border-radius: var(--radius-sm);
+    color: #fff;
+    font-size: 18px;
+    cursor: pointer;
+    transition: all .2s;
+    flex-shrink: 0;
+  }
+  .btn-send:hover { box-shadow: 0 0 16px var(--accent-glow); }
+  .btn-send:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; }
+
+  /* Panels */
+  .panel { display: none; flex-direction: column; gap: 16px; }
+  .panel.active { display: flex; }
+  .panel-title {
+    font-size: 20px; font-weight: 600; color: var(--text);
+  }
+  .panel-desc {
+    font-size: 14px; color: var(--text-dim); line-height: 1.6;
+  }
+
+  /* Code Review */
+  .code-input {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    padding: 16px;
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 13px;
+    resize: vertical;
+    min-height: 200px;
+    outline: none;
+  }
+  .code-input:focus { border-color: var(--accent); }
+  .btn {
+    padding: 10px 20px;
+    background: var(--accent);
+    border: none;
+    border-radius: var(--radius-sm);
+    color: #fff;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .btn:hover { box-shadow: 0 0 16px var(--accent-glow); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .result-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 16px;
+    white-space: pre-wrap;
+    font-size: 14px;
+    line-height: 1.7;
+    max-height: 500px;
+    overflow-y: auto;
+  }
+
+  /* File Upload */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 40px;
+    text-align: center;
+    cursor: pointer;
+    transition: all .2s;
+    color: var(--text-dim);
+  }
+  .upload-zone:hover {
+    border-color: var(--accent);
+    color: var(--text);
+    background: var(--card);
+  }
+  .upload-zone input { display: none; }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .main { flex-direction: column; }
+    .sidebar { width: 100%; flex-direction: row; flex-wrap: wrap; }
+    .sidebar-btn { flex: 1; min-width: 100px; justify-content: center; font-size: 12px; }
+    .message-bubble { max-width: 90%; }
+  }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-logo">🔮</div>
+  <h1>Hy3 Research Assistant</h1>
+  <span class="badge">Tencent Hunyuan</span>
+</header>
+
+<div class="main">
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <button class="sidebar-btn active" data-panel="chat">
+      <span class="icon">💬</span> 智能对话
+    </button>
+    <button class="sidebar-btn" data-panel="research">
+      <span class="icon">🔍</span> 深度研究
+    </button>
+    <button class="sidebar-btn" data-panel="agent">
+      <span class="icon">🤖</span> Agent 模式
+    </button>
+    <button class="sidebar-btn" data-panel="code-review">
+      <span class="icon">📝</span> 代码审查
+    </button>
+    <button class="sidebar-btn" data-panel="file-qa">
+      <span class="icon">📄</span> 文件问答
+    </button>
+  </nav>
+
+  <!-- Content -->
+  <div class="content">
+    <!-- Chat Panel -->
+    <div class="panel active" id="panel-chat">
+      <div class="chat-container">
+        <div class="chat-messages" id="chatMessages">
+          <div class="chat-empty" id="chatEmpty">
+            <div class="emoji">🔮</div>
+            <h2>Hy3 Research Assistant</h2>
+            <p>基于腾讯混元 Hy3 大模型的智能研究助手。支持深度研究、代码审查、文档问答等多种智能任务。</p>
+          </div>
+        </div>
+        <div class="chat-input-area">
+          <textarea id="chatInput" rows="1" placeholder="输入消息，Enter 发送，Shift+Enter 换行…" onkeydown="handleChatKey(event)"></textarea>
+          <button class="btn-send" id="chatSend" onclick="sendChat()" title="发送">➤</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Research Panel -->
+    <div class="panel" id="panel-research">
+      <h2 class="panel-title">🔍 深度研究</h2>
+      <p class="panel-desc">自动搜索互联网 + Hy3 综合分析，生成研究报告。</p>
+      <textarea id="researchQuery" class="code-input" style="min-height:80px" placeholder="输入你的研究课题…"></textarea>
+      <button class="btn" id="researchBtn" onclick="doResearch()">开始研究</button>
+      <div class="result-box" id="researchResult" style="display:none"></div>
+    </div>
+
+    <!-- Agent Panel -->
+    <div class="panel" id="panel-agent">
+      <h2 class="panel-title">🤖 Agent 模式</h2>
+      <p class="panel-desc">Hy3 智能体：可执行代码、搜索信息、解析文件。</p>
+      <textarea id="agentQuery" class="code-input" style="min-height:80px" placeholder="描述你要完成的任务…"></textarea>
+      <button class="btn" id="agentBtn" onclick="doAgent()">启动 Agent</button>
+      <div class="result-box" id="agentResult" style="display:none"></div>
+    </div>
+
+    <!-- Code Review Panel -->
+    <div class="panel" id="panel-code-review">
+      <h2 class="panel-title">📝 代码审查</h2>
+      <p class="panel-desc">从正确性、安全性、性能、可维护性、最佳实践五个维度审查代码。</p>
+      <div style="display:flex;gap:8px;align-items:center">
+        <select id="codeLang" style="background:var(--card);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:var(--radius-sm);font-size:13px">
+          <option value="python">Python</option>
+          <option value="javascript">JavaScript</option>
+          <option value="typescript">TypeScript</option>
+          <option value="java">Java</option>
+          <option value="cpp">C++</option>
+          <option value="go">Go</option>
+          <option value="rust">Rust</option>
+        </select>
+      </div>
+      <textarea id="codeInput" class="code-input" placeholder="粘贴你的代码…"></textarea>
+      <button class="btn" id="reviewBtn" onclick="doCodeReview()">开始审查</button>
+      <div class="result-box" id="reviewResult" style="display:none"></div>
+    </div>
+
+    <!-- File QA Panel -->
+    <div class="panel" id="panel-file-qa">
+      <h2 class="panel-title">📄 文件问答</h2>
+      <p class="panel-desc">上传文件（PDF/DOCX/TXT/MD），基于文件内容进行智能问答。</p>
+      <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+        <div style="font-size:32px;margin-bottom:8px">📁</div>
+        <div>点击选择文件或拖拽到此处</div>
+        <div style="font-size:12px;margin-top:4px">支持 PDF / DOCX / TXT / MD</div>
+        <input type="file" id="fileInput" accept=".pdf,.docx,.txt,.md,.py,.js,.ts,.java,.go,.rs,.json,.yaml,.yml" onchange="handleFileSelect(event)">
+      </div>
+      <div id="fileInfo" style="display:none;padding:12px;background:var(--card);border-radius:var(--radius-sm);font-size:13px;color:var(--green)"></div>
+      <textarea id="fileQuery" class="code-input" style="min-height:80px" placeholder="输入关于该文件的问题…"></textarea>
+      <button class="btn" id="fileQaBtn" onclick="doFileQA()">提交问题</button>
+      <div class="result-box" id="fileQaResult" style="display:none"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// === State ===
+let currentPanel = 'chat';
+let chatHistory = [];
+let isStreaming = false;
+let uploadedFileContent = null;
+
+// === Panel Switching ===
+document.querySelectorAll('.sidebar-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.sidebar-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentPanel = btn.dataset.panel;
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('panel-' + currentPanel).classList.add('active');
+  });
+});
+
+// === Chat ===
+function handleChatKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendChat();
+  }
+}
+
+async function sendChat() {
+  const input = document.getElementById('chatInput');
+  const msg = input.value.trim();
+  if (!msg || isStreaming) return;
+  input.value = '';
+  document.getElementById('chatEmpty')?.remove();
+
+  appendMessage('user', msg);
+  chatHistory.push({ role: 'user', content: msg });
+
+  const assistantDiv = appendMessage('assistant', '', true);
+  const bubble = assistantDiv.querySelector('.message-bubble');
+
+  isStreaming = true;
+  document.getElementById('chatSend').disabled = true;
+
+  try {
+    const resp = await fetch('/api/chat/stream', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: chatHistory.slice(-20) })
+    });
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let fullResponse = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const text = decoder.decode(value, { stream: true });
+      for (const line of text.split('\n')) {
+        if (line.startsWith('data: ')) {
+          const data = line.slice(6);
+          if (data === '[DONE]') break;
+          try {
+            const { token } = JSON.parse(data);
+            fullResponse += token;
+            bubble.innerHTML = escapeHtml(fullResponse) + '<span class="streaming-cursor"></span>';
+            scrollDown();
+          } catch {}
+        }
+      }
+    }
+    bubble.innerHTML = escapeHtml(fullResponse);
+    bubble.querySelector('.streaming-cursor')?.remove();
+    chatHistory.push({ role: 'assistant', content: fullResponse });
+  } catch (err) {
+    bubble.textContent = '连接出错: ' + err.message;
+  } finally {
+    isStreaming = false;
+    document.getElementById('chatSend').disabled = false;
+    input.focus();
+  }
+}
+
+function appendMessage(role, text, withCursor) {
+  const container = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = 'message ' + role;
+  div.innerHTML = `
+    <div class="message-avatar">${role === 'user' ? '👤' : '🔮'}</div>
+    <div class="message-bubble">${escapeHtml(text)}${withCursor ? '<span class="streaming-cursor"></span>' : ''}</div>
+  `;
+  container.appendChild(div);
+  scrollDown();
+  return div;
+}
+
+function scrollDown() {
+  const el = document.getElementById('chatMessages');
+  el.scrollTop = el.scrollHeight;
+}
+
+// === Research ===
+async function doResearch() {
+  const query = document.getElementById('researchQuery').value.trim();
+  if (!query) return;
+  const btn = document.getElementById('researchBtn');
+  const box = document.getElementById('researchResult');
+  btn.disabled = true;
+  box.style.display = 'block';
+  box.textContent = '搜索中…';
+
+  try {
+    const resp = await fetch('/api/research', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query })
+    });
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let result = '';
+    let hasSearch = false;
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const text = decoder.decode(value, { stream: true });
+      for (const line of text.split('\n')) {
+        if (line.startsWith('data: ')) {
+          const data = line.slice(6);
+          if (data === '[DONE]') break;
+          try {
+            const msg = JSON.parse(data);
+            if (msg.phase === 'search') {
+              box.innerHTML = '<strong>搜索结果：</strong>\n\n' + escapeHtml(msg.content);
+              hasSearch = true;
+            } else if (msg.token) {
+              if (hasSearch) {
+                result += msg.token;
+                box.innerHTML = result ? escapeHtml(result) : '';
+                hasSearch = false;
+              } else {
+                result += msg.token;
+                box.textContent = result;
+              }
+            }
+          } catch {}
+        }
+      }
+    }
+  } catch (err) {
+    box.textContent = '研究失败: ' + err.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// === Agent ===
+async function doAgent() {
+  const query = document.getElementById('agentQuery').value.trim();
+  if (!query) return;
+  const btn = document.getElementById('agentBtn');
+  const box = document.getElementById('agentResult');
+  btn.disabled = true;
+  box.style.display = 'block';
+  box.textContent = '';
+
+  try {
+    const resp = await fetch('/api/agent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query })
+    });
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let result = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const text = decoder.decode(value, { stream: true });
+      for (const line of text.split('\n')) {
+        if (line.startsWith('data: ')) {
+          const data = line.slice(6);
+          if (data === '[DONE]') break;
+          try {
+            const { token } = JSON.parse(data);
+            result += token;
+            box.textContent = result;
+          } catch {}
+        }
+      }
+    }
+  } catch (err) {
+    box.textContent = 'Agent 执行失败: ' + err.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// === Code Review ===
+async function doCodeReview() {
+  const code = document.getElementById('codeInput').value.trim();
+  if (!code) return;
+  const lang = document.getElementById('codeLang').value;
+  const btn = document.getElementById('reviewBtn');
+  const box = document.getElementById('reviewResult');
+  btn.disabled = true;
+  box.style.display = 'block';
+  box.textContent = '审查中…';
+
+  try {
+    const resp = await fetch('/api/code-review', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code, language: lang })
+    });
+    const data = await resp.json();
+    box.textContent = data.review || '未获取到审查结果';
+  } catch (err) {
+    box.textContent = '审查失败: ' + err.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// === File QA ===
+let uploadedFilename = '';
+async function handleFileSelect(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const infoDiv = document.getElementById('fileInfo');
+  infoDiv.style.display = 'block';
+  infoDiv.textContent = '正在解析…';
+
+  const formData = new FormData();
+  formData.append('file', file);
+
+  try {
+    const resp = await fetch('/api/parse-file', { method: 'POST', body: formData });
+    const data = await resp.json();
+    uploadedFileContent = data.text;
+    uploadedFilename = data.filename;
+    infoDiv.style.color = 'var(--green)';
+    infoDiv.textContent = `✅ ${uploadedFilename} 解析完成 (${uploadedFileContent.length} 字符)`;
+  } catch (err) {
+    infoDiv.style.color = 'var(--red)';
+    infoDiv.textContent = '解析失败: ' + err.message;
+  }
+}
+
+async function doFileQA() {
+  const query = document.getElementById('fileQuery').value.trim();
+  if (!query || !uploadedFileContent) return;
+  const box = document.getElementById('fileQaResult');
+  box.style.display = 'block';
+  box.textContent = '分析中…';
+
+  try {
+    const resp = await fetch('/api/research', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query, context_docs: [uploadedFileContent] })
+    });
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let result = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const text = decoder.decode(value, { stream: true });
+      for (const line of text.split('\n')) {
+        if (line.startsWith('data: ')) {
+          const data = line.slice(6);
+          if (data === '[DONE]') break;
+          try {
+            const msg = JSON.parse(data);
+            if (msg.token) { result += msg.token; box.textContent = result; }
+          } catch {}
+        }
+      }
+    }
+  } catch (err) {
+    box.textContent = '问答失败: ' + err.message;
+  }
+}
+
+function escapeHtml(text) {
+  const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+  return text.replace(/[&<>"']/g, c => map[c]);
+}
+</script>
+</body>
+</html>

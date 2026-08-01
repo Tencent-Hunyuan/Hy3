@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "hy3-assistant": {
+      "command": "python",
+      "args": ["src/server.py"],
+      "cwd": "/path/to/hy3-mcp-server",
+      "env": {
+        "HY3_API_KEY": "你的API密钥",
+        "HY3_MODEL": "hunyuan-pro"
+      }
+    }
+  }
+}
