@@ -251,7 +251,8 @@ def register_tools(server: FastMCP[Any]) -> None:
         name="reproscope_build_evidence_graph",
         description=(
             "Read completed claim, comparison, and score artifacts, validate their source lineage, and build a "
-            "deterministic Claim-Evidence-Result Graph without making another Hy3 API call."
+            "deterministic Claim-Evidence-Result Graph without making another Hy3 API call. "
+            "The returned top-level JSON includes graph_validated=true before the large nodes and edges payload."
         ),
     )
     async def reproscope_build_evidence_graph(
@@ -403,7 +404,8 @@ def register_tools(server: FastMCP[Any]) -> None:
         description=(
             "Read completed solution-profile and transfer-assessment artifacts, validate their exact lineage, and "
             "build a deterministic graph of assumptions, target constraints, component transfer, adaptations, "
-            "risks, and validation steps without another Hy3 API call."
+            "risks, and validation steps without another Hy3 API call. "
+            "The returned top-level JSON includes graph_validated=true before the large nodes and edges payload."
         ),
     )
     async def reproscope_build_transfer_graph(

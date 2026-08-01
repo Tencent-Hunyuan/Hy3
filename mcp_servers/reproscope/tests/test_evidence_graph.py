@@ -244,6 +244,9 @@ def test_build_graph_connects_claims_and_deterministic_results() -> None:
     graph = build_graph(run_id="graph_test", claims=claims, comparison=comparison, score=score)
 
     assert graph.graph_validated is True
+    serialized_keys = list(graph.model_dump(mode="json"))
+    assert serialized_keys.index("graph_validated") < serialized_keys.index("nodes")
+    assert graph.model_dump(mode="json")["graph_validated"] is True
     assert graph.source_run_ids == ["claims_test", "compare_test", "score_test"]
     assert graph.metrics.claim_evidence_coverage == 1
     assert graph.metrics.claim_source_coverage == 1

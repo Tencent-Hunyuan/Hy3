@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -234,6 +235,26 @@ def test_prediction_adapter_deduplicates_repeated_normalized_evidence() -> None:
 def test_calibration_fixture_requires_profile_version() -> None:
     with pytest.raises(ValueError, match="profile_version"):
         load_calibration_cases({"cases": []})
+
+
+def test_public_candidate_records_keep_source_integrity_without_becoming_labels() -> None:
+    payload = json.loads((PROJECT_ROOT / "evals" / "isac_public_candidate_cases.json").read_text(encoding="utf-8"))
+
+    assert payload["benchmark_status"] == "not_eligible_without_two_expert_adjudication"
+    assert payload["review_protocol"]["split_frozen"] is False
+    assert len(payload["cases"]) == 5
+    for case in payload["cases"]:
+        assert case["benchmark_eligible"] is False
+        assert case["split_status"] == "proposed_only_not_frozen"
+        assert case["label_status"] == "single_reviewer_public_metadata_review"
+        assert hashlib.sha256(case["source_url"].encode("utf-8")).hexdigest() == case["source_locator_sha256"]
+
+    # The public records intentionally do not use the Evidence Card schema and
+    # cannot be silently promoted to calibration or held-out ground truth.
+    with pytest.raises(ValidationError):
+        load_calibration_cases(payload)
+    with pytest.raises(ValueError, match="human annotation fixture"):
+        load_expert_calibration_cases(payload, require_provenance=True)
 
 
 def test_calibration_fixture_rejects_wrong_profile_version() -> None:

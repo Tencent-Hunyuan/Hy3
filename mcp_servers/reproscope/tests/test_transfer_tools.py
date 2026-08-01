@@ -308,6 +308,9 @@ async def test_transfer_workflow_writes_lineage_validated_report(tmp_path) -> No
     )
     assert any("LOCKFILE_NOT_FOUND" in gap for gap in dependency_dimension.evidence_gaps)
     assert graph.graph_validated is True
+    serialized_keys = list(graph.model_dump(mode="json"))
+    assert serialized_keys.index("graph_validated") < serialized_keys.index("nodes")
+    assert graph.model_dump(mode="json")["graph_validated"] is True
     assert graph.source_run_ids == [profile.run_id, assessment.run_id]
     assert graph.metrics.profile_entity_evidence_coverage == 1
     assert graph.metrics.assumption_assessment_coverage == 1

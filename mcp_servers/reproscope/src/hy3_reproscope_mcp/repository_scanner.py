@@ -29,12 +29,14 @@ MAX_REPOSITORY_FILE_BYTES = 2 * 1024 * 1024
 MAX_REPOSITORY_TOTAL_BYTES = 12 * 1024 * 1024
 DEFAULT_MAX_PYTHON_FILES = 200
 EXCLUDED_DIRECTORY_NAMES = {
+    ".audit-pytest",
     ".git",
     ".hy3-reproscope",
     ".mypy_cache",
     ".pytest_cache",
     ".ruff_cache",
     ".tox",
+    ".test-tmp",
     ".venv",
     ".verify-venv",
     "__pycache__",
@@ -43,7 +45,9 @@ EXCLUDED_DIRECTORY_NAMES = {
     "htmlcov",
     "node_modules",
     "site-packages",
+    "venv",
 }
+EXCLUDED_DIRECTORY_PREFIXES = (".audit-pytest",)
 LOCKFILE_NAMES = {
     "conda-lock.yml",
     "conda-lock.yaml",
@@ -242,7 +246,7 @@ def _discover_python_paths(repository_root: Path, *, metadata_paths: set[Path]) 
             (
                 name
                 for name in directory_names
-                if name.lower() not in EXCLUDED_DIRECTORY_NAMES and not (current_path / name).is_symlink()
+                if not _is_excluded_directory(name) and not (current_path / name).is_symlink()
             ),
             key=str.lower,
         )
@@ -251,6 +255,11 @@ def _discover_python_paths(repository_root: Path, *, metadata_paths: set[Path]) 
             if path.suffix.lower() == ".py" and not path.is_symlink() and path not in metadata_paths:
                 python_paths.append(path)
     return python_paths
+
+
+def _is_excluded_directory(name: str) -> bool:
+    normalized = name.casefold()
+    return normalized in EXCLUDED_DIRECTORY_NAMES or normalized.startswith(EXCLUDED_DIRECTORY_PREFIXES)
 
 
 def _inspect_candidate(

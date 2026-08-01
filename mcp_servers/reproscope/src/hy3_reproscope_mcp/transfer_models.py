@@ -245,11 +245,16 @@ class TransferGraphMetrics(StrictModel):
 
 class BuildTransferGraphResult(ToolResultBase):
     summary: str = Field(min_length=1)
+    # Keep the completion marker before the potentially large graph payload so
+    # clients that truncate tool output can still observe the validation gate.
+    graph_validated: bool = Field(
+        default=False,
+        description="True only after the graph passed deterministic validation.",
+    )
     source_run_ids: list[str] = Field(min_length=2, max_length=2)
     nodes: list[EvidenceGraphNode] = Field(default_factory=list)
     edges: list[EvidenceGraphEdge] = Field(default_factory=list)
     metrics: TransferGraphMetrics
-    graph_validated: bool = False
 
 
 class RenderTransferReportResult(ToolResultBase):

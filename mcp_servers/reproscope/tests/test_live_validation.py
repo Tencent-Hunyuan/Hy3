@@ -79,9 +79,12 @@ def test_public_isac_candidate_manifest_is_not_expert_ground_truth() -> None:
     path = Path(__file__).resolve().parents[1] / "evals" / "isac_public_candidate_cases.json"
     payload = json.loads(path.read_text(encoding="utf-8"))
 
-    assert payload["annotation_status"] == "candidate_bibliographic_engineering_labels"
+    assert payload["annotation_status"] == "public_candidate_review_pending_expert_adjudication"
+    assert payload["benchmark_status"] == "not_eligible_without_two_expert_adjudication"
+    assert payload["review_protocol"]["split_frozen"] is False
     assert len(payload["cases"]) == 5
     assert all(case["requires_expert_review"] is True for case in payload["cases"])
+    assert all(case["benchmark_eligible"] is False for case in payload["cases"])
     assert {case["expected_isac"] for case in payload["cases"]} == {True, False}
 
 
@@ -91,6 +94,12 @@ def test_sanitized_live_validation_index_is_current_and_credential_free() -> Non
 
     assert payload["package_version"] == "0.15.0"
     assert payload["schema_version"] == "1.21"
+    assert payload["latest_code_candidate_wheel_sha256"] == (
+        "61F776DD297EFEDBB52B5D1CEB6A13CA917626E6BB6B30AB052CFA53E8524641"
+    )
+    assert payload["latest_candidate_online_revalidated"] is False
+    assert payload["latest_candidate_online_attempted_on"] is None
+    assert payload["previous_candidate_online_failed_run_status"] == "failed"
     assert payload["transfer"]["deterministic_metrics"]["graph_validated"] is True
     assert payload["isac"]["assertions"]["all_manifests_completed"] is True
     assert payload["isac"]["assertions"]["auto_negative_effective_profile"] == "generic"

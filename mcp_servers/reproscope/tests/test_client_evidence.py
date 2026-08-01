@@ -1,8 +1,13 @@
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import pytest
 
 from hy3_reproscope_mcp.client_evidence import EXPECTED_CLIENT_TOOLS, validate_client_evidence
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 
 def _payload() -> dict[str, object]:
@@ -39,6 +44,16 @@ def test_client_evidence_requires_canonical_ten_tool_order() -> None:
     evidence = validate_client_evidence(_payload())
     assert evidence.schema_version == "1.21"
     assert evidence.server_version == "0.15.0"
+
+
+def test_checked_in_vscode_evidence_is_current_and_machine_validated() -> None:
+    path = PROJECT_ROOT / "docs" / "CLIENT_VALIDATION_0_15_INDEX.json"
+    evidence = validate_client_evidence(json.loads(path.read_text(encoding="utf-8")))
+
+    assert evidence.client == "visual_studio_code"
+    assert evidence.client_version == "1.131.0"
+    assert evidence.calls[0].run_id == "repository_8246ee4f34e0"
+    assert evidence.calls[0].tool_name == "reproscope_audit_repository"
 
 
 def test_client_evidence_rejects_missing_tool() -> None:

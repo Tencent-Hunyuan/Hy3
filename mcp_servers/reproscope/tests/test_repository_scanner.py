@@ -152,6 +152,34 @@ def test_repository_scan_reports_bounded_and_malformed_inputs(tmp_path) -> None:
     assert pyproject.parsed is False
 
 
+def test_repository_scan_excludes_local_environment_and_validation_directories(tmp_path) -> None:
+    repository = tmp_path / "clean-scope"
+    repository.mkdir()
+    (repository / "main.py").write_text("import os\nVALUE = os.getenv('PROJECT_VALUE')\n", encoding="utf-8")
+    excluded_directories = [".test-tmp", ".verify-venv", ".audit-pytest-worker", ".venv", "venv"]
+    for directory_name in excluded_directories:
+        directory = repository / directory_name
+        directory.mkdir()
+        (directory / "leaked.py").write_text(
+            "import os\nVALUE = os.getenv('SHOULD_NOT_BE_SCANNED')\n",
+            encoding="utf-8",
+        )
+
+    result = scan_repository(
+        run_id="repository_clean_scope",
+        repository_path=str(repository),
+        settings=_settings(tmp_path),
+    )
+
+    assert result.metrics.python_file_count == 1
+    assert result.metrics.scan_truncated is False
+    assert [signal.name for signal in result.environment_variables] == ["PROJECT_VALUE"]
+    assert all(
+        not item.relative_path.startswith(tuple(f"{name}/" for name in excluded_directories))
+        for item in result.inspected_files
+    )
+
+
 def test_requirements_lock_is_parsed_as_exact_pip_lockfile(tmp_path) -> None:
     repository = tmp_path / "locked"
     repository.mkdir()

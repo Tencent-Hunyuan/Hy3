@@ -44,6 +44,8 @@ async def test_mcp_initializes_and_lists_business_tools() -> None:
         "reproscope_score_paper",
     }
     assert all(tool.description for tool in result.tools)
+    assert "graph_validated=true" in tools["reproscope_build_evidence_graph"].description
+    assert "graph_validated=true" in tools["reproscope_build_transfer_graph"].description
     assert all("ctx" not in tool.inputSchema["properties"] for tool in result.tools)
     assert set(tools["reproscope_build_evidence_graph"].inputSchema["required"]) == {
         "claims_artifact_path",
