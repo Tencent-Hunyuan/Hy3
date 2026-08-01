@@ -16,7 +16,7 @@
 | Schema 兼容拒绝 | `Workspace.require_artifact_schema`、`tools._read_result_artifact` | old/missing/future/exact 测试 | 不需要 | 不需要 | 本地通过 |
 | 离线评测结果 | `scripts/run_offline_eval.py`、`run_transfer_offline_eval.py` | evaluation tests | 不需要 | 不需要 | 2 paper cases/49 checks；2 transfer cases/67 checks |
 | 依赖 lockfile | `requirements.lock`、`repository_scanner.py` | `test_requirements_lock_is_parsed_as_exact_pip_lockfile`、`scripts/verify_lockfile.py` | 不需要 | 不需要 | 50 包、663 个下载 SHA-256 覆盖通用、源码和平台分发；文件 SHA-256 `A9BCEC436179BDDED5CC035629FD84C624927583E4CCF708796A650948924471`；根级 CI 在 Linux/Windows/macOS 使用 `--require-hashes` |
-| 远端 CI 与 PR | `.github/workflows/reproscope-ci.yml`、PR #187 | run `30684910594` | protected live job 手动触发 | 不需要 | Linux/Windows/macOS 五任务全绿；PR 正文已同步 0.15.0 十工具与当前边界 |
+| 远端 CI 与 PR | `.github/workflows/reproscope-ci.yml`、PR #187 | run `30686681999`（commit `3e1f219`） | protected live job 手动触发 | 不需要 | Linux/Windows/macOS 五任务全绿；PR 正文同步 0.15.0 十工具与当前边界 |
 
 ## 解释边界
 

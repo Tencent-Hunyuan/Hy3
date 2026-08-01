@@ -377,8 +377,8 @@ console stdio 各发现 10 个 Tool、`pip check`、`build --no-isolation` 以�
 
 Visual Studio Code 1.131.0 已通过最终 wheel 完成静态仓库审计 Tool 调用：`repository_8246ee4f34e0`、Schema 1.21、0 gaps、0 warnings、未截断、`executed_repository_code=false`；artifact content/payload hash 为 `8f271a...`/`34342b...`，脱敏索引通过 `validate_client_evidence.py`。扫描器同时修复了本地 `.test-tmp`/验证环境污染审计范围的问题。
 
-最终发布归档：wheel SHA-256 `61F776DD297EFEDBB52B5D1CEB6A13CA917626E6BB6B30AB052CFA53E8524641`；记录在线隔离启动修复和 402 失败边界后的 sdist SHA-256 为 `9FED8E95E76B5043B8E1FB261A9CDF1B5F47834CA1F0CE42977373AAB1295C19`。sdist 包含机器可校验的 VS Code 与在线状态索引并排除本接管账本，避免自引用；wheel preflight 返回 `ready_for_live`。
+最终发布归档：wheel SHA-256 `61F776DD297EFEDBB52B5D1CEB6A13CA917626E6BB6B30AB052CFA53E8524641`；记录在线隔离启动修复、402 失败边界和远端 CI 结果后的 sdist SHA-256 为 `C0F6B8D333E098DBFE3922ADE0DABEA189776F6762164B701CC8BF6ADE37BBD4`。sdist 包含机器可校验的 VS Code 与在线状态索引并排除本接管账本，避免自引用；wheel preflight 返回 `ready_for_live`。
 
-核心代码与证据提交已推送；最终基线 `ab056e3` 对应 ReproScope CI run `30684910594` 的 Linux 3.11/3.12/3.13、Windows 3.11 和 macOS 3.11 五任务全部成功。PR #187 正文已同步 0.15.0 十工具与当前证据/限制。
+核心代码与证据提交已推送；隔离在线启动修复提交 `3e1f219` 对应 ReproScope CI run `30686681999` 的 Linux 3.11/3.12/3.13、Windows 3.11 和 macOS 3.11 五任务全部成功，live-validation 按设计跳过。PR #187 正文同步 0.15.0 十工具与当前证据/限制。
 
 用户明确延期的事项：两名真实 ISAC 专家标注、真实 Calibration/Held-out UAR/CAR 与阈值结果，以及完整 Demo GIF。最终 wheel 的仓库合成样例外发已获授权；首次真实请求暴露 `-I` 下共享安全模块不可导入，现已用固定脚本白名单 bootstrap 修复，并增加白名单、路径逃逸和真实隔离子进程回归。修复后最终 wheel 请求到达 Hy3，但论文链首个 `extract_claims` 返回 HTTP 402 / `401008`，迁移和 ISAC 未启动；服务恢复前不能产生最终 wheel 的 completed run/artifact。Prompt Injection 保持 best-effort/fail-closed 分层，不能作“绝对防护”承诺；受控第三方执行已提供外部 OS 沙箱强制的独立有界 API，但不暴露为 MCP 通用代码执行 Tool。

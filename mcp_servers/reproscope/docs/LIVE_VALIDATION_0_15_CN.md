@@ -140,8 +140,8 @@ $env:HY3_REASONING_EFFORT = 'low'
 
 ## 7. 外部证据状态
 
-1. ReproScope CI [run 30684910594](https://github.com/Cetaceos/Hy3/actions/runs/30684910594) 已在提交
-   `ab056e3` 上完成 Linux 3.11/3.12/3.13、Windows 3.11 和 macOS 3.11 五项全绿；手动 live job 按设计跳过。
+1. ReproScope CI [run 30686681999](https://github.com/Cetaceos/Hy3/actions/runs/30686681999) 已在提交
+   `3e1f219` 上完成 Linux 3.11/3.12/3.13、Windows 3.11 和 macOS 3.11 五项全绿；手动 live job 按设计跳过。
 2. PR #187 正文已同步为 0.15.0 十工具、技术迁移、ISAC、lockfile、安全边界和当前证据状态。
 3. 领域专家标注、真实 Calibration/Held-out、引用准确率和风险阈值尚未产生；当前 `evals/synthetic_isac_calibration.json` 只输出描述性合成指标，UAR/CAR 不能解释为 benchmark。
 4. 当前最终 wheel 已获授权并实际发送仓库合成样例，但被 HTTP 402 / `401008` 配额阻断；服务恢复前无法产生

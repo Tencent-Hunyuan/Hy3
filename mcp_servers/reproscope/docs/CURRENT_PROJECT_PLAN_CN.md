@@ -14,7 +14,7 @@
   module/console stdio 双入口各发现 10 个 Tool。
 - 当前候选 wheel SHA-256 为 `61F776DD297EFEDBB52B5D1CEB6A13CA917626E6BB6B30AB052CFA53E8524641`；
   sdist 哈希只由发布门禁输出，不回写随 sdist 分发的本文档，避免自引用。
-- Fork 远端旧提交 `45e5baf` 的 CI 失败已修复；提交 `ab056e3` 的 ReproScope CI run `30684910594` 在
+- Fork 远端旧提交 `45e5baf` 的 CI 失败已修复；提交 `3e1f219` 的 ReproScope CI run `30686681999` 在
   Linux 3.11/3.12/3.13、Windows 3.11 和 macOS 3.11 五项全绿。PR #187 正文已同步当前十工具状态。
 - 真实 Hy3 成功证据使用较早的 0.15.0 wheel `07FE...`；当前 `61F776...` wheel 已获合成输入外发授权并
   到达 Hy3，但在论文链首个 `extract_claims` 调用被 HTTP 402 / `401008` 配额耗尽阻断，迁移和 ISAC
@@ -254,7 +254,7 @@ flowchart LR
 - 0.15.0 论文五工具链已使用 wheel `07FE...` 完成一次真实 Hy3 调用；run ID、artifact hash 和结果见
   `docs/LIVE_VALIDATION_0_15_CN.md`；迁移四工具链和 ISAC 显式/自动激活三案例也已在同一记录中完成一次真实调用。
 - GitHub Actions workflow 已编写。远端 `45e5baf` 的 CI #8 暴露的校准 Schema 不一致已修复；run
-  `30684910594` 在 Linux/Windows/macOS 五任务矩阵全绿，手动 live job 按设计未在普通 push 运行。
+  `30686681999` 在 Linux/Windows/macOS 五任务矩阵全绿，手动 live job 按设计未在普通 push 运行。
 - PDF 空文本/OCR 提示有测试；真实复杂论文 PDF、跨栏 PDF 和公式表格抽取质量缺少评测。
 - 0.15.0 ISAC Profile 有合成正例和证据不足 fixture，并新增显式 Evidence Card 驱动的合成描述性校准 harness；真实 Hy3 显式/自动激活已完成一次，领域专家复核、真实 Calibration 和 held-out 校准仍未完成。
 - 0.15.0 十工具在 CodeBuddy 与 Visual Studio Code 的发现已由当前截图证明；CodeBuddy 有当前十步调用证据，
@@ -487,7 +487,7 @@ Python 会重建维度和权重，并按有分数维度的覆盖权重归一化�
 | wheel 环境 Tool discovery | 10 个 Tool；`domain_profile`、`group_by/group_filters`、仓库审计与可选仓库工件参数均已核对 | 从构建产物验证 MCP Schema |
 | stdio 模块入口与控制台入口 | 两个入口均完成真实 `initialize` 和 `tools/list`，各发现相同 10 个 Tool | MCP 协议回归 |
 | ReproScope 自仓库静态审计 | 83 files、60 dependencies、13 entrypoints、19 env names、lockfile present、0 gaps、0 warnings | VS Code 最终 wheel 调用；未执行仓库代码，扫描未截断，下载哈希覆盖率 1.0 |
-| GitHub Actions run `30684910594` | Linux 3.11/3.12/3.13、Windows 3.11、macOS 3.11 五项成功 | push CI；protected live job 按设计跳过 |
+| GitHub Actions run `30686681999` | Linux 3.11/3.12/3.13、Windows 3.11、macOS 3.11 五项成功 | 提交 `3e1f219` 的 push CI；protected live job 按设计跳过 |
 
 早期一个内联 stdio 命令曾因 PowerShell 引号解析失败；该命令编写问题现已由独立 `scripts/stdio_smoke.py`
 取代，并已从隔离 wheel 环境对模块入口和 console script 分别验证成功。
