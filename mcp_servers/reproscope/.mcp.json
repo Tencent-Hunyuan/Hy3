@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "hy3-reproscope": {
+      "type": "stdio",
+      "command": "C:/path/to/Hy3/mcp_servers/reproscope/.venv/Scripts/python.exe",
+      "args": ["-m", "hy3_reproscope_mcp"],
+      "env": {
+        "HY3_API_PROVIDER": "tokenhub",
+        "HY3_BASE_URL": "https://tokenhub.tencentmaas.com/v1",
+        "HY3_API_KEY": "YOUR_HY3_API_KEY",
+        "HY3_MODEL": "hy3",
+        "HY3_REASONING_EFFORT": "high",
+        "HY3_MAX_TOKENS": "16000",
+        "HY3_TIMEOUT_SECONDS": "300",
+        "REPROSCOPE_ALLOWED_ROOTS": "C:/path/to/Hy3/mcp_servers/reproscope",
+        "REPROSCOPE_WORKSPACE": "C:/path/to/Hy3/mcp_servers/reproscope/.hy3-reproscope"
+      },
+      "description": "Hy3-powered research reproduction and technology-transfer evidence auditor"
+    }
+  }
+}

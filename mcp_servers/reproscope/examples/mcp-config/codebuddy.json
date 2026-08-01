@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "hy3-reproscope": {
+      "type": "stdio",
+      "command": "<PATH_TO_PYTHON>",
+      "args": ["-m", "hy3_reproscope_mcp"],
+      "cwd": "<REPROSCOPE_DIR>",
+      "envFile": "<REPROSCOPE_DIR>/.env"
+    }
+  }
+}

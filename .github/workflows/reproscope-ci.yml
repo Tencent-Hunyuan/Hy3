@@ -1,0 +1,166 @@
+name: ReproScope CI
+
+on:
+  pull_request:
+    branches:
+      - rhinobird2026
+    paths:
+      - "mcp_servers/reproscope/**"
+      - ".github/workflows/reproscope-ci.yml"
+  push:
+    paths:
+      - "mcp_servers/reproscope/**"
+      - ".github/workflows/reproscope-ci.yml"
+  workflow_dispatch:
+    inputs:
+      run_live:
+        description: "Run opt-in live Hy3 validation using the protected environment"
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reproscope-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: ${{ matrix.os }} / Python ${{ matrix.python-version }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            python-version: "3.11"
+          - os: windows-latest
+            python-version: "3.11"
+          - os: macos-latest
+            python-version: "3.11"
+          - os: ubuntu-latest
+            python-version: "3.12"
+          - os: ubuntu-latest
+            python-version: "3.13"
+
+    defaults:
+      run:
+        working-directory: mcp_servers/reproscope
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: |
+            mcp_servers/reproscope/pyproject.toml
+            mcp_servers/reproscope/requirements.lock
+
+      - name: Install package and development dependencies
+        run: |
+          python -m pip install --require-hashes -r requirements.lock
+          python -m pip install -e . --no-deps
+
+      - name: Check installed dependency consistency
+        run: python -m pip check
+
+      - name: Verify lockfile metadata
+        run: python scripts/verify_lockfile.py requirements.lock
+
+      - name: Run Ruff lint
+        run: python -m ruff check .
+
+      - name: Check Ruff formatting
+        run: python -m ruff format --check .
+
+      - name: Run tests
+        run: python -m pytest
+
+      - name: Run offline workflow evaluation
+        run: python scripts/run_offline_eval.py
+
+      - name: Run transfer workflow evaluation
+        run: python scripts/run_transfer_offline_eval.py
+
+      - name: Run ISAC calibration fixture
+        run: python scripts/run_isac_calibration.py
+
+      - name: Check live validator entrypoints without network access
+        run: |
+          python scripts/run_live_transfer_validation.py --help
+          python scripts/run_live_isac_validation.py --help
+
+      - name: Smoke-test module stdio entrypoint
+        run: python scripts/stdio_smoke.py
+
+      - name: Build wheel and source distribution
+        run: python -m build --no-isolation
+
+      - name: Check distribution contents
+        run: python scripts/check_distribution.py dist --version 0.15.0
+
+      - name: Verify wheel installation in an isolated environment
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13'
+        shell: bash
+        run: |
+          python -m venv .wheel-venv
+          .wheel-venv/bin/python -m pip install dist/*.whl
+          .wheel-venv/bin/python -m pip check
+          .wheel-venv/bin/python -c "import hy3_reproscope_mcp; print(hy3_reproscope_mcp.__version__)"
+          .wheel-venv/bin/python scripts/stdio_smoke.py
+          .wheel-venv/bin/python scripts/stdio_smoke.py --console-script
+
+      - name: Upload distributions
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13'
+        uses: actions/upload-artifact@v4
+        with:
+          name: hy3-reproscope-distributions
+          path: mcp_servers/reproscope/dist/*
+          if-no-files-found: error
+          retention-days: 7
+
+  live-validation:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_live == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: live-validation
+    env:
+      REPROSCOPE_RUN_LIVE: "1"
+      REPROSCOPE_PROMPT_INJECTION_POLICY: reject
+      HY3_API_KEY: ${{ secrets.HY3_API_KEY }}
+      HY3_BASE_URL: ${{ secrets.HY3_BASE_URL }}
+      HY3_MODEL: ${{ secrets.HY3_MODEL }}
+    defaults:
+      run:
+        working-directory: mcp_servers/reproscope
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: mcp_servers/reproscope/requirements.lock
+
+      - name: Install locked dependencies and package
+        run: |
+          python -m pip install --require-hashes -r requirements.lock
+          python -m pip install -e . --no-deps
+
+      - name: Run paper live validation with output gate
+        run: python scripts/run_live_validation.py
+
+      - name: Run transfer live validation with output gate
+        run: python scripts/run_live_transfer_validation.py
+
+      - name: Run ISAC live validation with output gate
+        run: python scripts/run_live_isac_validation.py

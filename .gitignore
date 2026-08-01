@@ -6,5 +6,9 @@
 *.log
 .DS_Store
 Thumbs.db
+.audit-pytest*/
 __pycache__/
 *.pyc
+
+# Local MCP client configuration must never enter a release commit.
+.vscode/
