@@ -5,8 +5,10 @@ the wheel metadata and digest.  With ``--execute`` it requires
 ``REPROSCOPE_RUN_LIVE=1`` and a configured ``HY3_API_KEY`` in the parent
 process, creates an isolated virtual environment, installs the locked
 dependencies, installs the wheel without dependency resolution, and runs the
-existing live validation scripts.  No credential or absolute local path is
-written to the result.
+existing live validation scripts.  A caller may retain artifacts under the
+ignored project ``.hy3-reproscope`` directory and select individual workflows
+for bounded retries.  No credential or absolute local path is written to the
+result.
 """
 
 from __future__ import annotations
@@ -31,11 +33,12 @@ except ModuleNotFoundError:  # Direct ``python scripts/run_live_wheel_validation
 from hy3_reproscope_mcp import __version__
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-LIVE_SCRIPTS = (
-    "run_live_validation.py",
-    "run_live_transfer_validation.py",
-    "run_live_isac_validation.py",
-)
+WORKFLOW_SCRIPTS = {
+    "paper": "run_live_validation.py",
+    "transfer": "run_live_transfer_validation.py",
+    "isac": "run_live_isac_validation.py",
+}
+LIVE_SCRIPTS = tuple(WORKFLOW_SCRIPTS.values())
 LIVE_SCRIPT_BOOTSTRAP = (
     "import runpy, sys; "
     "from pathlib import Path; "
@@ -45,7 +48,10 @@ LIVE_SCRIPT_BOOTSTRAP = (
     "runpy.run_path(script_path, run_name='__main__')"
 )
 CONTROLLED_EXECUTION_OPT_IN = "REPROSCOPE_ALLOW_CONTROLLED_EXECUTION"
-COMMAND_TIMEOUT_SECONDS = 300
+COMMAND_TIMEOUT_ENV = "REPROSCOPE_LIVE_COMMAND_TIMEOUT_SECONDS"
+DEFAULT_COMMAND_TIMEOUT_SECONDS = 900
+MIN_COMMAND_TIMEOUT_SECONDS = 30
+MAX_COMMAND_TIMEOUT_SECONDS = 1800
 MAX_COMMAND_OUTPUT_CHARS = 1_000_000
 _ABSOLUTE_PATH = re.compile(r"(?i)(?:[a-z]:[\\/]|/home/|/Users/|/tmp/)[^\s\"']+")
 _TOKEN = re.compile(r"(?i)(?:sk-|key[-_ ]?|token[-_ ]?)[A-Za-z0-9._-]{12,}")
@@ -97,6 +103,22 @@ def _json_from_stdout(stdout: str) -> dict[str, Any]:
     raise ValueError("live validation did not return a JSON object")
 
 
+def _command_timeout_seconds(environment: dict[str, str]) -> int:
+    raw_value = environment.get(COMMAND_TIMEOUT_ENV)
+    if raw_value is None:
+        return DEFAULT_COMMAND_TIMEOUT_SECONDS
+    try:
+        timeout_seconds = int(raw_value)
+    except ValueError as exc:
+        raise RuntimeError(f"{COMMAND_TIMEOUT_ENV} must be an integer") from exc
+    if not MIN_COMMAND_TIMEOUT_SECONDS <= timeout_seconds <= MAX_COMMAND_TIMEOUT_SECONDS:
+        raise RuntimeError(
+            f"{COMMAND_TIMEOUT_ENV} must be between {MIN_COMMAND_TIMEOUT_SECONDS} "
+            f"and {MAX_COMMAND_TIMEOUT_SECONDS} seconds"
+        )
+    return timeout_seconds
+
+
 def _run_command(
     command: list[str],
     *,
@@ -106,6 +128,7 @@ def _run_command(
 ) -> dict[str, Any]:
     if not command or any(not isinstance(part, str) or not part or "\x00" in part for part in command):
         raise RuntimeError("child command must be a non-empty NUL-free argv")
+    timeout_seconds = _command_timeout_seconds(environment)
     try:
         completed = subprocess.run(
             command,
@@ -115,10 +138,10 @@ def _run_command(
             capture_output=True,
             check=False,
             shell=False,
-            timeout=COMMAND_TIMEOUT_SECONDS,
+            timeout=timeout_seconds,
         )
     except subprocess.TimeoutExpired as exc:
-        raise RuntimeError(f"child command exceeded {COMMAND_TIMEOUT_SECONDS}s") from exc
+        raise RuntimeError(f"child command exceeded {timeout_seconds}s") from exc
     if len(completed.stdout) > MAX_COMMAND_OUTPUT_CHARS or len(completed.stderr) > MAX_COMMAND_OUTPUT_CHARS:
         raise RuntimeError("child command output exceeded the publication limit")
     if completed.returncode != 0:
@@ -159,6 +182,25 @@ def _isolated_live_script_command(
     ]
 
 
+def _resolve_live_workspace(
+    workspace: Path | None,
+    temporary_root: Path,
+    *,
+    project_root: Path = PROJECT_ROOT,
+) -> tuple[Path, bool]:
+    if workspace is None:
+        return temporary_root / "workspace", False
+    allowed_root = (project_root.resolve() / ".hy3-reproscope").resolve()
+    resolved_workspace = workspace.resolve()
+    try:
+        relative_workspace = resolved_workspace.relative_to(allowed_root)
+    except ValueError as exc:
+        raise RuntimeError("retained live workspace must be under the project .hy3-reproscope directory") from exc
+    if not relative_workspace.parts:
+        raise RuntimeError("retained live workspace must be a child of the project .hy3-reproscope directory")
+    return resolved_workspace, True
+
+
 def _preflight(wheel: Path) -> dict[str, Any]:
     resolved = wheel.resolve()
     if not resolved.is_file() or resolved.suffix != ".whl":
@@ -178,7 +220,13 @@ def _preflight(wheel: Path) -> dict[str, Any]:
     }
 
 
-def _execute(wheel: Path, summary: dict[str, Any]) -> dict[str, Any]:
+def _execute(
+    wheel: Path,
+    summary: dict[str, Any],
+    *,
+    scripts: tuple[str, ...] = LIVE_SCRIPTS,
+    workspace: Path | None = None,
+) -> dict[str, Any]:
     if os.environ.get("REPROSCOPE_RUN_LIVE") != "1":
         raise RuntimeError("set REPROSCOPE_RUN_LIVE=1 to execute live Hy3 validation")
     if os.environ.get(CONTROLLED_EXECUTION_OPT_IN) != "1":
@@ -195,10 +243,13 @@ def _execute(wheel: Path, summary: dict[str, Any]) -> dict[str, Any]:
         resolved_wheel.relative_to(dist_root)
     except ValueError as exc:
         raise RuntimeError("controlled wheel execution only accepts a wheel under the project dist directory") from exc
+    if not scripts or len(set(scripts)) != len(scripts) or any(script not in LIVE_SCRIPTS for script in scripts):
+        raise RuntimeError("controlled wheel execution requires a non-empty unique workflow allowlist")
 
     with tempfile.TemporaryDirectory(prefix="reproscope-live-wheel-") as temporary_directory:
         temporary_root = Path(temporary_directory)
         venv_dir = temporary_root / "venv"
+        workspace_path, retained = _resolve_live_workspace(workspace, temporary_root)
         environment = {
             key: value
             for key in (
@@ -212,6 +263,7 @@ def _execute(wheel: Path, summary: dict[str, Any]) -> dict[str, Any]:
                 "HY3_TIMEOUT_SECONDS",
                 "HY3_MAX_RETRIES",
                 "HY3_MAX_TOKENS",
+                COMMAND_TIMEOUT_ENV,
                 "SYSTEMROOT",
                 "WINDIR",
                 "LANG",
@@ -224,7 +276,7 @@ def _execute(wheel: Path, summary: dict[str, Any]) -> dict[str, Any]:
                 "REPROSCOPE_RUN_LIVE": "1",
                 "REPROSCOPE_PROMPT_INJECTION_POLICY": "reject",
                 "REPROSCOPE_ALLOWED_ROOTS": str(PROJECT_ROOT),
-                "REPROSCOPE_WORKSPACE": str(temporary_root / "workspace"),
+                "REPROSCOPE_WORKSPACE": str(workspace_path),
                 "TMP": str(temporary_root),
                 "TEMP": str(temporary_root),
             }
@@ -258,7 +310,7 @@ def _execute(wheel: Path, summary: dict[str, Any]) -> dict[str, Any]:
             expect_json=False,
         )
         results: dict[str, Any] = {}
-        for script in LIVE_SCRIPTS:
+        for script in scripts:
             result = _run_command(
                 _isolated_live_script_command(python_path, script),
                 cwd=PROJECT_ROOT,
@@ -268,6 +320,10 @@ def _execute(wheel: Path, summary: dict[str, Any]) -> dict[str, Any]:
                 raise RuntimeError(f"{script} returned a non-passed status")
             results[script.removesuffix(".py")] = result
         summary["live_execution"] = True
+        summary["requested_workflows"] = [name for name, script in WORKFLOW_SCRIPTS.items() if script in scripts]
+        summary["artifact_retention"] = "persistent" if retained else "ephemeral"
+        if retained:
+            summary["workspace_relative"] = workspace_path.relative_to(PROJECT_ROOT).as_posix()
         summary["workflows"] = results
     return summary
 
@@ -276,12 +332,24 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--wheel", type=Path, help="Exact 0.15.0 wheel; defaults to the sole wheel in dist/")
     parser.add_argument("--execute", action="store_true", help="Install the wheel and call the real Hy3 endpoint")
+    parser.add_argument(
+        "--workflow",
+        action="append",
+        choices=tuple(WORKFLOW_SCRIPTS),
+        help="Workflow to run; repeat for multiple workflows. Defaults to paper, transfer, and isac.",
+    )
+    parser.add_argument(
+        "--workspace",
+        type=Path,
+        help="Retain artifacts in a child directory under the project .hy3-reproscope directory.",
+    )
     parser.add_argument("--output", type=Path, help="Optional JSON output path")
     args = parser.parse_args()
     wheel = (args.wheel or _default_wheel()).resolve()
     summary = {"status": "ready_for_live", "live_execution": False, **_preflight(wheel)}
     if args.execute:
-        summary = _execute(wheel, summary)
+        workflows = tuple(WORKFLOW_SCRIPTS[name] for name in (args.workflow or tuple(WORKFLOW_SCRIPTS)))
+        summary = _execute(wheel, summary, scripts=workflows, workspace=args.workspace)
         summary["status"] = "passed"
     enforce_live_summary_security(summary)
     rendered = json.dumps(summary, ensure_ascii=False, indent=2)

@@ -135,10 +135,19 @@ def _validate_artifacts(value: Any, path: str) -> None:
     for index, artifact in enumerate(value):
         if not isinstance(artifact, Mapping):
             raise LiveValidationSecurityError(f"Artifact summary entry must be an object: {path}[{index}].")
-        for field in ("content_hash", "payload_hash"):
-            digest = artifact.get(field)
-            if not isinstance(digest, str) or not SHA256_RE.fullmatch(digest):
-                raise LiveValidationSecurityError(f"Artifact summary lacks a valid {field}: {path}[{index}].")
+        content_hash = artifact.get("content_hash")
+        if not isinstance(content_hash, str) or not SHA256_RE.fullmatch(content_hash):
+            raise LiveValidationSecurityError(f"Artifact summary lacks a valid content_hash: {path}[{index}].")
+        artifact_type = artifact.get("artifact_type")
+        payload_hash = artifact.get("payload_hash")
+        if artifact_type == "json":
+            if not isinstance(payload_hash, str) or not SHA256_RE.fullmatch(payload_hash):
+                raise LiveValidationSecurityError(f"JSON artifact lacks a valid payload_hash: {path}[{index}].")
+        elif artifact_type == "markdown":
+            if payload_hash is not None:
+                raise LiveValidationSecurityError(f"Markdown artifact must not claim a payload_hash: {path}[{index}].")
+        else:
+            raise LiveValidationSecurityError(f"Unsupported artifact type in live summary: {path}[{index}].")
 
 
 def _is_absolute_or_parent_path(value: str) -> bool:
