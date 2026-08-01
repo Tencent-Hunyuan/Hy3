@@ -5,8 +5,10 @@
 - 对应任务：[Issue #4 · Build a vibe-coded application powered by Hy3](https://github.com/Tencent-Hunyuan/Hy3/issues/4)
 - 完整开源仓库：[zmuxuny/hy3-learning-agent](https://github.com/zmuxuny/hy3-learning-agent)
 - 提交 PR：[Tencent-Hunyuan/Hy3 #220](https://github.com/Tencent-Hunyuan/Hy3/pull/220)
-- Demo 视频：录制完成后补充公开链接（两条端到端流程，总长不超过 2 分钟）
+- Demo 视频：[92.6 秒完整 Demo（仓库内 MP4 · 1080p）](https://github.com/zmuxuny/hy3-learning-agent/blob/main/assets/demo/learning-agent-hy3-demo.mp4)
 - License：MIT
+
+[![观看 Learning Agent · Hy3 92.6 秒完整 Demo](https://raw.githubusercontent.com/zmuxuny/hy3-learning-agent/main/assets/demo/learning-agent-hy3-demo-cover.jpg)](https://github.com/zmuxuny/hy3-learning-agent/blob/main/assets/demo/learning-agent-hy3-demo.mp4)
 
 ## 项目是什么
 
@@ -54,6 +56,8 @@ System Prompt 定义行为契约，输入/输出 Schema 声明能力，后端 Gu
 - 响应式 Web 工作台，支持桌面、2K 大屏和移动端。
 
 ## 两条端到端 Demo
+
+两条流程合并在同一段 92.6 秒视频中，模型决策全部来自 TokenHub Hy3 API；等待时间被剪除，工具调用、计划、证据验收、进度与提醒均来自真实运行状态。
 
 ### Demo 1：从模糊目标到正式计划
 
