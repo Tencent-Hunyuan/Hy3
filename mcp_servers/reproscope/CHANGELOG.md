@@ -43,6 +43,8 @@
   repository audits; the lockfile pins versions but intentionally does not claim download-hash reproducibility yet.
 - Add opt-in 0.15.0 live validators for the transfer and ISAC workflows, with sanitized run/artifact hash summaries and
   explicit failure boundaries; the ISAC validator records activation source from the typed profile model.
+- Keep wheel-based live scripts under Python isolated mode while bootstrapping only the fixed repository script
+  allowlist, with path-escape and real sibling-import regression coverage.
 - Record the direct 0.15.0 Hy3 paper, transfer, and ISAC validation evidence in a machine-readable sanitized index;
   repository-owned examples remain clearly labelled synthetic inputs.
 

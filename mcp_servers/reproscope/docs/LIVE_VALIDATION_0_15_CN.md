@@ -34,10 +34,12 @@
 当前代码侧最新 0.15.0 候选 wheel SHA-256 为
 `61F776DD297EFEDBB52B5D1CEB6A13CA917626E6BB6B30AB052CFA53E8524641`；wheel 与 sdist 均由
 `scripts/check_distribution.py` 校验，但 sdist 自身哈希不写入随 sdist 分发的证据文档或索引字段，避免自引用。
-最新候选包含本轮校准、安全边界、结构化加载、静态审计和客户端输出可见性增强；上一候选 `72BDAA...`
-在 2026-08-01 的在线重试已到达 Hy3，但被 HTTP 402 / `401008` 配额耗尽阻断。当前 `61F776...` 候选在获得
-仓库合成样例外发授权前未发送到外部 Hy3 服务，因此不能把最新候选 hash 当作成功实时链证据。成功实时
-run 的 0.15.0 包代码仍以 `07FE...` 为准。
+最新候选包含本轮校准、安全边界、结构化加载、静态审计和客户端输出可见性增强。仓库合成样例外发在
+2026-08-01 获得明确授权后，`scripts/run_live_wheel_validation.py` 从上述 `61F776...` wheel 创建隔离环境、按
+`requirements.lock --require-hashes` 安装依赖并发起真实调用。请求已到达 Hy3，但论文链第一个
+`extract_claims` 调用即返回 HTTP 402 / `401008`：免费额度耗尽且未开启后付费。论文链没有 completed
+artifact，迁移与 ISAC 链未启动，因此不能把最新候选 hash 当作成功实时链证据。隔离临时 workspace 在失败后
+按设计删除，故不发布失败 run ID 或不完整 artifact。成功实时 run 的 0.15.0 包代码仍以 `07FE...` 为准。
 
 ### 2.2 run 与 artifact
 
@@ -138,8 +140,9 @@ $env:HY3_REASONING_EFFORT = 'low'
 
 ## 7. 外部证据状态
 
-1. ReproScope CI [run 30684560716](https://github.com/Cetaceos/Hy3/actions/runs/30684560716) 已在提交
-   `8601a37` 上完成 Linux 3.11/3.12/3.13、Windows 3.11 和 macOS 3.11 五项全绿；手动 live job 按设计跳过。
+1. ReproScope CI [run 30684910594](https://github.com/Cetaceos/Hy3/actions/runs/30684910594) 已在提交
+   `ab056e3` 上完成 Linux 3.11/3.12/3.13、Windows 3.11 和 macOS 3.11 五项全绿；手动 live job 按设计跳过。
 2. PR #187 正文已同步为 0.15.0 十工具、技术迁移、ISAC、lockfile、安全边界和当前证据状态。
 3. 领域专家标注、真实 Calibration/Held-out、引用准确率和风险阈值尚未产生；当前 `evals/synthetic_isac_calibration.json` 只输出描述性合成指标，UAR/CAR 不能解释为 benchmark。
-4. 当前最终 wheel 的 Hy3 在线重复需用户明确授权发送仓库合成样例；上一候选还受到 HTTP 402 配额阻断。
+4. 当前最终 wheel 已获授权并实际发送仓库合成样例，但被 HTTP 402 / `401008` 配额阻断；服务恢复前无法产生
+   当前 wheel 的 completed run ID 和 artifact hash。

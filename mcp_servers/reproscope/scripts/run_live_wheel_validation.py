@@ -36,6 +36,14 @@ LIVE_SCRIPTS = (
     "run_live_transfer_validation.py",
     "run_live_isac_validation.py",
 )
+LIVE_SCRIPT_BOOTSTRAP = (
+    "import runpy, sys; "
+    "from pathlib import Path; "
+    "project_root, script_path = sys.argv[1:3]; "
+    "sys.path[:0] = [project_root, str(Path(script_path).parent)]; "
+    "sys.argv = [script_path]; "
+    "runpy.run_path(script_path, run_name='__main__')"
+)
 CONTROLLED_EXECUTION_OPT_IN = "REPROSCOPE_ALLOW_CONTROLLED_EXECUTION"
 COMMAND_TIMEOUT_SECONDS = 300
 MAX_COMMAND_OUTPUT_CHARS = 1_000_000
@@ -126,6 +134,29 @@ def _default_wheel() -> Path:
             f"expected exactly one {__version__} wheel under dist; build one first or pass --wheel explicitly"
         )
     return matches[0]
+
+
+def _isolated_live_script_command(
+    python_path: Path,
+    script: str,
+    *,
+    project_root: Path = PROJECT_ROOT,
+) -> list[str]:
+    if script not in LIVE_SCRIPTS:
+        raise RuntimeError(f"live validation script is not allowlisted: {script}")
+    resolved_root = project_root.resolve()
+    scripts_root = (resolved_root / "scripts").resolve()
+    script_path = (scripts_root / script).resolve()
+    if script_path.parent != scripts_root or script_path.name != script or not script_path.is_file():
+        raise RuntimeError(f"live validation script must be a regular allowlisted file under {scripts_root}")
+    return [
+        str(python_path),
+        "-I",
+        "-c",
+        LIVE_SCRIPT_BOOTSTRAP,
+        str(resolved_root),
+        str(script_path),
+    ]
 
 
 def _preflight(wheel: Path) -> dict[str, Any]:
@@ -229,7 +260,7 @@ def _execute(wheel: Path, summary: dict[str, Any]) -> dict[str, Any]:
         results: dict[str, Any] = {}
         for script in LIVE_SCRIPTS:
             result = _run_command(
-                [str(python_path), "-I", str(PROJECT_ROOT / "scripts" / script)],
+                _isolated_live_script_command(python_path, script),
                 cwd=PROJECT_ROOT,
                 environment=environment,
             )

@@ -98,7 +98,11 @@ def test_sanitized_live_validation_index_is_current_and_credential_free() -> Non
         "61F776DD297EFEDBB52B5D1CEB6A13CA917626E6BB6B30AB052CFA53E8524641"
     )
     assert payload["latest_candidate_online_revalidated"] is False
-    assert payload["latest_candidate_online_attempted_on"] is None
+    assert payload["latest_candidate_online_attempted_on"] == "2026-08-01"
+    assert payload["latest_candidate_online_request_reached_service"] is True
+    assert payload["latest_candidate_online_failure_stage"] == "paper.extract_claims"
+    assert payload["latest_candidate_online_completed_workflows"] == []
+    assert payload["latest_candidate_online_failed_run_status"] == "failed"
     assert payload["previous_candidate_online_failed_run_status"] == "failed"
     assert payload["transfer"]["deterministic_metrics"]["graph_validated"] is True
     assert payload["isac"]["assertions"]["all_manifests_completed"] is True

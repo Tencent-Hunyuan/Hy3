@@ -1,9 +1,15 @@
 from __future__ import annotations
 
+import os
+import subprocess
+import sys
+from pathlib import Path
+
 import pytest
 
+from scripts import run_live_wheel_validation
 from scripts.live_validation_security import LiveValidationSecurityError, enforce_live_summary_security
-from scripts.run_live_wheel_validation import _execute
+from scripts.run_live_wheel_validation import _execute, _isolated_live_script_command
 
 
 def _valid_summary() -> dict[str, object]:
@@ -71,6 +77,42 @@ def test_wheel_live_execution_rejects_wheels_outside_dist(monkeypatch, tmp_path)
 
     with pytest.raises(RuntimeError, match="under the project dist directory"):
         _execute(tmp_path / "candidate.whl", {"status": "ready_for_live"})
+
+
+@pytest.mark.parametrize("script", ["not_allowlisted.py", "../run_live_validation.py", "scripts/other.py"])
+def test_isolated_live_script_command_rejects_non_allowlisted_paths(script: str) -> None:
+    with pytest.raises(RuntimeError, match="not allowlisted"):
+        _isolated_live_script_command(Path(sys.executable), script)
+
+
+def test_isolated_live_script_command_rejects_allowlisted_path_escape(monkeypatch, tmp_path) -> None:
+    (tmp_path / "scripts").mkdir()
+    (tmp_path / "escape.py").write_text("raise AssertionError\n", encoding="utf-8")
+    monkeypatch.setattr(run_live_wheel_validation, "LIVE_SCRIPTS", ("../escape.py",))
+
+    with pytest.raises(RuntimeError, match="regular allowlisted file"):
+        _isolated_live_script_command(Path(sys.executable), "../escape.py", project_root=tmp_path)
+
+
+def test_isolated_live_script_command_bootstraps_sibling_import_under_isolated_mode(monkeypatch, tmp_path) -> None:
+    scripts_root = tmp_path / "scripts"
+    scripts_root.mkdir()
+    (scripts_root / "shared.py").write_text("VALUE = 'bootstrap-ok'\n", encoding="utf-8")
+    (scripts_root / "probe.py").write_text("from shared import VALUE\nprint(VALUE)\n", encoding="utf-8")
+    monkeypatch.setattr(run_live_wheel_validation, "LIVE_SCRIPTS", ("probe.py",))
+
+    command = _isolated_live_script_command(Path(sys.executable), "probe.py", project_root=tmp_path)
+    completed = subprocess.run(
+        command,
+        cwd=tmp_path,
+        env={key: value for key, value in os.environ.items() if key in {"SYSTEMROOT", "WINDIR"}},
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+    assert command[1:3] == ["-I", "-c"]
+    assert completed.stdout.strip() == "bootstrap-ok"
 
 
 @pytest.mark.parametrize("path", ["reports/foo/..", "%2e%2e/private.json", "reports\nprivate.json"])
