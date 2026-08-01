@@ -14,8 +14,8 @@
   module/console stdio 双入口各发现 10 个 Tool。
 - 当前候选 wheel SHA-256 为 `61F776DD297EFEDBB52B5D1CEB6A13CA917626E6BB6B30AB052CFA53E8524641`；
   sdist 哈希只由发布门禁输出，不回写随 sdist 分发的本文档，避免自引用。
-- Fork 远端旧提交 `45e5baf` 的 CI 失败已修复；提交 `3e1f219` 的 ReproScope CI run `30686681999` 在
-  Linux 3.11/3.12/3.13、Windows 3.11 和 macOS 3.11 五项全绿。PR #187 正文已同步当前十工具状态。
+- Fork 远端旧提交 `45e5baf` 的 CI 失败已修复；最终证据提交 `36253a6` 的 ReproScope CI run `30689787695` 在
+  Linux 3.11/3.12/3.13、Windows 3.11 和 macOS 3.11 五项全绿。PR #187 正文同步当前十工具状态。
 - 当前 `61F776...` wheel 已获合成输入外发授权，并在配额恢复后完成论文、迁移与 ISAC 三条真实 Hy3 链。
   脱敏汇总覆盖 13 个 completed run、28 个独立 hash 校验 artifact；旧 `07FE...` 成功记录与 402 重试仅作历史证据。
 - CodeBuddy 已有用户提供的当前十步调用证据；Visual Studio Code 1.131.0 已用最终 wheel 完成
@@ -252,8 +252,8 @@ flowchart LR
   VS Code 1.131.0 已用最终 wheel 完成静态审计 Tool 调用。脱敏事实见 `docs/CLIENT_VALIDATION_CN.md`。
 - 0.15.0 论文五工具链、迁移四工具链和 ISAC 显式/自动激活三案例均已使用最终 wheel `61F776...` 完成
   真实 Hy3 调用；run ID、artifact hash、汇总哈希与历史重试边界见 `docs/LIVE_VALIDATION_0_15_CN.md`。
-- GitHub Actions workflow 已编写。远端 `45e5baf` 的 CI #8 暴露的校准 Schema 不一致已修复；run
-  `30686681999` 在 Linux/Windows/macOS 五任务矩阵全绿，手动 live job 按设计未在普通 push 运行。
+- GitHub Actions workflow 已编写。远端 `45e5baf` 的 CI #8 暴露的校准 Schema 不一致已修复；最终证据 run
+  `30689787695` 在 Linux/Windows/macOS 五任务矩阵全绿，手动 live job 按设计未在普通 push 运行。
 - PDF 空文本/OCR 提示有测试；真实复杂论文 PDF、跨栏 PDF 和公式表格抽取质量缺少评测。
 - 0.15.0 ISAC Profile 有合成正例和证据不足 fixture，并新增显式 Evidence Card 驱动的合成描述性校准 harness；真实 Hy3 显式/自动激活已完成一次，领域专家复核、真实 Calibration 和 held-out 校准仍未完成。
 - 0.15.0 十工具在 CodeBuddy 与 Visual Studio Code 的发现已由当前截图证明；CodeBuddy 有当前十步调用证据，
@@ -486,7 +486,7 @@ Python 会重建维度和权重，并按有分数维度的覆盖权重归一化�
 | wheel 环境 Tool discovery | 10 个 Tool；`domain_profile`、`group_by/group_filters`、仓库审计与可选仓库工件参数均已核对 | 从构建产物验证 MCP Schema |
 | stdio 模块入口与控制台入口 | 两个入口均完成真实 `initialize` 和 `tools/list`，各发现相同 10 个 Tool | MCP 协议回归 |
 | ReproScope 自仓库静态审计 | 83 files、60 dependencies、13 entrypoints、19 env names、lockfile present、0 gaps、0 warnings | VS Code 最终 wheel 调用；未执行仓库代码，扫描未截断，下载哈希覆盖率 1.0 |
-| GitHub Actions run `30686681999` | Linux 3.11/3.12/3.13、Windows 3.11、macOS 3.11 五项成功 | 提交 `3e1f219` 的 push CI；protected live job 按设计跳过 |
+| GitHub Actions run `30689787695` | Linux 3.11/3.12/3.13、Windows 3.11、macOS 3.11 五项成功 | 提交 `36253a6` 的 push CI；protected live job 按设计跳过 |
 
 早期一个内联 stdio 命令曾因 PowerShell 引号解析失败；该命令编写问题现已由独立 `scripts/stdio_smoke.py`
 取代，并已从隔离 wheel 环境对模块入口和 console script 分别验证成功。
@@ -560,7 +560,7 @@ Python 会重建维度和权重，并按有分数维度的覆盖权重归一化�
 Schema、双客户端、远端跨平台 CI 和 PR 正文同步已经完成。按用户本轮范围，仍保留以下边界：
 
 1. 最终 wheel 的论文、迁移与 ISAC 在线重复已完成；13 个 run、28 个 artifact 及其哈希已固化，在线配额不再是阻塞项。
-2. 真实专家 Calibration/Held-out 和完整 Demo GIF 按用户要求后续完成；本轮新提交仍需远端 CI 和 PR 正文同步。
+2. 真实专家 Calibration/Held-out 和完整 Demo GIF 按用户要求后续完成。
 
 ## 24. 已实现的两条主工作流
 

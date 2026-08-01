@@ -379,6 +379,6 @@ Visual Studio Code 1.131.0 已通过最终 wheel 完成静态仓库审计 Tool �
 
 最终发布归档：wheel SHA-256 `61F776DD297EFEDBB52B5D1CEB6A13CA917626E6BB6B30AB052CFA53E8524641`；固化最终 wheel 在线三链证据后的 sdist SHA-256 为 `3A41AF457AB01D1089DB759B58AFB63C44A82EF4CAD731D298FF67E54796C5D4`。sdist 包含机器可校验的 VS Code 与在线状态索引并排除本接管账本，避免自引用；wheel preflight 返回 `ready_for_live`。
 
-核心代码与证据提交已推送；隔离在线启动修复提交 `3e1f219` 对应 ReproScope CI run `30686681999` 的 Linux 3.11/3.12/3.13、Windows 3.11 和 macOS 3.11 五任务全部成功，live-validation 按设计跳过。PR #187 正文同步 0.15.0 十工具与当前证据/限制。
+核心代码与证据提交已推送；最终证据提交 `36253a6` 对应 ReproScope CI run `30689787695` 的 Linux 3.11/3.12/3.13、Windows 3.11 和 macOS 3.11 五任务全部成功，live-validation 按设计跳过。PR #187 正文同步 0.15.0 十工具与当前证据/限制。
 
 用户明确延期的事项：两名真实 ISAC 专家标注、真实 Calibration/Held-out UAR/CAR 与阈值结果，以及完整 Demo GIF。最终 wheel 的仓库合成样例外发已获授权；首次真实请求暴露 `-I` 下共享安全模块不可导入，现已用固定脚本白名单 bootstrap 修复，并增加白名单、路径逃逸和真实隔离子进程回归。配额恢复后最终 wheel 已完成论文、迁移和 ISAC 三链：13 个 run 均 completed，28 个 artifact 的适用哈希均独立匹配，脱敏汇总 SHA-256 为 `4848C29EDEBBD34666825909155924744C71995EDF78CDE22592B8382E88D628`。Prompt Injection 保持 best-effort/fail-closed 分层，不能作“绝对防护”承诺；受控第三方执行已提供外部 OS 沙箱强制的独立有界 API，但不暴露为 MCP 通用代码执行 Tool。
