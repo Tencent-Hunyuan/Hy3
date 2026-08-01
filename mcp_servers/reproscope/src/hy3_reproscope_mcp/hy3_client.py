@@ -35,6 +35,7 @@ class Hy3Client:
         messages: Sequence[Mapping[str, str]],
         *,
         reasoning_effort: str | None = None,
+        temperature: float | None = None,
     ) -> str:
         """Return one non-streaming Hy3 text completion."""
 
@@ -42,7 +43,7 @@ class Hy3Client:
         request: dict[str, Any] = {
             "model": self.settings.hy3_model,
             "messages": [dict(message) for message in messages],
-            "temperature": self.settings.hy3_temperature,
+            "temperature": self.settings.hy3_temperature if temperature is None else temperature,
             "top_p": self.settings.hy3_top_p,
             "max_tokens": self.settings.hy3_max_tokens,
             "stream": False,
@@ -112,7 +113,11 @@ class Hy3Client:
                 ),
             },
         ]
-        repaired_response = await self.complete_text(repair_messages, reasoning_effort=reasoning_effort)
+        repaired_response = await self.complete_text(
+            repair_messages,
+            reasoning_effort="no_think",
+            temperature=0.0,
+        )
         try:
             return self._validate_json(repaired_response, response_model)
         except (json.JSONDecodeError, ValidationError) as second_error:
@@ -122,8 +127,26 @@ class Hy3Client:
     def _validate_json(raw_response: str, response_model: type[ResponseModelT]) -> ResponseModelT:
         fence_match = _JSON_FENCE.fullmatch(raw_response)
         candidate = fence_match.group(1) if fence_match else raw_response
-        payload = json.loads(candidate)
-        return response_model.model_validate(payload)
+        try:
+            payload = json.loads(candidate)
+            return response_model.model_validate(payload)
+        except (json.JSONDecodeError, ValidationError) as direct_error:
+            validated: dict[str, ResponseModelT] = {}
+            decoder = json.JSONDecoder()
+            for index, character in enumerate(candidate):
+                if character not in "[{":
+                    continue
+                try:
+                    embedded_payload, _ = decoder.raw_decode(candidate[index:])
+                    model = response_model.model_validate(embedded_payload)
+                except (json.JSONDecodeError, ValidationError):
+                    continue
+                canonical = model.model_dump_json()
+                validated[canonical] = model
+
+            if len(validated) == 1:
+                return next(iter(validated.values()))
+            raise direct_error
 
     @staticmethod
     def _structured_error(
@@ -134,6 +157,7 @@ class Hy3Client:
         return StructuredOutputValidationError(
             f"Hy3 output for {response_model.__name__} could not be accepted: {detail}.",
             hint="Retry the tool. If the problem persists, inspect the configured model and prompt version.",
+            retryable=True,
         )
 
     async def close(self) -> None:

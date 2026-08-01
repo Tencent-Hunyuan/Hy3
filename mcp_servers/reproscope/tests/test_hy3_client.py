@@ -117,6 +117,41 @@ async def test_complete_structured_repairs_once() -> None:
     assert len(fake.chat.completions.calls) == 2
     repair_messages = fake.chat.completions.calls[1]["messages"]
     assert "JSON Schema" in repair_messages[-1]["content"]
+    assert fake.chat.completions.calls[1]["temperature"] == 0.0
+    assert fake.chat.completions.calls[1]["extra_body"] == {"chat_template_kwargs": {"reasoning_effort": "no_think"}}
+
+
+@pytest.mark.asyncio
+async def test_complete_structured_accepts_one_schema_valid_embedded_value() -> None:
+    fake = FakeOpenAI(['Result:\n{"answer":"supported","confidence":0.9}\nDone.'])
+    client = Hy3Client(Settings(HY3_API_KEY="test-key"), client=fake)
+
+    result = await client.complete_structured(
+        [{"role": "user", "content": "Return JSON"}],
+        ExampleResponse,
+    )
+
+    assert result == ExampleResponse(answer="supported", confidence=0.9)
+    assert len(fake.chat.completions.calls) == 1
+
+
+@pytest.mark.asyncio
+async def test_complete_structured_repairs_ambiguous_embedded_values() -> None:
+    fake = FakeOpenAI(
+        [
+            '{"answer":"first","confidence":0.9}\n{"answer":"second","confidence":0.8}',
+            '{"answer":"repaired","confidence":0.7}',
+        ]
+    )
+    client = Hy3Client(Settings(HY3_API_KEY="test-key"), client=fake)
+
+    result = await client.complete_structured(
+        [{"role": "user", "content": "Return JSON"}],
+        ExampleResponse,
+    )
+
+    assert result.answer == "repaired"
+    assert len(fake.chat.completions.calls) == 2
 
 
 @pytest.mark.asyncio
@@ -131,6 +166,7 @@ async def test_complete_structured_rejects_second_invalid_response() -> None:
         )
 
     assert exc_info.value.code == "STRUCTURED_OUTPUT_VALIDATION_ERROR"
+    assert exc_info.value.retryable is True
     assert "missing-confidence" not in exc_info.value.message
 
 
