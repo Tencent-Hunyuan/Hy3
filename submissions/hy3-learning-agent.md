@@ -5,10 +5,10 @@
 - 对应任务：[Issue #4 · Build a vibe-coded application powered by Hy3](https://github.com/Tencent-Hunyuan/Hy3/issues/4)
 - 完整开源仓库：[zmuxuny/hy3-learning-agent](https://github.com/zmuxuny/hy3-learning-agent)
 - 提交 PR：[Tencent-Hunyuan/Hy3 #220](https://github.com/Tencent-Hunyuan/Hy3/pull/220)
-- Demo 视频：[92.6 秒完整 Demo（仓库内 MP4 · 1080p）](https://github.com/zmuxuny/hy3-learning-agent/blob/main/assets/demo/learning-agent-hy3-demo.mp4)
+- Demo 视频：[在线播放 92.6 秒完整 Demo（1080p）](https://zmuxuny.github.io/hy3-learning-agent/)
 - License：MIT
 
-[![观看 Learning Agent · Hy3 92.6 秒完整 Demo](https://raw.githubusercontent.com/zmuxuny/hy3-learning-agent/main/assets/demo/learning-agent-hy3-demo-cover.jpg)](https://github.com/zmuxuny/hy3-learning-agent/blob/main/assets/demo/learning-agent-hy3-demo.mp4)
+[![观看 Learning Agent · Hy3 92.6 秒完整 Demo](https://raw.githubusercontent.com/zmuxuny/hy3-learning-agent/main/assets/demo/learning-agent-hy3-demo-cover.jpg)](https://zmuxuny.github.io/hy3-learning-agent/)
 
 ## 项目是什么
 
