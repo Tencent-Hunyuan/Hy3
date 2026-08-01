@@ -4,18 +4,18 @@
 
 | 项目声明 | 代码证据 | 自动化测试 | 真实 Hy3 | MCP Client | 当前状态 |
 | --- | --- | --- | --- | --- | --- |
-| 10 个 Tool 可发现 | `src/hy3_reproscope_mcp/server.py`、`scripts/stdio_smoke.py` | `tests/test_server.py`、`tests/test_stdio.py` | 不适用 | CodeBuddy + VS Code 当前截图；CodeBuddy 另有用户提供的十步调用截图 | 本地协议与两端发现通过；CodeBuddy 有脱敏调用/跨步断言证据，VS Code GUI 调用待验证 |
+| 10 个 Tool 可发现 | `src/hy3_reproscope_mcp/server.py`、`scripts/stdio_smoke.py` | `tests/test_server.py`、`tests/test_stdio.py` | 不适用 | CodeBuddy + VS Code 当前截图；CodeBuddy 有十步调用截图，VS Code 有 `repository_8246ee4f34e0` | 本地协议、两端发现与两端实际调用通过；VS Code 索引可机器校验 |
 | 论文五工具链 | `src/hy3_reproscope_mcp/tools.py`、`scripts/run_live_validation.py` | `tests/test_tools.py`、`tests/test_workflow_cases.py` | 0.15.0 真实链已通过一次 | 真实 run/artifact 见 `LIVE_VALIDATION_0_15_CN.md` | 通过一次，待重复运行 |
-| 技术迁移四工具链 | `transfer_*.py`、`repository_*.py`、`scripts/run_live_transfer_validation.py` | `tests/test_transfer_*.py` | 0.15.0 真实链已通过一次 | 直接 run/artifact 见 `LIVE_VALIDATION_0_15_CN.md`；GUI 调用仍待验证 | 通过一次，待客户端复核 |
-| 静态仓库审计 | `repository_scanner.py`、`execution.py` | `tests/test_repository_scanner.py` | 不需要 | 可选 | 本地通过；审计保持 `static_read_only` 和 `executed=false` 边界，不把静态结果当作运行证明 |
-| ISAC explicit | `profiles/isac_phy/`、`models.py`、`scripts/run_live_isac_validation.py` | `tests/test_isac_profile.py` | 0.15.0 explicit 真实调用已通过一次 | 直接 run/artifact 见 `LIVE_VALIDATION_0_15_CN.md`；GUI 调用仍待验证 | 通过一次，待客户端复核 |
-| ISAC auto 正/负样本 | `profiles/isac_phy/detector.py` | `tests/test_isac_profile.py`、synthetic fixtures | 0.15.0 auto 正例激活、雷达负例保持 generic 均已通过一次 | 直接 run/artifact 见 `LIVE_VALIDATION_0_15_CN.md`；GUI 调用仍待验证 | 通过一次，待客户端复核 |
+| 技术迁移四工具链 | `transfer_*.py`、`repository_*.py`、`scripts/run_live_transfer_validation.py` | `tests/test_transfer_*.py` | 0.15.0 真实链已通过一次 | 直接 run/artifact 见 `LIVE_VALIDATION_0_15_CN.md`；CodeBuddy 有十步调用证据 | 通过一次；最新 wheel 在线重复待授权/配额 |
+| 静态仓库审计 | `repository_scanner.py`、`execution.py` | `tests/test_repository_scanner.py` | 不需要 | VS Code 1.131.0 最终 wheel 调用完成 | `repository_8246ee4f34e0` 为 0 gaps、0 warnings、未截断、`executed=false` |
+| ISAC explicit | `profiles/isac_phy/`、`models.py`、`scripts/run_live_isac_validation.py` | `tests/test_isac_profile.py` | 0.15.0 explicit 真实调用已通过一次 | 直接 run/artifact 见 `LIVE_VALIDATION_0_15_CN.md` | 通过一次；最新 wheel 在线重复待授权/配额 |
+| ISAC auto 正/负样本 | `profiles/isac_phy/detector.py` | `tests/test_isac_profile.py`、synthetic fixtures | 0.15.0 auto 正例激活、雷达负例保持 generic 均已通过一次 | 直接 run/artifact 见 `LIVE_VALIDATION_0_15_CN.md` | 通过一次；最新 wheel 在线重复待授权/配额 |
 | ISAC 校准 harness | `profiles/isac_phy/calibration.py`、`scripts/run_isac_calibration.py` | `tests/test_isac_calibration.py`、synthetic calibration fixture | 不需要 | 不需要 | 合成描述性指标通过；真实专家/held-out 校准待完成 |
 | 证据不足拒答 | `errors.py`、工具边界和归一化逻辑 | `tests/test_workflow_cases.py`、offline eval | 需要当前版本复核 | 任一客户端 | 本地通过，真实待验证 |
 | Artifact lineage 和 hash | `workspace.py`、`lineage.py` | `tests/test_artifact_integrity.py`、`test_run_manifest.py` | 可选 | 通过报告/manifest 证明 | 本地通过 |
 | Schema 兼容拒绝 | `Workspace.require_artifact_schema`、`tools._read_result_artifact` | old/missing/future/exact 测试 | 不需要 | 不需要 | 本地通过 |
 | 离线评测结果 | `scripts/run_offline_eval.py`、`run_transfer_offline_eval.py` | evaluation tests | 不需要 | 不需要 | 2 paper cases/49 checks；2 transfer cases/67 checks |
-| 依赖 lockfile | `requirements.lock`、`repository_scanner.py` | `test_requirements_lock_is_parsed_as_exact_pip_lockfile`、`pip install --dry-run --require-hashes -r requirements.lock` | 不需要 | 不需要 | 663 个下载 SHA-256 覆盖通用、源码和平台分发；文件 SHA-256 `A9BCEC436179BDDED5CC035629FD84C624927583E4CCF708796A650948924471`；CI 在 Linux/Windows/macOS 使用 `--require-hashes` |
+| 依赖 lockfile | `requirements.lock`、`repository_scanner.py` | `test_requirements_lock_is_parsed_as_exact_pip_lockfile`、`scripts/verify_lockfile.py` | 不需要 | 不需要 | 50 包、663 个下载 SHA-256 覆盖通用、源码和平台分发；文件 SHA-256 `A9BCEC436179BDDED5CC035629FD84C624927583E4CCF708796A650948924471`；根级 CI 在 Linux/Windows/macOS 使用 `--require-hashes` |
 
 ## 解释边界
 
@@ -27,7 +27,7 @@
 
 当前 0.15.0 论文、迁移和 ISAC 链的 run ID、artifact content/payload hash、确定性指标和失败边界见
 [LIVE_VALIDATION_0_15_CN.md](LIVE_VALIDATION_0_15_CN.md)。两张当前客户端十工具发现截图位于
-`docs/assets/`；截图 montage 不是完整交互录屏。
+`docs/assets/`；VS Code 当前调用索引为 `docs/CLIENT_VALIDATION_0_15_INDEX.json`。截图 montage 不是完整交互录屏。
 
 ## 真实验证记录要求
 

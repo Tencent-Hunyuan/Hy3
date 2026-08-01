@@ -7,10 +7,10 @@ tested. Never capture an API key in screenshots or recordings.
 
 | Client or path | Tool discovery | Live Hy3 call | Artifact written | Status |
 | --- | --- | --- | --- | --- |
-| Local 0.15.0 wheel | Ten tools discovered from both module and console-script stdio entrypoints; current input schemas checked | 0.15.0 paper, transfer, and ISAC explicit/auto chains passed once | Paper, transfer, and ISAC artifacts, package-owned profile data, hashes, lineage, and run manifests verified | Local wheel plus direct Hy3 gates passed; GUI calls and remote CI pending |
+| Local 0.15.0 wheel | Ten tools discovered from both module and console-script stdio entrypoints; current input schemas checked | 0.15.0 paper, transfer, and ISAC explicit/auto chains passed once | Paper, transfer, ISAC, and current VS Code audit artifacts with hashes and completed manifests verified | Local wheel, direct Hy3 history, and two-client call evidence passed; latest-wheel online repeat and remote CI pending |
 | Historical TokenHub 0.5.0 | Five tools | Complete paper workflow passed, including two repairs | Five primary artifacts and completed manifests verified | Historical evidence only |
 | CodeBuddy | Current 0.15.0 ten-tool screenshot | User-provided current ten-step call and transfer-graph cross-step assertion | Capture supplied in the local conversation; artifact hashes remain authoritative | Client call evidence supplied; independently inspect persisted hashes before release |
-| Visual Studio Code 1.129.1 | Current 0.15.0 ten-tool screenshot | Historical 0.5.0 call; current live call pending | Current screenshot plus historical `compare_e91ecd751b02` | Discovery passed; current real call pending |
+| Visual Studio Code 1.131.0 | Current 0.15.0 ten-tool screenshot | Current final-wheel `reproscope_audit_repository` call completed without Hy3 | `repository_8246ee4f34e0` plus machine-checkable content/payload hashes | Current real MCP call passed; this static audit is not a Hy3 model-quality claim |
 | Cursor or Cline | Not required | Not run | Not run | Optional additional client |
 
 Automated tests additionally initialize the server through both an in-memory MCP session and a real stdio subprocess.
@@ -43,15 +43,15 @@ client run. Neither record proves current 0.15.0 behavior.
 
 The two-client evidence record is in [CLIENT_VALIDATION_CN.md](CLIENT_VALIDATION_CN.md). The current screenshots prove
 0.15.0 ten-tool discovery in both clients. CodeBuddy additionally has user-provided current-version pipeline evidence;
-the older Visual Studio Code comparison call remains explicitly labelled 0.5.0 history and is not a substitute for a
-current-version GUI call.
+Visual Studio Code 1.131.0 completed a final-wheel static-audit Tool call recorded in
+`CLIENT_VALIDATION_0_15_INDEX.json`. The older Visual Studio Code comparison remains explicitly labelled 0.5.0 history.
 
 ## Machine-checkable evidence
 
-After a current-wheel GUI call, keep only a credential-free evidence JSON record and validate it with:
+Validate the checked-in credential-free current-wheel evidence with:
 
 ```bash
-python scripts/validate_client_evidence.py path/to/client-evidence.json
+python scripts/validate_client_evidence.py docs/CLIENT_VALIDATION_0_15_INDEX.json
 ```
 
 The validator requires the canonical ten-tool list, Schema 1.21, server 0.15.0, completed run IDs, relative artifact
@@ -120,6 +120,27 @@ following against the final 0.15.0 wheel before marking the PR ready:
    `run_manifest.json`, with no repository code execution.
 7. Preserve credential-free current-version screenshots under `docs/assets/`; do not overwrite the historical record
    without documenting the replacement.
+
+### Visual Studio Code direct-call prompt
+
+The supplied VS Code screenshot shows tool discovery and an agent-generated plan, not a completed MCP call. Use a
+fresh chat with the following instruction to force auditable, one-tool-at-a-time execution:
+
+```text
+Use the connected hy3Reproscope MCP server directly. Do not create a plan, todo list, or prose-only simulation.
+Execute exactly one tool call, wait for its raw JSON result, then stop and show that result. Continue only after I say
+"next". Do not infer fields from an artifact or from earlier messages.
+
+Start with reproscope_extract_claims on examples/sample_paper.md. For every call, preserve the raw top-level JSON,
+including run_id, schema_version, completed artifact path, content/payload hashes, and warnings. For
+reproscope_build_evidence_graph and reproscope_build_transfer_graph, verify the returned top-level
+graph_validated=true before reading nodes or edges. A planning message, a tool list, or a claim that a call completed
+without raw JSON is not evidence; report it as "no call executed" and stop.
+```
+
+After the final call, export only a credential-free JSON record using the exact returned run IDs and relative artifact
+paths. Validate that record with `python scripts/validate_client_evidence.py`. The screenshot may document the GUI, but
+the persisted artifact and its SHA-256 hashes are the acceptance authority.
 
 ## Cursor Check
 

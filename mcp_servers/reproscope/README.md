@@ -427,8 +427,10 @@ python scripts/run_transfer_offline_eval.py
 python -m build --no-isolation
 ```
 
-`.github/workflows/ci.yml` runs the same locked install, lint, tests, offline evaluations, package build, distribution
-content check, and `pip check` on pull requests. Live Hy3 calls are never part of push/PR CI. They are available only
+The repository-root `.github/workflows/reproscope-ci.yml` runs the same locked install, lint, tests, offline
+evaluations, package build, distribution content check, and `pip check` across Linux, Windows, and macOS, with
+additional Python 3.12 and 3.13 jobs on Linux. `mcp_servers/reproscope/.github/workflows/ci.yml` mirrors the portable
+package-level gate for extracted-repository use. Live Hy3 calls are never part of push/PR CI. They are available only
 through a manually approved `workflow_dispatch` input and protected `live-validation` environment secrets. The three
 live scripts force `REPROSCOPE_PROMPT_INJECTION_POLICY=reject` and validate their redacted JSON summary before printing;
 the gate rejects leaked credential fields, invalid hashes, non-completed manifests, or any execution flag other than

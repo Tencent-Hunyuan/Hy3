@@ -62,7 +62,7 @@ python scripts/run_isac_calibration.py \
 
 ## 公开论文候选集
 
-`evals/isac_public_candidate_cases.json` 保存了通过 Crossref 公开元数据选出的 3 个 ISAC/雷达通信正例候选和 2 个雷达单领域负例候选。每条记录包含 DOI、题名、年份、来源 URL 和当前工程候选标签。该文件有意不直接作为 `ISACCalibrationCase` fixture：标签只基于题名与书目信息，尚未读取全文，也没有领域专家复核，因此不能用于宣称引用准确率、风险规则准确率、UAR/CAR 或 held-out 泛化能力。
+`evals/isac_public_candidate_cases.json` 保存了通过 Crossref 公开元数据选出的 3 个 ISAC/雷达通信正例候选和 2 个雷达单领域负例候选。每条记录包含 DOI、题名、年份、来源 URL、来源定位符 SHA-256 和当前工程候选标签；其中一个负例还保留了 Crossref 的公开摘要摘录。`source_locator_sha256` 只校验 DOI 定位符，不是全文内容哈希。该文件有意不直接作为 `ISACCalibrationCase` fixture：标签只基于公开元数据或单人初审，没有两名独立领域专家和仲裁记录，因此不能用于宣称引用准确率、风险规则准确率、UAR/CAR 或 held-out 泛化能力。
 
 要把候选集升级为真实校准集，必须为每个案例补充脱敏全文片段和页/行定位符，由至少两名 ISAC 领域标注者独立填写 Evidence Card，再由第三人处理分歧并冻结 development/calibration/held-out/negative 划分。只有完成这一步后，`run_isac_calibration.py` 的输出才可以作为真实校准结果；在此之前，脚本结果仍固定标记为 `descriptive_calibration`。
 

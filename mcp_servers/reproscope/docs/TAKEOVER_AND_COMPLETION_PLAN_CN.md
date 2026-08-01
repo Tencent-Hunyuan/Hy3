@@ -369,11 +369,14 @@ console stdio 各发现 10 个 Tool、`pip check`、`build --no-isolation` 以�
 - ISAC 校准接口增加逐风险规则指标、引用 exact-set accuracy、显式 UAR/CAR、calibration-only 阈值选择、held-out 冻结应用、分组/content hash 防泄漏，以及严格的双标注者/仲裁/脱敏/冻结 split 导入门禁；空模板仍明确不是专家真值。
 - YAML 使用 alias-free safe loader，并限制嵌套深度、节点数和多文档摘要；LOG 保留原文行定位并产生有界 key/value 结构摘要；嵌套配置可进入确定性设置核对。
 - Prompt injection 增加 NFKC/零宽字符归一化、warning/quoted-data 边界和 `REPROSCOPE_PROMPT_INJECTION_POLICY=reject` fail-closed 入口；仍明确 best-effort，未宣称绝对防护。
-- 静态仓库审计增加下载 hash 覆盖率/完整性指标和 `DOWNLOAD_HASHES_NOT_LOCKED` 缺口；第三方执行保持 default-deny，仅记录命令 SHA-256，`executed=false`、无网络和无凭据。
+- 静态仓库审计增加下载 hash 覆盖率/完整性指标和 `DOWNLOAD_HASHES_NOT_LOCKED` 缺口；MCP Tool 第三方执行保持 default-deny，仅记录命令 SHA-256。独立受控执行 API 要求显式 opt-in、Python 脚本白名单和外部 `bubblewrap`/`sandbox-exec`，Windows 或无沙箱环境 fail-closed。
 - 迁移报告继续要求顶层 `graph_validated=true`，并在响应、manifest 和 Markdown 同步暴露；校准 Schema 的 `content_hash` 约束与运行时小写 SHA-256 校验保持一致。
-- 重新验证：全量 pytest 209 项通过；Ruff check/format 通过；`git diff --check` 通过；论文离线 49/49、迁移离线 67/67；当前 0.15.0 wheel/sdist 构建、归档内容检查、隔离 wheel 安装、`pip check` 和模块/console stdio 双入口 10 Tool 发现均通过。
-- 当前代码侧候选 wheel SHA-256 为 `0FB32C2EFEC02D9C583713409B96B37DC7934BC59FC4096ADE7E5C5A4F823627`；sdist 哈希由 `scripts/check_distribution.py` 输出但不回写 sdist 内文档。此前实时 Hy3 证据使用的 `07FE...` wheel 不与本轮最新候选混写。
+- 重新验证：全量 pytest 255 项通过；Ruff check/format 通过；`git diff --check` 通过；论文离线 49/49、迁移离线 67/67；当前 0.15.0 wheel/sdist 构建、归档内容检查、隔离 wheel 安装、`pip check` 和模块/console stdio 双入口 10 Tool 发现均通过。
+- 当前代码侧候选 wheel SHA-256 为 `61F776DD297EFEDBB52B5D1CEB6A13CA917626E6BB6B30AB052CFA53E8524641`；sdist 哈希由 `scripts/check_distribution.py` 输出但不回写 sdist 内文档。此前实时 Hy3 证据使用的 `07FE...` wheel 不与本轮最新候选混写。
 - `requirements.lock` 已重生成完整的 `--require-hashes` 集合（663 个 SHA-256，覆盖通用、源码和平台分发），当前文件 SHA-256 为 `A9BCEC436179BDDED5CC035629FD84C624927583E4CCF708796A650948924471`；CI 安装命令使用 `--require-hashes` 并覆盖 Linux、Windows、macOS。
 
-仍未完成且需要外部材料/环境：两名真实 ISAC 专家标注及仲裁数据、真实 Calibration/Held-out UAR/CAR 与阈值结果、VS Code 当前 wheel GUI 调用、Demo GIF、远端 CI 结果和 PR #187 正文同步。绝对 Prompt Injection 防护和真正受控第三方执行仍不属于本轮承诺。
-Latest code candidate note (2026-08-01): the rebuilt 0.15.0 wheel SHA-256 is `C272FE4DD72A5C0A4CFC512CEAB1F47F14311E67EA95C2FD34167379B64F8A50`; the online attempt reached Hy3 but stopped at HTTP 402 quota exhaustion. No real expert labels, GUI call, remote CI result, or PR synchronization is claimed.
+Visual Studio Code 1.131.0 已通过最终 wheel 完成静态仓库审计 Tool 调用：`repository_8246ee4f34e0`、Schema 1.21、0 gaps、0 warnings、未截断、`executed_repository_code=false`；artifact content/payload hash 为 `8f271a...`/`34342b...`，脱敏索引通过 `validate_client_evidence.py`。扫描器同时修复了本地 `.test-tmp`/验证环境污染审计范围的问题。
+
+最终发布归档：wheel SHA-256 `61F776DD297EFEDBB52B5D1CEB6A13CA917626E6BB6B30AB052CFA53E8524641`；sdist SHA-256 `473FD2639F66D8E7EB46CD6831DCB28C7FD54941862CBAC5F20EE2000D4E4B25`。sdist 包含机器可校验的 VS Code 索引并排除本接管账本，避免自引用；wheel preflight 返回 `ready_for_live`。
+
+用户明确延期的事项：两名真实 ISAC 专家标注、真实 Calibration/Held-out UAR/CAR 与阈值结果，以及完整 Demo GIF。其余外部收尾为最终 wheel Hy3 在线重复（需数据外发授权且服务配额可用）、远端 CI 结果和 PR #187 正文同步。Prompt Injection 保持 best-effort/fail-closed 分层，不能作“绝对防护”承诺；受控第三方执行已提供外部 OS 沙箱强制的独立有界 API，但不暴露为 MCP 通用代码执行 Tool。

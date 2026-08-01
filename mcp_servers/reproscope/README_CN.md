@@ -111,7 +111,8 @@ python -m pip install --require-hashes -r requirements.lock
 python -m pip install -e . --no-deps
 ```
 
-当前锁文件固定了包版本，但还没有加入每个下载文件的哈希；供应链哈希锁定仍是后续技术债务。
+当前锁文件固定包版本，并包含通用、源码和平台专用分发文件的 SHA-256。安装时必须使用
+`--require-hashes`；未列出的下载文件或哈希不匹配会 fail-closed。
 
 ### 2. 添加到 MCP 客户端
 
@@ -378,8 +379,10 @@ python scripts/run_transfer_offline_eval.py
 python -m build --no-isolation
 ```
 
-`.github/workflows/ci.yml` 会在 Pull Request 中执行精确依赖安装、lint、测试、离线评测、构建、发行包内容检查和
-`pip check`。push/PR CI 不会调用真实 Hy3；在线验证只能通过手动 `workflow_dispatch`，并使用受保护的
+仓库根目录 `.github/workflows/reproscope-ci.yml` 会在 Linux、Windows、macOS 执行哈希锁定依赖安装、lint、
+测试、离线评测、构建、发行包内容检查和 `pip check`，并在 Linux 补充 Python 3.12/3.13 任务；
+`mcp_servers/reproscope/.github/workflows/ci.yml` 保留为抽取本项目后的可移植门禁模板。push/PR CI 不会调用真实
+Hy3；在线验证只能通过手动 `workflow_dispatch`，并使用受保护的
 `live-validation` 环境密钥。三条在线脚本强制使用 `REPROSCOPE_PROMPT_INJECTION_POLICY=reject`，打印前校验脱敏
 JSON 摘要；若出现凭据字段、无效哈希、未完成 manifest 或任何非 `false` 的执行标记，门禁会失败。
 

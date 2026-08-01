@@ -1,10 +1,26 @@
 # Hy3 ReproScope 当前方案完整备份
 
 > 备份日期：2026-07-31
+> 最后复核：2026-08-01
 > 审计版本：`hy3-reproscope-mcp 0.15.0` 候选版
 > 本地分支：`feat/hy3-reproscope-mcp`
 > 目标分支：`Tencent-Hunyuan/Hy3:rhinobird2026`
 > 文档性质：当前实现、验证证据、能力边界和长期决策的恢复基线，不代表最终 PR 已完成。
+
+## 当前权威状态（2026-08-01）
+
+- 本轮提交前基线为本地 `b4691dd`、Fork 远端 `45e5baf`；本轮代码、客户端证据和 CI 修复按独立提交收口。
+- 当前源码门禁为 pytest 255 项、Ruff lint/format、论文离线 49/49、迁移离线 67/67、lockfile 50 包/663 哈希、
+  module/console stdio 双入口各发现 10 个 Tool。
+- 当前候选 wheel SHA-256 为 `61F776DD297EFEDBB52B5D1CEB6A13CA917626E6BB6B30AB052CFA53E8524641`；
+  sdist 哈希只由发布门禁输出，不回写随 sdist 分发的本文档，避免自引用。
+- Fork 远端提交 `45e5baf` 的 ReproScope CI #8 在 Python 3.11/3.12/3.13 的 Schema 一致性测试失败；后续本地提交
+  已修复该不一致并通过当前全量回归，仍需 push 后由新的远端三平台矩阵确认。
+- 真实 Hy3 成功证据使用较早的 0.15.0 wheel `07FE...`；当前 `61F776...` wheel 尚未在线执行，上一候选
+  `72BDAA...` 的在线重试被 HTTP 402 /
+  `401008` 配额耗尽阻断，不能把旧 run 移植为最新候选证据。
+- CodeBuddy 已有用户提供的当前十步调用证据；Visual Studio Code 1.131.0 已用最终 wheel 完成
+  `repository_8246ee4f34e0` 静态审计调用并保存机器可校验哈希。领域专家标注与完整 Demo GIF 明确移入后续工作。
 
 ## 1. 项目背景
 
@@ -21,7 +37,8 @@ OpenAI-compatible API 调用 Hy3。
 
 当前参赛版本已完成“实验复现证据分析”和“通用技术方案迁移评估”两条基础闭环，以及有界、只读的 Python
 仓库静态审计。仓库审计工件可作为两条主链的可选证据。0.15.0 候选版还实现了实验性 ISAC 物理层 Profile；它是
-通用审查上的建议性可选层，不参与通用评分。受控代码执行仍不在当前范围。
+通用审查上的建议性可选层，不参与通用评分。MCP 仓库审计仍保持静态只读；独立受控执行 API 仅在显式启用、
+命令白名单和外部 `bubblewrap`/`sandbox-exec` 存在时运行，Windows 及无沙箱环境 fail-closed。
 
 ## 2. Git 与开源提交目标
 
@@ -143,7 +160,7 @@ flowchart LR
 | `evaluation.py` | 无 Key 的五工具响应回放、多案例聚合和拒答评测 | `run_offline_evaluation`、`run_offline_evaluation_suite` | tools、workspace、Pydantic | 2/2 案例、49/49 检查通过 | offline evaluation | 必需 |
 | `transfer_evaluation.py` | 无 Key 的四工具迁移回放、证据图、条件状态和拒答评测 | `run_transfer_offline_evaluation`、suite | transfer tools、workspace | 2/2 案例、67/67 检查通过 | transfer evaluation | 必需 |
 | `errors.py` | 安全领域错误类型 | `ReproScopeError` 子类 | 标准库 | 类型齐全，部分未使用 | 间接覆盖 | 非阻塞 |
-| `tests/` | 单元、服务、stdio、双离线评测和打包前回归 | pytest cases | pytest、MCP ClientSession | 195 项通过 | 自身 | 必需 |
+| `tests/` | 单元、服务、stdio、双离线评测和打包前回归 | pytest cases | pytest、MCP ClientSession | 255 项通过 | 自身 | 必需 |
 
 ## 6. 当前 MCP Tools
 
@@ -232,14 +249,16 @@ flowchart LR
 
 - 0.5.0 已使用腾讯云 TokenHub `hy3` 跑通 5 Tool 完整工作流，并真实触发两次 JSON repair；脱敏记录见
   `docs/LIVE_VALIDATION_0_5_CN.md`。输入仍是合成案例，不能替代真实论文和复杂 PDF 的质量评测。
-- 用户提供的 CodeBuddy 与 Visual Studio Code 当前版本截图均显示 10 个 Tool；截图已脱敏并保存，详见
-  `docs/CLIENT_VALIDATION_CN.md`。当前截图证明工具发现，不证明 GUI 中已完成真实 Tool 调用。
-- 0.15.0 论文五工具链已使用当前版本 wheel 完成一次真实 Hy3 调用；run ID、artifact hash 和结果见
+- 用户提供的 CodeBuddy 与 Visual Studio Code 当前版本截图均显示 10 个 Tool；CodeBuddy 另有十步调用截图，
+  VS Code 1.131.0 已用最终 wheel 完成静态审计 Tool 调用。脱敏事实见 `docs/CLIENT_VALIDATION_CN.md`。
+- 0.15.0 论文五工具链已使用 wheel `07FE...` 完成一次真实 Hy3 调用；run ID、artifact hash 和结果见
   `docs/LIVE_VALIDATION_0_15_CN.md`；迁移四工具链和 ISAC 显式/自动激活三案例也已在同一记录中完成一次真实调用。
-- GitHub Actions workflow 已编写；当前新增工作树尚未形成对应远端运行，因此远端 CI 运行证据尚不可用。
+- GitHub Actions workflow 已编写。远端 `45e5baf` 的 CI #8 暴露了校准 Schema 与运行时模型不一致；后续本地
+  提交已修复并通过 255 项测试，仍需 push 后以新的 Linux/Windows/macOS 运行作为最终远端证据。
 - PDF 空文本/OCR 提示有测试；真实复杂论文 PDF、跨栏 PDF 和公式表格抽取质量缺少评测。
 - 0.15.0 ISAC Profile 有合成正例和证据不足 fixture，并新增显式 Evidence Card 驱动的合成描述性校准 harness；真实 Hy3 显式/自动激活已完成一次，领域专家复核、真实 Calibration 和 held-out 校准仍未完成。
-- 0.15.0 十工具在 CodeBuddy 与 Visual Studio Code 的发现已由当前截图证明；两端当前版本真实 Tool 调用和完整交互录屏仍待完成。
+- 0.15.0 十工具在 CodeBuddy 与 Visual Studio Code 的发现已由当前截图证明；CodeBuddy 有当前十步调用证据，
+  Visual Studio Code 有 final-wheel completed run、artifact content/payload hash 和机器校验索引。完整 Demo GIF 后续完成。
 
 ## 10. 已经实现但仍不成熟的功能
 
@@ -451,18 +470,18 @@ Python 会重建维度和权重，并按有分数维度的覆盖权重归一化�
 
 ### 21.2 自动测试
 
-2026-07-31 的 0.15.0 候选版本地发布门禁结果。直接 Hy3 论文/迁移/ISAC 证据已记录；GUI 客户端、Demo 和远端 CI
-仍属于后续外部验收，不包含在本表的“通过”结论中：
+2026-08-01 的 0.15.0 候选版本地发布门禁结果。直接 Hy3 论文/迁移/ISAC 历史证据已记录；最新候选在线调用、
+最新候选在线 Hy3 和 push 后远端 CI 不包含在本表的“通过”结论中：
 
 | 验证 | 结果 | 性质 |
 | --- | --- | --- |
 | `pip install -e ".[dev]"` | 通过 | 本地开发安装 |
 | `ruff check src tests scripts` | 通过 | 静态检查 |
-| `ruff format --check src tests scripts` | 69 个 Python 文件已格式化 | 格式检查 |
-| `pytest -q` | 209 项通过 | 单元、两条 Tool 工作流、仓库审计、ISAC、逐组统计、Claim 判定覆盖、分层图覆盖、双离线评测与 MCP 回归 |
+| `ruff format --check .` | 78 个 Python 文件已格式化 | 格式检查 |
+| `pytest -q` | 255 项通过 | 单元、两条 Tool 工作流、仓库审计、ISAC、逐组统计、Claim 判定覆盖、分层图覆盖、双离线评测与 MCP 回归 |
 | `python scripts/run_offline_eval.py` | 2/2 cases、49/49 checks、CAR=1.0 | 无 Key 的五工具验收基线 |
 | `python scripts/run_transfer_offline_eval.py` | 2/2 cases、67/67 checks、CAR=1.0 | 无 Key 的四工具迁移基线 |
-| `python -m build --no-isolation` | 当前代码侧 0.15.0 wheel/sdist 全新构建通过；wheel SHA-256 `0FB32C2EFEC02D9C583713409B96B37DC7934BC59FC4096ADE7E5C5A4F823627` | `scripts/check_distribution.py` 在构建后输出 wheel 和 sdist 哈希；当前候选尚未重新在线 Hy3/GUI 验证；本文件随 sdist 分发，不嵌入 sdist 自身哈希以避免自引用 |
+| `python -m build --no-isolation` | 当前代码侧 0.15.0 wheel/sdist 构建通过；wheel `61F776DD297EFEDBB52B5D1CEB6A13CA917626E6BB6B30AB052CFA53E8524641` | `scripts/check_distribution.py` 输出归档哈希；当前候选尚未在线 Hy3 重复；不把 sdist 自身哈希回写到随 sdist 分发的证据文档 |
 | 隔离 `.verify-venv` 安装当前 wheel | 通过；运行时 0.15.0、Schema 1.21、Profile package data 及 24/28/12 注册表集合均已核对 | 当前构建产物安装验证 |
 | wheel 环境 `pip check` | 通过，无损坏依赖 | 依赖一致性 |
 | wheel 环境 Tool discovery | 10 个 Tool；`domain_profile`、`group_by/group_filters`、仓库审计与可选仓库工件参数均已核对 | 从构建产物验证 MCP Schema |
@@ -492,7 +511,7 @@ Python 会重建维度和权重，并按有分数维度的覆盖权重归一化�
 - 更复杂的单位换算和领域指标口径。
 - 更复杂的嵌套配置、自定义设置别名和单位化设置值。
 - 0.15.0 真实 Hy3 的迁移和显式/自动 ISAC 激活案例已各完成一次；仍需按发布要求重复关键运行并在 GUI 中复核。
-- 0.15.0 CodeBuddy 与 Visual Studio Code 的当前真实 Tool 调用；两端十工具发现截图已经持久化，当前 montage 不是完整 Demo 录屏。
+- 完整交互 Demo GIF；两端十工具发现与当前真实 Tool 调用已有证据，当前 montage 仅是发现截图拼接。
 - ISAC 真实领域校准、专家复核和 held-out 案例；不阻塞实验性 Profile 发布，但限制对外声明。
 
 当前论文链的 run ID、artifact hash 和结果见 `docs/LIVE_VALIDATION_0_15_CN.md`。公开论文候选元数据见
@@ -535,13 +554,13 @@ Python 会重建维度和权重，并按有分数维度的覆盖权重归一化�
 | P2 | 完整报告来源索引 | 增强人工审计 | renderer、models | manifest 完整性和结构断言 | 低 | 已完成 |
 | P1 | 实验性 ISAC PHY Profile | 领域差异化 | profiles/evals/tools/renderer/graph | 合成激活、降级、注册表与报告案例；真实 Hy3 激活已验证一次 | 中 | 专家校准与客户端调用证据待补 |
 | P1 | 通用 Transfer 工作流 | 可迁移性分析 | transfer models/rubric/tools/report | 合成 E2E 与后续校准 | 中 | 基础实现已完成 |
-| P3 | 受控代码执行 | 当前只提供 default-deny preflight；真正 Level 2 仍需独立 sandbox/runtime | execution.py、security boundary | 安全评测 | 极高 | 不适合当前 PR |
+| P3 | 受控代码执行 | MCP Tool 保持 default-deny；独立 API 仅在显式 opt-in、Python 脚本白名单和外部 OS sandbox 全部满足时运行 | execution.py、security boundary | fail-closed 与外部沙箱安全评测 | 极高 | 有界 API 已实现，Windows/无沙箱拒绝 |
 
 当前本地功能范围已经冻结，0.15.0 的全量测试、双离线评测、`build --no-isolation`、当前 wheel 安装、包内容检查和
 双入口十工具 Schema 验证已经完成；普通隔离构建仍需在网络/编码环境正常的机器或 CI 中复核。Ready PR 前剩余两个外部交付门禁：
 
 1. 完成 0.15.0 论文、迁移与 ISAC 的真实 Hy3 调用，并保存脱敏运行证据。
-2. 完成 CodeBuddy/Visual Studio Code 当前版本验证、短 GIF、远端 ReproScope CI 和 PR 描述同步。
+2. 完成远端 ReproScope CI 和 PR 描述同步；完整 Demo GIF 按用户要求后续完成。
 
 ## 24. 已实现的两条主工作流
 
@@ -588,8 +607,7 @@ Python 会重建维度和权重，并按有分数维度的覆盖权重归一化�
 
 当前尚未完成：
 
-- 0.15.0 真实 Hy3 Profile 激活和结构化输出验证。
-- CodeBuddy/Visual Studio Code 的当前版本调用证据。
+- 最终候选 wheel 的 0.15.0 Hy3 Profile 在线重复；较早 0.15.0 wheel 已完成显式/自动结构化输出验证。
 - 真实论文的领域专家复核、calibration/held-out 案例和错误率估计。
 - ISAC 专用单位变换、跨论文统一 benchmark 口径和面向目标环境的专项迁移规则。
 
@@ -882,4 +900,4 @@ PR 应展示：
 | Abstention | 证据不足时拒绝评分、拒绝映射或降低结论强度 |
 | UAR | Unsupported Assertion Rate，无支持断言率 |
 | CAR | Correct Abstention Rate，正确拒答率 |
-Latest code candidate note (2026-08-01): `dist/hy3_reproscope_mcp-0.15.0-py3-none-any.whl` SHA-256 is `C272FE4DD72A5C0A4CFC512CEAB1F47F14311E67EA95C2FD34167379B64F8A50`; online revalidation is blocked by Hy3 HTTP 402 quota exhaustion, and current-version GUI evidence is still pending.
+Latest code candidate note (2026-08-01): `dist/hy3_reproscope_mcp-0.15.0-py3-none-any.whl` SHA-256 is `61F776DD297EFEDBB52B5D1CEB6A13CA917626E6BB6B30AB052CFA53E8524641`; the previous candidate's online revalidation was blocked by Hy3 HTTP 402 quota exhaustion, while final-wheel Visual Studio Code evidence is recorded as `repository_8246ee4f34e0`.
