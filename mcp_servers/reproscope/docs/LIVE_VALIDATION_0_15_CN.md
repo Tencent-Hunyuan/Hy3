@@ -136,10 +136,10 @@ $env:HY3_REASONING_EFFORT = 'low'
 & (Join-Path $project '.verify-venv\Scripts\python.exe') (Join-Path $project 'scripts\run_live_isac_validation.py')
 ```
 
-## 7. 仍未完成的外部证据
+## 7. 外部证据状态
 
-1. Fork 远端 `45e5baf` 的 ReproScope CI #8 在三种 Python 版本上因校准 Schema 一致性测试失败；后续本地提交
-   已修复并通过 255 项测试，必须在 push 后取得新的 Linux/Windows/macOS 远端结果。
-2. 领域专家标注、真实 Calibration/Held-out、引用准确率和风险阈值尚未产生；当前 `evals/synthetic_isac_calibration.json` 只输出描述性合成指标，UAR/CAR 不能解释为 benchmark。
-3. PR #187 当前正文仍停留在五工具/迁移待实现的旧叙述，必须在本轮 push 和 CI 后同步为十工具 0.15.0 状态。
+1. ReproScope CI [run 30684560716](https://github.com/Cetaceos/Hy3/actions/runs/30684560716) 已在提交
+   `8601a37` 上完成 Linux 3.11/3.12/3.13、Windows 3.11 和 macOS 3.11 五项全绿；手动 live job 按设计跳过。
+2. PR #187 正文已同步为 0.15.0 十工具、技术迁移、ISAC、lockfile、安全边界和当前证据状态。
+3. 领域专家标注、真实 Calibration/Held-out、引用准确率和风险阈值尚未产生；当前 `evals/synthetic_isac_calibration.json` 只输出描述性合成指标，UAR/CAR 不能解释为 benchmark。
 4. 当前最终 wheel 的 Hy3 在线重复需用户明确授权发送仓库合成样例；上一候选还受到 HTTP 402 配额阻断。

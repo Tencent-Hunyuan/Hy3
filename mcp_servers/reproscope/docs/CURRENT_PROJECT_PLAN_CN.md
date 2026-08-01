@@ -14,8 +14,8 @@
   module/console stdio 双入口各发现 10 个 Tool。
 - 当前候选 wheel SHA-256 为 `61F776DD297EFEDBB52B5D1CEB6A13CA917626E6BB6B30AB052CFA53E8524641`；
   sdist 哈希只由发布门禁输出，不回写随 sdist 分发的本文档，避免自引用。
-- Fork 远端提交 `45e5baf` 的 ReproScope CI #8 在 Python 3.11/3.12/3.13 的 Schema 一致性测试失败；后续本地提交
-  已修复该不一致并通过当前全量回归，仍需 push 后由新的远端三平台矩阵确认。
+- Fork 远端旧提交 `45e5baf` 的 CI 失败已修复；提交 `8601a37` 的 ReproScope CI run `30684560716` 在
+  Linux 3.11/3.12/3.13、Windows 3.11 和 macOS 3.11 五项全绿。PR #187 正文已同步当前十工具状态。
 - 真实 Hy3 成功证据使用较早的 0.15.0 wheel `07FE...`；当前 `61F776...` wheel 尚未在线执行，上一候选
   `72BDAA...` 的在线重试被 HTTP 402 /
   `401008` 配额耗尽阻断，不能把旧 run 移植为最新候选证据。
@@ -253,8 +253,8 @@ flowchart LR
   VS Code 1.131.0 已用最终 wheel 完成静态审计 Tool 调用。脱敏事实见 `docs/CLIENT_VALIDATION_CN.md`。
 - 0.15.0 论文五工具链已使用 wheel `07FE...` 完成一次真实 Hy3 调用；run ID、artifact hash 和结果见
   `docs/LIVE_VALIDATION_0_15_CN.md`；迁移四工具链和 ISAC 显式/自动激活三案例也已在同一记录中完成一次真实调用。
-- GitHub Actions workflow 已编写。远端 `45e5baf` 的 CI #8 暴露了校准 Schema 与运行时模型不一致；后续本地
-  提交已修复并通过 255 项测试，仍需 push 后以新的 Linux/Windows/macOS 运行作为最终远端证据。
+- GitHub Actions workflow 已编写。远端 `45e5baf` 的 CI #8 暴露的校准 Schema 不一致已修复；run
+  `30684560716` 在 Linux/Windows/macOS 五任务矩阵全绿，手动 live job 按设计未在普通 push 运行。
 - PDF 空文本/OCR 提示有测试；真实复杂论文 PDF、跨栏 PDF 和公式表格抽取质量缺少评测。
 - 0.15.0 ISAC Profile 有合成正例和证据不足 fixture，并新增显式 Evidence Card 驱动的合成描述性校准 harness；真实 Hy3 显式/自动激活已完成一次，领域专家复核、真实 Calibration 和 held-out 校准仍未完成。
 - 0.15.0 十工具在 CodeBuddy 与 Visual Studio Code 的发现已由当前截图证明；CodeBuddy 有当前十步调用证据，
@@ -470,8 +470,8 @@ Python 会重建维度和权重，并按有分数维度的覆盖权重归一化�
 
 ### 21.2 自动测试
 
-2026-08-01 的 0.15.0 候选版本地发布门禁结果。直接 Hy3 论文/迁移/ISAC 历史证据已记录；最新候选在线调用、
-最新候选在线 Hy3 和 push 后远端 CI 不包含在本表的“通过”结论中：
+2026-08-01 的 0.15.0 候选发布门禁结果。直接 Hy3 论文/迁移/ISAC 历史证据已记录；最新候选在线 Hy3
+不包含在本表的“通过”结论中，远端跨平台 CI 已单独通过：
 
 | 验证 | 结果 | 性质 |
 | --- | --- | --- |
@@ -486,7 +486,8 @@ Python 会重建维度和权重，并按有分数维度的覆盖权重归一化�
 | wheel 环境 `pip check` | 通过，无损坏依赖 | 依赖一致性 |
 | wheel 环境 Tool discovery | 10 个 Tool；`domain_profile`、`group_by/group_filters`、仓库审计与可选仓库工件参数均已核对 | 从构建产物验证 MCP Schema |
 | stdio 模块入口与控制台入口 | 两个入口均完成真实 `initialize` 和 `tools/list`，各发现相同 10 个 Tool | MCP 协议回归 |
-| ReproScope 自仓库静态审计 | 72 files、58 dependencies、10 entrypoints、16 env names、lockfile present、0 gaps、0 warnings | 未执行仓库代码，扫描未截断；lockfile 版本与 663 个下载 SHA-256 均已固定 |
+| ReproScope 自仓库静态审计 | 83 files、60 dependencies、13 entrypoints、19 env names、lockfile present、0 gaps、0 warnings | VS Code 最终 wheel 调用；未执行仓库代码，扫描未截断，下载哈希覆盖率 1.0 |
+| GitHub Actions run `30684560716` | Linux 3.11/3.12/3.13、Windows 3.11、macOS 3.11 五项成功 | push CI；protected live job 按设计跳过 |
 
 早期一个内联 stdio 命令曾因 PowerShell 引号解析失败；该命令编写问题现已由独立 `scripts/stdio_smoke.py`
 取代，并已从隔离 wheel 环境对模块入口和 console script 分别验证成功。
@@ -556,11 +557,11 @@ Python 会重建维度和权重，并按有分数维度的覆盖权重归一化�
 | P1 | 通用 Transfer 工作流 | 可迁移性分析 | transfer models/rubric/tools/report | 合成 E2E 与后续校准 | 中 | 基础实现已完成 |
 | P3 | 受控代码执行 | MCP Tool 保持 default-deny；独立 API 仅在显式 opt-in、Python 脚本白名单和外部 OS sandbox 全部满足时运行 | execution.py、security boundary | fail-closed 与外部沙箱安全评测 | 极高 | 有界 API 已实现，Windows/无沙箱拒绝 |
 
-当前本地功能范围已经冻结，0.15.0 的全量测试、双离线评测、`build --no-isolation`、当前 wheel 安装、包内容检查和
-双入口十工具 Schema 验证已经完成；普通隔离构建仍需在网络/编码环境正常的机器或 CI 中复核。Ready PR 前剩余两个外部交付门禁：
+当前本地功能范围已经冻结，0.15.0 的全量测试、双离线评测、构建、当前 wheel 安装、包内容检查、双入口十工具
+Schema、双客户端、远端跨平台 CI 和 PR 正文同步已经完成。按用户本轮范围，仍保留以下边界：
 
-1. 完成 0.15.0 论文、迁移与 ISAC 的真实 Hy3 调用，并保存脱敏运行证据。
-2. 完成远端 ReproScope CI 和 PR 描述同步；完整 Demo GIF 按用户要求后续完成。
+1. 最终 wheel 的论文、迁移与 ISAC 在线重复需明确的数据外发授权和可用服务配额；较早 0.15.0 wheel 已有脱敏证据。
+2. 真实专家 Calibration/Held-out 和完整 Demo GIF 按用户要求后续完成。
 
 ## 24. 已实现的两条主工作流
 
