@@ -379,6 +379,6 @@ Visual Studio Code 1.131.0 已通过最终 wheel 完成静态仓库审计 Tool �
 
 最终发布归档：wheel SHA-256 `61F776DD297EFEDBB52B5D1CEB6A13CA917626E6BB6B30AB052CFA53E8524641`；sdist SHA-256 `5EF8CF9D5FCDBEA98C9B9E8389B47B0FCFC66C5FFB5BEB072369BB74CE9F2A2D`。sdist 包含机器可校验的 VS Code 索引并排除本接管账本，避免自引用；wheel preflight 返回 `ready_for_live`。
 
-远端分支已推送到 `8601a37`；ReproScope CI run `30684560716` 的 Linux 3.11/3.12/3.13、Windows 3.11 和 macOS 3.11 五任务全部成功，PR #187 正文已同步 0.15.0 十工具与当前证据/限制。
+核心代码与证据提交 `8601a37` 已推送；对应 ReproScope CI run `30684560716` 的 Linux 3.11/3.12/3.13、Windows 3.11 和 macOS 3.11 五任务全部成功。后续仅追加验收状态文档，PR #187 正文已同步 0.15.0 十工具与当前证据/限制。
 
 用户明确延期的事项：两名真实 ISAC 专家标注、真实 Calibration/Held-out UAR/CAR 与阈值结果，以及完整 Demo GIF。当前唯一待授权执行项是最终 wheel Hy3 在线重复（需数据外发授权且服务配额可用）。Prompt Injection 保持 best-effort/fail-closed 分层，不能作“绝对防护”承诺；受控第三方执行已提供外部 OS 沙箱强制的独立有界 API，但不暴露为 MCP 通用代码执行 Tool。
