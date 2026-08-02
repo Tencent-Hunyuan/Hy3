@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "cognitive-exoskeleton": {
+      "command": "node",
+      "args": ["d:/007/dist/index.js"],
+      "cwd": "d:/007",
+      "env": {
+        "LLM_MODE": "sampling"
+      }
+    }
+  }
+}
