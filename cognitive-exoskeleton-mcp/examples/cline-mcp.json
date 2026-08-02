@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "cognitive-exoskeleton": {
+      "command": "node",
+      "args": ["d:/007/dist/index.js"],
+      "env": {
+        "LLM_MODE": "sampling",
+        "COGNITIVE_DB_PATH": "d:/007/cognitive.db"
+      }
+    }
+  }
+}
