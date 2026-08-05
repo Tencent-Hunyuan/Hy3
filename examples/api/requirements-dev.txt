@@ -1,0 +1,4 @@
+-r requirements.txt
+pytest>=8,<10
+ruff>=0.14,<1
+coverage>=7,<8
