@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0",
+  "product_id": "open-webui",
+  "product_name": "Open WebUI",
+  "category": "web-client",
+  "version": "0.10.1",
+  "verified_on": "2026-07-23",
+  "actual_model": "hy3-preview",
+  "protocol": "openai-compatible-chat-completions",
+  "mode": "online",
+  "first_turn_marker": "HY3_FIRST_TURN_V1",
+  "task_marker": "HY3_TASK_V1",
+  "prompt_sha256": "3d5fd35092b72ae8b01982371bd00c4d248a80e400538527442fa472f848869d",
+  "record_path": "verification/records/open-webui-0.10.1-2026-07-23.md",
+  "clean_reverification_status": "passed",
+  "response_origin": "actual-online-hy3",
+  "runtime_surface": "native-web-ui",
+  "observed_claims": {
+    "product": true,
+    "version": true,
+    "model": true,
+    "first-turn": true,
+    "task-marker": true,
+    "corrected-config": true,
+    "root-causes": true,
+    "validation-step": true,
+    "online-response": true,
+    "clean-state": true
+  },
+  "media_sha256": {
+    "assets/open-webui/first-turn-online.jpg": "134356510471db29cd9aac7bf73ee45624367dc39d0d60611fd5bb2ca7d99e45",
+    "assets/open-webui/task-marker-online.jpg": "45d2c068da5cb545c97362926683902b3fa627c624ae1cf0553b832b8a3eab25",
+    "assets/open-webui/task-output-online.jpg": "a0a0828906919ae929985a171f02ae0c2995a1a82b0580e9ffab84ea7e34d213",
+    "assets/open-webui/version-0.10.1.jpg": "0eccb96b39a15cf094ba836fd9eec272367fc93038209e76ceb98c7258d23320",
+    "assets/open-webui/clean-reverification-online.jpg": "4f8c12d7c01551ed750f1590d22999e6f65586721bf49f6b59ea370cc5e8ad18"
+  }
+}
