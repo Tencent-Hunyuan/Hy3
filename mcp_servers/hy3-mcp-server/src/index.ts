@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env node
+#!/usr/bin/env node
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import {
@@ -9,6 +9,7 @@ import { z } from "zod";
 import { searchWeb } from "./tools/search.js";
 import { analyzeWithHy3 } from "./tools/analyze.js";
 import { deepResearch } from "./tools/research.js";
+import { formatReport } from "./format.js";
 
 const server = new Server(
   { name: "hy3-mcp-server", version: "1.0.0" },
@@ -75,7 +76,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const formatted = results.map((r, i) =>
           `### Result ${i + 1}: ${r.title}\nURL: ${r.url}\n${r.content.slice(0, 500)}`
         ).join("\n\n---\n\n");
-        return { content: [{ type: "text", text: formatted || "No results found." }] };
+        return { content: [{ type: "text", text: formatted || "No search results found. Configure TAVILY_API_KEY to enable live web search." }] };
       }
 
       case "hy3_analyze": {
@@ -95,16 +96,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
       case "hy3_format_report": {
         const { content, title, format } = FormatReportSchema.parse(args);
-        if (format === "json") {
-          const jsonReport = JSON.stringify({
-            title: title || "Report",
-            generatedAt: new Date().toISOString(),
-            content,
-          }, null, 2);
-          return { content: [{ type: "text", text: jsonReport }] };
-        }
-        const mdReport = title ? `# ${title}\n\n${content}` : content;
-        return { content: [{ type: "text", text: mdReport }] };
+        return { content: [{ type: "text", text: formatReport({ content, title, format }) }] };
       }
 
       default:

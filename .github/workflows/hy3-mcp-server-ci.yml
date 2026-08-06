@@ -1,0 +1,28 @@
+name: hy3-mcp-server CI
+
+on:
+  pull_request:
+    paths:
+      - "mcp_servers/hy3-mcp-server/**"
+  push:
+    branches:
+      - "**"
+    paths:
+      - "mcp_servers/hy3-mcp-server/**"
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mcp_servers/hy3-mcp-server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: mcp_servers/hy3-mcp-server/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm test

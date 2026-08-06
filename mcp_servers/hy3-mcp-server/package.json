@@ -7,7 +7,9 @@
                     "build":  "tsc",
                     "start":  "node dist/index.js",
                     "dev":  "npx tsx src/index.ts",
-                    "smoke":  "node scripts/smoke.mjs"
+                    "smoke":  "node scripts/smoke.mjs",
+                    "test":  "node --test tests/format.test.mjs tests/search.test.mjs tests/server.integration.test.mjs",
+                    "check":  "npm run build \u0026\u0026 npm test"
                 },
     "keywords":  [
 

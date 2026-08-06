@@ -1,4 +1,4 @@
-﻿import { config } from "../config.js";
+import { config } from "../config.js";
 
 export interface SearchResult {
   title: string;
@@ -8,7 +8,7 @@ export interface SearchResult {
 
 export async function searchWeb(query: string, maxResults: number = 5): Promise<SearchResult[]> {
   if (!config.tavily.apiKey) {
-    return [{ title: "Search API Not Configured", url: "", content: "Set TAVILY_API_KEY in .env to enable web search. Falling back to Hy3 knowledge." }];
+    return [];
   }
 
   try {
@@ -33,6 +33,6 @@ export async function searchWeb(query: string, maxResults: number = 5): Promise<
     }));
   } catch (error) {
     console.error("Search failed:", error);
-    return [{ title: "Search Error", url: "", content: `Search failed: ${error}. Using Hy3 direct knowledge.` }];
+    return [];
   }
 }
