@@ -1,0 +1,32 @@
+{
+    "name":  "hy3-mcp-server",
+    "version":  "1.0.0",
+    "description":  "Hy3-powered deep research MCP server (Rhino-Bird 2026 Issue #3)",
+    "main":  "index.js",
+    "scripts":  {
+                    "build":  "tsc",
+                    "start":  "node dist/index.js",
+                    "dev":  "npx tsx src/index.ts",
+                    "smoke":  "node scripts/smoke.mjs"
+                },
+    "keywords":  [
+
+                 ],
+    "author":  "banzinb",
+    "license":  "Apache-2.0",
+    "type":  "module",
+    "dependencies":  {
+                         "@modelcontextprotocol/sdk":  "^1.29.0",
+                         "dotenv":  "^17.4.2",
+                         "openai":  "^6.49.0",
+                         "zod":  "^4.4.3"
+                     },
+    "devDependencies":  {
+                            "@types/node":  "^26.1.1",
+                            "ts-node":  "^10.9.2",
+                            "typescript":  "^7.0.2"
+                        },
+    "engines":  {
+                    "node":  "\u003e=18"
+                }
+}
