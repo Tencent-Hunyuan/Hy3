@@ -1,23 +1,23 @@
-# Acceptance Checklist
+# 验收清单
 
-This server is submitted for the Rhino-Bird 2026 issue:
+本服务器用于犀牛鸟 2026 issue：
 
 > Build an MCP Server powered by Hy3
 > https://github.com/Tencent-Hunyuan/Hy3/issues/3
 
-| Requirement | Status | Evidence |
+| 要求 | 状态 | 对应内容 |
 | --- | --- | --- |
-| MCP protocol implementation | Done | TypeScript SDK, stdio transport in `src/index.ts` |
-| At least 3 MCP tools | Done | `hy3_search`, `hy3_analyze`, `hy3_research`, `hy3_format_report` |
-| Hy3 API integration | Done | OpenAI-compatible client in `src/hy3-client.ts` |
-| Additional data source | Done | Optional Tavily web search in `src/tools/search.ts` |
-| No hardcoded API keys | Done | All keys read from environment variables |
-| Client config examples | Done | `examples/codebuddy.mcp.json`, `examples/cursor.mcp.json`, `examples/cline_mcp_settings.json`, `.mcp.json` |
-| One-click install | Done | `npm ci && npm run build && npm start` |
-| Automated verification | Done | 8 tests in `tests/`; run with `npm test` |
-| Demo video or GIF | In progress | See `docs/DEMO_GUIDE.md` |
+| 使用 MCP 协议实现 | 已完成 | TypeScript MCP SDK，stdio 传输，见 `src/index.ts` |
+| 至少 3 个 MCP 工具 | 已完成 | `hy3_search`、`hy3_analyze`、`hy3_research`、`hy3_format_report` |
+| 调用 Hy3 API 完成核心推理 | 已完成 | OpenAI 兼容客户端，见 `src/hy3-client.ts` |
+| 额外接入 1~2 个数据源 | 已完成 | 可选 Tavily 搜索，见 `src/tools/search.ts` |
+| 不硬编码 API Key | 已完成 | 所有 Key 通过环境变量传入 |
+| 提供客户端配置示例 | 已完成 | `examples/codebuddy.mcp.json`、`examples/cursor.mcp.json`、`examples/cline_mcp_settings.json`、`.mcp.json` |
+| 一键安装 | 已完成 | `npm ci && npm run build && npm start` |
+| 自动化验证 | 已完成 | `tests/` 下 8 个测试，执行 `npm test` |
+| demo 视频或 GIF | 待补充 | 见 `docs/DEMO_GUIDE.md` |
 
-## Verification Commands
+## 验证命令
 
 ```bash
 npm ci
@@ -26,6 +26,6 @@ npm test
 npm run smoke
 ```
 
-## Client Configuration
+## 客户端配置
 
-Import one of the files under `examples/` into CodeBuddy, WorkBuddy, Cursor, or Cline, then replace `path/to/hy3-mcp-server` with the absolute path to this directory.
+把 `examples/` 下的配置文件导入 CodeBuddy、WorkBuddy、Cursor 或 Cline，并把 `path/to/hy3-mcp-server` 替换成本机绝对路径。

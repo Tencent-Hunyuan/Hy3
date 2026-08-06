@@ -1,35 +1,35 @@
 # Hy3 MCP Server
 
-A Model Context Protocol (MCP) server powered by [Tencent Hunyuan Hy3](https://github.com/Tencent-Hunyuan/Hy3), built for the Rhino-Bird 2026 issue [Build an MCP Server powered by Hy3](https://github.com/Tencent-Hunyuan/Hy3/issues/3).
+一个基于 [腾讯混元 Hy3](https://github.com/Tencent-Hunyuan/Hy3) 的 MCP 服务器，用于犀牛鸟 2026 开源人才培养计划：https://github.com/Tencent-Hunyuan/Hy3/issues/3
 
-It provides deep research, analysis, and content generation tools over stdio, so it can be plugged into CodeBuddy, WorkBuddy, Cursor, Cline, and other MCP-compatible clients.
+它通过 stdio 提供深度研究、分析和报告生成能力，可以直接接入 CodeBuddy、WorkBuddy、Cursor、Cline 等支持 MCP 的客户端。
 
-## Features
+## 功能
 
-- 4 MCP tools: `hy3_search`, `hy3_analyze`, `hy3_research`, `hy3_format_report`
-- Hy3 reasoning engine with configurable thinking mode and reasoning effort
-- Optional Tavily web search as a second data source
-- TypeScript MCP SDK with stdio transport
-- No hardcoded API keys; all credentials come from environment variables
-- Automated tests and CI-ready workflow
+- 4 个 MCP 工具：`hy3_search`、`hy3_analyze`、`hy3_research`、`hy3_format_report`
+- Hy3 深度推理，支持 thinking 模式和不同 reasoning effort
+- 可选 Tavily 搜索作为第二数据源
+- 使用 TypeScript MCP SDK，stdio 传输
+- API Key 全部通过环境变量传入，不硬编码
+- 自带自动化测试和 CI 工作流
 
-## Tools
+## 工具
 
-| Tool | Description |
-|------|-------------|
-| `hy3_search` | Search the web for information on a topic |
-| `hy3_analyze` | Send content to Hy3 for deep reasoning and analysis |
-| `hy3_research` | End-to-end research: search + Hy3 analysis + structured report |
-| `hy3_format_report` | Format content into markdown or JSON reports |
+| 工具 | 说明 |
+|------|------|
+| `hy3_search` | 联网搜索某个主题 |
+| `hy3_analyze` | 把内容交给 Hy3 做深度分析和推理 |
+| `hy3_research` | 端到端研究：搜索 + Hy3 分析 + 结构化报告 |
+| `hy3_format_report` | 把内容整理成 Markdown 或 JSON 报告 |
 
-## Quick Start
+## 快速开始
 
-### Prerequisites
+### 环境要求
 
 - Node.js 18+
-- Hy3 API key from https://platform.wcode.net
+- Hy3 API Key，申请地址：https://platform.wcode.net
 
-### Install and Build
+### 安装与构建
 
 ```bash
 cd hy3-mcp-server
@@ -37,31 +37,31 @@ npm ci
 npm run build
 ```
 
-### Configure
+### 配置
 
 ```bash
 cp .env.example .env
 ```
 
-Edit `.env`:
+编辑 `.env`：
 
 ```env
 HY3_API_BASE_URL=https://wcode.net/api/gpt/v1
 HY3_API_KEY=your_api_key_here
 HY3_MODEL=tencent/hy3
-TAVILY_API_KEY=your_tavily_api_key_here  # Optional, for web search
+TAVILY_API_KEY=your_tavily_api_key_here  # 可选，用于联网搜索
 ```
 
-## Client Configuration
+## 客户端配置
 
-Ready-to-use files are in `examples/`:
+`examples/` 里提供了现成配置：
 
-- `examples/codebuddy.mcp.json` for CodeBuddy / WorkBuddy
-- `examples/cursor.mcp.json` for Cursor
-- `examples/cline_mcp_settings.json` for Cline / Roo Code
-- `.mcp.json` for MCP-compatible IDEs with project-level discovery
+- `examples/codebuddy.mcp.json`：CodeBuddy / WorkBuddy
+- `examples/cursor.mcp.json`：Cursor
+- `examples/cline_mcp_settings.json`：Cline / Roo Code
+- `.mcp.json`：支持项目级 MCP 自动发现的 IDE
 
-Replace `path/to/hy3-mcp-server` with the absolute path to this directory and set `HY3_API_KEY`.
+使用时把 `path/to/hy3-mcp-server` 替换成本机绝对路径，并填入 `HY3_API_KEY`。
 
 ### CodeBuddy / WorkBuddy
 
@@ -82,11 +82,11 @@ Replace `path/to/hy3-mcp-server` with the absolute path to this directory and se
 
 ### Cursor
 
-In Cursor settings -> MCP Servers -> Add:
+在 Cursor 设置 -> MCP Servers -> Add：
 
-- Name: `hy3-research`
-- Type: `command`
-- Command: `node path/to/hy3-mcp-server/dist/index.js`
+- 名称：`hy3-research`
+- 类型：`command`
+- 命令：`node path/to/hy3-mcp-server/dist/index.js`
 
 ### Cline / Roo Code
 
@@ -104,7 +104,7 @@ In Cursor settings -> MCP Servers -> Add:
 }
 ```
 
-## Verification
+## 验证
 
 ```bash
 npm run build
@@ -112,42 +112,42 @@ npm test
 npm run smoke
 ```
 
-- `npm test` runs 8 unit and integration tests with the Node test runner.
-- `npm run smoke` connects through the official MCP TypeScript client, lists all four tools, and completes a `hy3_format_report` call.
-- CI workflow: `.github/workflows/hy3-mcp-server-ci.yml` at the repository root.
+- `npm test`：使用 Node 内置测试运行器执行 8 个单元测试和集成测试
+- `npm run smoke`：通过官方 MCP TypeScript 客户端连接服务器，列出全部 4 个工具并完成一次 `hy3_format_report` 调用
+- CI 工作流：仓库根目录 `.github/workflows/hy3-mcp-server-ci.yml`
 
-See `docs/ACCEPTANCE.md` for the issue requirement checklist and `docs/DEMO_GUIDE.md` for recording a client demo.
+详细说明见 `docs/ACCEPTANCE.md` 和 `docs/DEMO_GUIDE.md`。
 
-## Project Structure
+## 项目结构
 
 ```
 hy3-mcp-server/
 ├── src/
-│   ├── index.ts          # MCP Server entry + tool registration
-│   ├── config.ts         # Environment configuration
-│   ├── format.ts         # Markdown / JSON report formatting
-│   ├── hy3-client.ts     # Hy3 API client (OpenAI-compatible)
+│   ├── index.ts          # MCP Server 入口 + 工具注册
+│   ├── config.ts         # 环境变量配置
+│   ├── format.ts         # Markdown / JSON 报告格式化
+│   ├── hy3-client.ts     # Hy3 API 客户端（OpenAI 兼容）
 │   └── tools/
-│       ├── search.ts     # Web search tool
-│       ├── analyze.ts    # Hy3 analysis tool
-│       └── research.ts   # End-to-end research tool
-├── tests/                # Unit and integration tests
-├── docs/                 # Acceptance checklist and demo guide
-├── examples/             # MCP client configuration examples
+│       ├── search.ts     # 搜索工具
+│       ├── analyze.ts    # Hy3 分析工具
+│       └── research.ts   # 端到端研究工具
+├── tests/                # 单元测试和集成测试
+├── docs/                 # 验收清单和 demo 指南
+├── examples/             # MCP 客户端配置示例
 ├── package.json
 ├── tsconfig.json
 └── README.md
 ```
 
-## API Reference
+## API 参考
 
-This server uses the OpenAI-compatible API at `https://wcode.net/api/gpt/v1` with model `tencent/hy3`. It supports:
+服务器使用 OpenAI 兼容接口 `https://wcode.net/api/gpt/v1`，模型为 `tencent/hy3`，支持：
 
-- Thinking mode via `thinking`
-- Reasoning effort: `low`, `medium`, `high`
-- Structured output via `response_format`
-- 256K token context
+- `thinking` 思考模式
+- `reasoning_effort`：`low`、`medium`、`high`
+- `response_format` 结构化输出
+- 256K token 上下文
 
-## License
+## 许可证
 
 Apache 2.0

@@ -1,26 +1,26 @@
-# Demo Recording Guide
+# Demo 录制指南
 
-The issue asks for a demo video or GIF showing the MCP server being called from a real MCP client.
+issue 要求提供一段 demo 视频或 GIF，展示服务器在真实 MCP 客户端中被调用。
 
-## Recommended flow
+## 推荐流程
 
-1. Build the server: `npm ci && npm run build`
-2. Import a client config from `examples/`:
-   - CodeBuddy / WorkBuddy: `examples/codebuddy.mcp.json`
-   - Cursor: `examples/cursor.mcp.json`
-   - Cline / Roo Code: `examples/cline_mcp_settings.json`
-3. Replace `path/to/hy3-mcp-server` with the absolute path and set `HY3_API_KEY`.
-4. In the client, ask the agent to run a research task, for example:
+1. 构建服务器：`npm ci && npm run build`
+2. 从 `examples/` 导入客户端配置：
+   - CodeBuddy / WorkBuddy：`examples/codebuddy.mcp.json`
+   - Cursor：`examples/cursor.mcp.json`
+   - Cline / Roo Code：`examples/cline_mcp_settings.json`
+3. 把 `path/to/hy3-mcp-server` 替换成绝对路径，并配置 `HY3_API_KEY`
+4. 在客户端里让 Agent 执行研究任务，例如：
    `使用 hy3_research 研究一下腾讯 2026 年 AI 开源项目，并生成 Markdown 报告`
-5. Record the screen while the agent discovers tools and calls `hy3_search`, `hy3_analyze`, or `hy3_research`.
-6. Save the recording as `docs/assets/demo.gif` or `docs/assets/demo.mp4` and mention it in the PR.
+5. 录屏展示客户端发现工具并调用 `hy3_search`、`hy3_analyze` 或 `hy3_research`
+6. 保存为 `docs/assets/demo.gif` 或 `docs/assets/demo.mp4`，并在 PR 里说明
 
-## Scripted fallback
+## 无 GUI 时的替代验证
 
-If a GUI recording is not available, run:
+如果没有条件录屏，至少运行：
 
 ```bash
 npm run smoke
 ```
 
-This uses the official MCP TypeScript client to connect over stdio, list all four tools, and complete a `hy3_format_report` call.
+该命令使用官方 MCP TypeScript 客户端通过 stdio 连接服务器，列出全部 4 个工具，并完成一次 `hy3_format_report` 调用。
