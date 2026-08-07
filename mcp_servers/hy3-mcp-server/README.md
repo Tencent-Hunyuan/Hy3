@@ -8,6 +8,7 @@
 
 - 4 个 MCP 工具：`hy3_search`、`hy3_analyze`、`hy3_research`、`hy3_format_report`
 - Hy3 深度推理，支持 thinking 模式和不同 reasoning effort
+- 支持 TokenHub 官方 Chat Completions 和 Responses API 两种接入协议
 - 可选 Tavily 搜索作为第二数据源
 - 使用 TypeScript MCP SDK，stdio 传输
 - API Key 全部通过环境变量传入，不硬编码
@@ -27,7 +28,7 @@
 ### 环境要求
 
 - Node.js 18+
-- Hy3 API Key，申请地址：https://platform.wcode.net
+- TokenHub API Key，申请地址：https://console.cloud.tencent.com/tokenhub/
 
 ### 安装与构建
 
@@ -46,11 +47,14 @@ cp .env.example .env
 编辑 `.env`：
 
 ```env
-HY3_API_BASE_URL=https://wcode.net/api/gpt/v1
+HY3_API_BASE_URL=https://tokenhub.tencentmaas.com/v1
 HY3_API_KEY=your_api_key_here
-HY3_MODEL=tencent/hy3
+HY3_MODEL=hy3
+HY3_API_MODE=chat
 TAVILY_API_KEY=your_tavily_api_key_here  # 可选，用于联网搜索
 ```
+
+`HY3_API_MODE` 支持 `chat`（Chat Completions）和 `responses`（Responses API）。
 
 ## 客户端配置
 
@@ -110,10 +114,12 @@ TAVILY_API_KEY=your_tavily_api_key_here  # 可选，用于联网搜索
 npm run build
 npm test
 npm run smoke
+npm run demo:api
 ```
 
 - `npm test`：使用 Node 内置测试运行器执行 8 个单元测试和集成测试
 - `npm run smoke`：通过官方 MCP TypeScript 客户端连接服务器，列出全部 4 个工具并完成一次 `hy3_format_report` 调用
+- `npm run demo:api`：按官方 curl 协议分别调用 Chat Completions 和 Responses API，输出真实模型响应
 - CI 工作流：仓库根目录 `.github/workflows/hy3-mcp-server-ci.yml`
 
 详细说明见 `docs/ACCEPTANCE.md` 和 `docs/DEMO_GUIDE.md`。
@@ -126,11 +132,14 @@ hy3-mcp-server/
 │   ├── index.ts          # MCP Server 入口 + 工具注册
 │   ├── config.ts         # 环境变量配置
 │   ├── format.ts         # Markdown / JSON 报告格式化
-│   ├── hy3-client.ts     # Hy3 API 客户端（OpenAI 兼容）
+│   ├── hy3-client.ts     # Hy3 API 客户端（Chat / Responses）
 │   └── tools/
 │       ├── search.ts     # 搜索工具
 │       ├── analyze.ts    # Hy3 分析工具
 │       └── research.ts   # 端到端研究工具
+├── scripts/
+│   ├── smoke.mjs         # MCP smoke 测试
+│   └── hy3-api-demo.mjs  # 官方 API 接入示例
 ├── tests/                # 单元测试和集成测试
 ├── docs/                 # 验收清单和 demo 指南
 ├── examples/             # MCP 客户端配置示例
@@ -141,8 +150,10 @@ hy3-mcp-server/
 
 ## API 参考
 
-服务器使用 OpenAI 兼容接口 `https://wcode.net/api/gpt/v1`，模型为 `tencent/hy3`，支持：
+服务器使用 TokenHub OpenAI 兼容接口 `https://tokenhub.tencentmaas.com/v1`，模型为 `hy3`，支持：
 
+- Chat Completions：`POST /v1/chat/completions`
+- Responses API：`POST /v1/responses`
 - `thinking` 思考模式
 - `reasoning_effort`：`low`、`medium`、`high`
 - `response_format` 结构化输出
