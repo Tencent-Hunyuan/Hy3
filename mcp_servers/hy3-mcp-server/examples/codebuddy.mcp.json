@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "hy3-research": {
+      "command": "node",
+      "args": ["path/to/hy3-mcp-server/dist/index.js"],
+      "env": {
+        "HY3_API_KEY": "your_api_key_here"
+      }
+    }
+  }
+}

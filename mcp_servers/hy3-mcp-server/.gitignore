@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.env
+test.b64
+*.log
+.DS_Store
