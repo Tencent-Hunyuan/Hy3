@@ -1,0 +1,6 @@
+{
+  "title": "docs(integrations): 新增 Hy3 接入指南（6 个开源工具）",
+  "head": "L-85:docs-integrations-hy3",
+  "base": "rhinobird2026",
+  "body": "## 简述\n本 PR 来自 2026 腾讯犀牛鸟开源人才培养计划 · Issue #4「Build a vibe-coded application powered by Hy3」，属于该任务的文档/生态部分（Part A）。\n\n## 关联应用（Issue #4 要求）\n- 应用仓库：[L-85/hy3-gomoku](https://github.com/L-85/hy3-gomoku)\n- 基于 Hy3 驱动的水墨风五子棋网页应用：浏览器经本地同源代理调 OpenAI 兼容端点、stream 流式回复；无 Key 时回退本地评分引擎。\n- 含 ≤1min 演示视频 `assets/demo.mp4`，README 已写明 Hy3 在系统中的角色。\n- 已满足 Issue #4 要点：全程 API 调用 Hy3、≥1 个可交互前端、≥2 个端到端 demo、开源、README 说明 Hy3 角色。\n\n## 本 PR 内容：docs/integrations/ 接入指南\n新增 `docs/integrations/` 目录，汇总如何把 Hy3（OpenAI 兼容 API）接进 6 个常见工具/产品：\n\n| 工具 | 类型 |\n| --- | --- |\n| OpenRouter | 聚合 API 平台 |\n| Cursor | AI IDE |\n| WorkBuddy | AI 办公工作台 |\n| Cline | VS Code 编码插件 |\n| Continue | VS Code / JetBrains 编码插件 |\n| Dify | LLMOps / 工作流平台 |\n\n每篇指南均含：工具简介、安装与版本要求、配置项、配置步骤、端到端 demo、常见注意事项与配置示意图（PNG）。\n\n## 接入端点说明\n- **国内首选**：腾讯云 TokenHub（官方，新账号送 50–100 万免费 tokens）—— Base URL `https://tokenhub.tencentmaas.com/v1`，Model `hy3`。\n- 也可用 SiliconFlow（国际站）`tencent/Hy3`、Novita `tencent/hy3`，或自建 vLLM / SGLang。\n- Hy3 关键能力：OpenAI Chat Completions 协议、`stream: true`、function calling、256K 上下文；自建推理引擎可通过额外字段返回中间思考过程，云端 API 由平台自动处理。\n\n## 说明\n- `docs/integrations/` 在 `rhinobird2026` 分支尚不存在，本 PR 为新增目录。\n- 配置示意图用于展示各工具的关键配置字段，实际界面以各工具最新版本为准，部署成功后可替换为真实截图。"
+}

@@ -9,10 +9,11 @@
 - 在编辑器侧边栏用 Hy3 做代码补全、解释、重构
 - 偏好「配置文件驱动」、可版本化管理模型接入
 
-## 前置条件
+## 安装与版本要求
 
-- VS Code / JetBrains + 已安装的 Continue 插件
-- Hy3 端点（推荐 SiliconFlow：`https://api.siliconflow.com/v1`，Model `tencent/Hy3`，以及 API Key）
+- VS Code 或 JetBrains（IntelliJ / PyCharm 等），在扩展市场搜索 **Continue** 安装
+- 较新版本的 Continue 已把第三方端点拆为 `openai-compatible` provider，建议更新到最新版
+- Hy3 端点（推荐 腾讯云 TokenHub：`https://tokenhub.tencentmaas.com/v1`，Model `hy3`，以及 API Key）
 
 ## 配置步骤
 
@@ -26,10 +27,10 @@
 
 ```json
 {
-  "title": "Hy3 (SiliconFlow)",
+  "title": "Hy3 (腾讯云 TokenHub)",
   "provider": "openai",
-  "model": "tencent/Hy3",
-  "apiBase": "https://api.siliconflow.com/v1",
+  "model": "hy3",
+  "apiBase": "https://tokenhub.tencentmaas.com/v1",
   "apiKey": "YOUR_KEY"
 }
 ```
@@ -38,18 +39,18 @@
 
 ### 3. 验证
 
-保存配置并重启 Continue，侧边栏模型选择 `Hy3 (SiliconFlow)`，选中代码问「解释这段逻辑」。
+保存配置并重启 Continue，侧边栏模型选择 `Hy3 (腾讯云 TokenHub)`，选中代码问「解释这段逻辑」。
 
 ## 配置参数表
 
 | 字段 | 值 |
 | --- | --- |
 | provider | `openai` 或 `openai-compatible` |
-| apiBase | `https://api.siliconflow.com/v1` |
+| apiBase | `https://tokenhub.tencentmaas.com/v1` |
 | apiKey | 你的 Hy3 Key |
-| model | `tencent/Hy3` |
+| model | `hy3` |
 
-## 验证对话
+## 对话示例（示意）
 
 ```
 你（选中一段代码）：这段代码的时间复杂度是多少？
@@ -58,9 +59,12 @@ Hy3（Continue）：这段代码为 O(n log n)，因为……
 
 ## 配置示意图
 
-![Continue 配置示意](./assets/continue.svg)
+![Continue 配置示意](./assets/continue.png)
 
-## 提示
+## 常见注意事项
 
-- Continue 的 `config.json` 可提交到仓库做团队共享，方便统一接入 Hy3。
-- 多模型环境可同时列多个 provider，按需切换。
+- **provider 版本差异**：老版本用 `"provider": "openai"` + `apiBase`；新版本推荐 `"openai-compatible"`。填错 provider 会连不上。
+- **Model 名大小写**：腾讯云 TokenHub 是 `hy3`，Novita 是 `tencent/hy3`。
+- **apiBase 不带末尾斜杠**：`https://tokenhub.tencentmaas.com/v1`。
+- **config.json 可版本化**：Continue 的 `config.json` 可提交到仓库做团队共享，但其中 `apiKey` 明文，提交前务必替换为环境变量占位。
+- **多模型共存**：可同时列多个 provider，在侧边栏按需切换 Hy3 与其他模型。
