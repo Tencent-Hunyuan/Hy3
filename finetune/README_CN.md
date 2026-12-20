@@ -61,13 +61,13 @@ python check_converted.py <转换后的checkpoint目录> --spot-check 3
 **参数说明：**
 
 - 第一个参数：转换后的 checkpoint 目录路径（必选）
-- `--spot-check`：随机抽检的 shard 文件数量，会加载 tensor 并检查 shape、dtype、NaN/Inf 等，默认为 3（可选）
+- `--spot-check` 指定最多抽检多少个分片，默认为 3。存在含专家张量的分片时，脚本从这些分片中选择。设为 0 可跳过抽检。
 
 校验脚本会检查以下内容：
 1. `config.json` 的完整性
 2. `model.safetensors.index.json` 中所有预期 key 是否齐全（包括常规层和 MTP 层）
 3. 所有引用的 shard 文件是否存在且非空
-4. 抽检 shard 文件中 tensor 的 shape、dtype 是否正确，是否存在 NaN/Inf
+4. 对每个抽检分片，核对其中的权重名称与 `weight_map` 的记录是否一致，检查专家张量的形状和浮点张量中的 NaN/Inf
 5. 检测孤立的空 shard 文件（跨 shard 合并残留，可安全删除）
 
 ## 快速开始

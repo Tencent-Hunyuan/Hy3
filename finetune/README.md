@@ -61,13 +61,13 @@ python check_converted.py <converted_checkpoint_dir> --spot-check 3
 **Parameters:**
 
 - First argument: Path to the converted checkpoint directory (required)
-- `--spot-check`: Number of shard files to spot-check by loading tensors and verifying shape, dtype, NaN/Inf, etc. Default is 3 (optional)
+- `--spot-check` sets the maximum number of shards to inspect (default 3). The script selects shards with expert tensors when available. Set it to 0 to skip these checks.
 
 The validation script checks the following:
 1. Completeness of `config.json`
 2. Whether all expected keys in `model.safetensors.index.json` are present (including regular layers and MTP layers)
 3. Whether all referenced shard files exist and are non-empty
-4. Spot-checks tensor shape, dtype, and NaN/Inf in selected shard files
+4. For each sampled shard, compares its tensor keys with its `weight_map` entries, checks expert tensor shapes, and looks for NaN/Inf values
 5. Detects orphan empty shard files (cross-shard merge residues, safe to delete)
 
 ## Quick Start
