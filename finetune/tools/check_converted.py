@@ -7,8 +7,8 @@ Checks:
   2. All expected weight keys exist (dense layer 0, MoE layers 1-79)
   3. Expert tensor shapes (fused 3D format)
   4. All referenced shard files exist and are non-empty
-  5. Spot-check: load a few shards and verify tensor shapes/dtypes
-  6. No duplicate or orphan keys
+  5. Spot-check: compare shard keys with the index and verify tensor shapes/values
+  6. Detect orphan shard files on disk
 
 Usage:
     python check_converted.py <output_dir> [--spot-check N]
@@ -287,7 +287,7 @@ def check_key_distribution(weight_map):
 
 
 def spot_check_shards(output_dir, weight_map, config, num_checks=3):
-    """Spot-check a few shards by loading and verifying tensor shapes."""
+    """Check sampled shards against the index and validate their tensors."""
     errors = []
 
     try:
@@ -300,26 +300,41 @@ def spot_check_shards(output_dir, weight_map, config, num_checks=3):
     expert_hidden = config.get("expert_hidden_dim", config.get("moe_intermediate_size", 1536))
     hidden_size = config.get("hidden_size", 4096)
 
-    # Find shards that contain expert tensors (most interesting to check)
+    # Group index entries by shard and prioritize shards with expert tensors.
+    keys_by_shard = defaultdict(set)
     expert_shards = set()
     for key, shard in weight_map.items():
+        keys_by_shard[shard].add(key)
         if "experts.gate_up_proj" in key or "experts.down_proj" in key:
             expert_shards.add(shard)
 
     # Pick a few shards to check
-    check_shards = sorted(expert_shards)[:num_checks]
-    if not check_shards:
-        check_shards = sorted(set(weight_map.values()))[:num_checks]
+    check_shards = sorted(expert_shards or keys_by_shard)[:num_checks]
 
     print(f"\n  Spot-checking {len(check_shards)} shard(s)...")
 
     for shard_file in check_shards:
         shard_path = os.path.join(output_dir, shard_file)
         t0 = time.time()
+        errors_before = len(errors)
 
         try:
             with safe_open(shard_path, framework="pt", device="cpu") as f:
-                keys_in_shard = list(f.keys())
+                keys_in_shard = f.keys()
+                expected = keys_by_shard[shard_file]
+                actual = set(keys_in_shard)
+                missing = sorted(expected - actual)
+                unexpected = sorted(actual - expected)
+                if missing:
+                    errors.append(
+                        f"{shard_file}: missing indexed keys ({len(missing)}): {missing[:5]}"
+                    )
+                if unexpected:
+                    errors.append(
+                        f"{shard_file}: keys not assigned to this shard in the index "
+                        f"({len(unexpected)}): {unexpected[:5]}"
+                    )
+
                 for key in keys_in_shard:
                     tensor = f.get_tensor(key)
 
@@ -348,7 +363,8 @@ def spot_check_shards(output_dir, weight_map, config, num_checks=3):
                             errors.append(f"{shard_file}/{key}: contains Inf values")
 
             elapsed = time.time() - t0
-            print(f"    {shard_file}: {len(keys_in_shard)} keys, OK ({elapsed:.1f}s)")
+            status = "OK" if len(errors) == errors_before else "FAILED"
+            print(f"    {shard_file}: {len(keys_in_shard)} keys, {status} ({elapsed:.1f}s)")
 
         except Exception as e:
             errors.append(f"Failed to load {shard_file}: {e}")
@@ -366,7 +382,7 @@ def main():
     )
     parser.add_argument(
         "--spot-check", type=int, default=3, dest="spot_check",
-        help="Number of shards to spot-check by loading tensors (default: 3).",
+        help="Maximum number of shards to check against the index and load (default: 3).",
     )
     args = parser.parse_args()
 
